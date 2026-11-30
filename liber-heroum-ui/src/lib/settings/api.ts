@@ -5,6 +5,7 @@ import type { AccountSettings } from './settings.js';
 export interface Account {
 	settings: AccountSettings;
 	avatarUrl: string | null;
+	premium: boolean;
 }
 
 export async function fetchAccount(api: ApiClient): Promise<Account> {
@@ -12,7 +13,11 @@ export async function fetchAccount(api: ApiClient): Promise<Account> {
 	if (data === undefined) {
 		throw new Error(describeApiError(error, 'Non riesco a leggere le tue impostazioni.'));
 	}
-	return { settings: data.settings ?? {}, avatarUrl: data.avatarUrl ?? null };
+	return {
+		settings: data.settings ?? {},
+		avatarUrl: data.avatarUrl ?? null,
+		premium: data.premium === true
+	};
 }
 
 export async function saveSettings(

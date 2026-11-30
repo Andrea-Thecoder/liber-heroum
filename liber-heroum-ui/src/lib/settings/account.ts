@@ -1,4 +1,5 @@
 import { getApi } from '#lib/api/index.js';
+import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { profileAvatar } from '#lib/profile/avatar.svelte.js';
 import { theme } from '#lib/theme/theme.svelte.js';
 import { fetchAccount, saveSettings } from './api.js';
@@ -17,6 +18,7 @@ export class AccountSync {
 			const preference = themeFromSettings(account.settings);
 			this.synced = true;
 			profileAvatar.url = account.avatarUrl;
+			accountPlan.premium = account.premium;
 			preferences.apply(account.settings);
 			if (preference !== null) {
 				theme.select(preference);

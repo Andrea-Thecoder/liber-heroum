@@ -103,6 +103,10 @@ const CONSTRAINTS: Readonly<Record<string, string>> = {
 
 const COLOR_PATTERN = '#[0-9A-Fa-f]{6}';
 
+function countOf(value: string, one: string, many: string): string {
+	return value === '1' ? one : `${value} ${many}`;
+}
+
 function sentenceFor(message: string): string | undefined {
 	const exact = SENTENCES[message];
 	if (exact !== undefined) {
@@ -114,7 +118,15 @@ function sentenceFor(message: string): string | undefined {
 	}
 	const sheets = /^The character has too many sheets \((\d+)\)$/.exec(message);
 	if (sheets?.[1] !== undefined) {
-		return `Questo personaggio ha già ${sheets[1]} schede, il massimo: elimina quella che non ti serve più per caricarne un’altra`;
+		return `Questo personaggio ha già ${countOf(sheets[1], 'una scheda', 'schede')}, il massimo del tuo piano: elimina quella che non ti serve più per caricarne un’altra`;
+	}
+	const characters = /^The account has too many characters \((\d+)\)$/.exec(message);
+	if (characters?.[1] !== undefined) {
+		return `Hai già ${countOf(characters[1], 'un personaggio', 'personaggi')}, il massimo del piano gratuito: elimina quello che non ti serve più per crearne un altro`;
+	}
+	const diaries = /^The character has too many diaries \((\d+)\)$/.exec(message);
+	if (diaries?.[1] !== undefined) {
+		return `Questo personaggio ha già ${countOf(diaries[1], 'un diario', 'diari')}, il massimo del piano gratuito: elimina quello che non ti serve più per rilegarne un altro`;
 	}
 	const story = /^The background is too long \(maximum (\d+) characters\)$/.exec(message);
 	if (story?.[1] !== undefined) {

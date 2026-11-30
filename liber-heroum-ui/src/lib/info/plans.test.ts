@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PLAN_LIMITS } from '#lib/env.js';
 import { cellLabel, parsePlans, PLAN_GROUPS, PLAN_NOTE, PLANS } from './plans.js';
 
 describe('cellLabel', () => {
@@ -25,6 +26,23 @@ describe('plans', () => {
 
 	it('has four points for each plan', () => {
 		expect(PLANS.map((plan) => plan.points.length)).toEqual([4, 4]);
+	});
+
+	it('shows the default limits on the plans', () => {
+		expect(PLANS.map((plan) => plan.points)).toEqual([
+			[
+				'Fino a 3 personaggi, 3 diari ciascuno',
+				'Fino a 100 pagine per diario',
+				'1 scheda PDF per personaggio',
+				'100 MB per immagini e PDF'
+			],
+			[
+				'Tutto ciò che c’è nel gratuito',
+				'Personaggi e diari illimitati',
+				'10 schede PDF per personaggio',
+				'5 GB per immagini e PDF'
+			]
+		]);
 	});
 
 	it('has rows in every group of the table', () => {
@@ -71,6 +89,41 @@ describe('parsePlans', () => {
 	it('keeps soon when the row says it', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: true, premium: true, soon: true }));
 		expect(parsed.groups[0]?.rows[0]?.soon).toBe(true);
+	});
+
+	it('fills the limits of the plans in the texts, with singular and plural', () => {
+		const limits = {
+			...DEFAULT_PLAN_LIMITS,
+			freeMaxCharacters: 1,
+			freeMaxDiaries: 4,
+			freeStorage: '200 MB'
+		};
+
+		const parsed = parsePlans(
+			{
+				plans: [
+					{
+						...VALID_PLAN,
+						points: [
+							'Fino a {freeMaxCharacters|personaggio|personaggi} e {freeMaxDiaries|diario|diari}'
+						]
+					}
+				],
+				groups: [{ title: 'g', rows: [{ label: 'x', free: '{freeStorage}', premium: true }] }]
+			},
+			limits
+		);
+
+		expect([parsed.plans[0]?.points[0], parsed.groups[0]?.rows[0]?.free]).toEqual([
+			'Fino a 1 personaggio e 4 diari',
+			{ kind: 'text', text: '200 MB' }
+		]);
+	});
+
+	it('says where an unknown limit is written', () => {
+		expect(() => parsePlans(withRow({ label: 'x', free: '{maxDragons}', premium: true }))).toThrow(
+			'plans.json: groups[0].rows[0].free deve essere un testo con segnaposto noti (maxDragons non esiste)'
+		);
 	});
 
 	it('says where a cell is missing', () => {

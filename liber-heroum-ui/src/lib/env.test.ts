@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_MAX_BACKGROUND_CHARS,
-	DEFAULT_MAX_SHEETS,
+	DEFAULT_PLAN_LIMITS,
 	parseEnv,
 	parseMaxBackgroundChars,
-	parseMaxSheets,
+	parsePlanLimits,
 	parsePrivacyContact,
 	parseThemeCookieDomain
 } from '#lib/env.js';
@@ -75,18 +75,44 @@ describe('parsePrivacyContact', () => {
 	});
 });
 
-describe('parseMaxSheets', () => {
-	it('reads the limit from the variable, as text or as a number', () => {
-		expect(parseMaxSheets('25')).toBe(25);
-		expect(parseMaxSheets(7)).toBe(7);
+describe('parsePlanLimits', () => {
+	it('reads every limit of the plans from the variables', () => {
+		expect(
+			parsePlanLimits({
+				VITE_FREE_MAX_CHARACTERS: '5',
+				VITE_FREE_MAX_DIARIES_PER_CHARACTER: 6,
+				VITE_FREE_MAX_SHEETS_PER_CHARACTER: '2',
+				VITE_PREMIUM_MAX_SHEETS_PER_CHARACTER: '20',
+				VITE_FREE_STORAGE: ' 200 MB ',
+				VITE_PREMIUM_STORAGE: '10 GB'
+			})
+		).toEqual({
+			freeMaxCharacters: 5,
+			freeMaxDiaries: 6,
+			freeMaxSheets: 2,
+			premiumMaxSheets: 20,
+			freeStorage: '200 MB',
+			premiumStorage: '10 GB'
+		});
 	});
 
-	it('falls back to the default when it is missing or not usable', () => {
-		expect(parseMaxSheets(undefined)).toBe(DEFAULT_MAX_SHEETS);
-		expect(parseMaxSheets('')).toBe(DEFAULT_MAX_SHEETS);
-		expect(parseMaxSheets('molte')).toBe(DEFAULT_MAX_SHEETS);
-		expect(parseMaxSheets('0')).toBe(DEFAULT_MAX_SHEETS);
-		expect(parseMaxSheets('2.5')).toBe(DEFAULT_MAX_SHEETS);
+	it('uses the defaults when the variables are missing', () => {
+		expect(parsePlanLimits({})).toEqual(DEFAULT_PLAN_LIMITS);
+	});
+
+	it.each(['', 'molti', '0', '-1', '2.5'])(
+		'falls back to the default for the limit "%s"',
+		(value) => {
+			expect(parsePlanLimits({ VITE_FREE_MAX_CHARACTERS: value }).freeMaxCharacters).toBe(
+				DEFAULT_PLAN_LIMITS.freeMaxCharacters
+			);
+		}
+	);
+
+	it('falls back to the default for an empty storage', () => {
+		expect(parsePlanLimits({ VITE_FREE_STORAGE: '   ' }).freeStorage).toBe(
+			DEFAULT_PLAN_LIMITS.freeStorage
+		);
 	});
 });
 

@@ -9,6 +9,10 @@
 	import CardList from '#lib/components/ui/CardList.svelte';
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
+	import LimitReachedCard from '#lib/components/ui/LimitReachedCard.svelte';
+	import { getPlanLimits } from '#lib/env.js';
+	import { limitDescription, reachedLimit } from '#lib/plan/limits.js';
+	import { accountPlan } from '#lib/plan/plan.svelte.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
@@ -40,6 +44,12 @@
 
 	const area = $derived(areaChoice.value);
 	const campaigns = $derived(area === 'campaigns');
+	const limits = getPlanLimits();
+	const characterLimit = $derived(
+		list.status === 'ready' && !list.hasFilters
+			? reachedLimit('characters', accountPlan.premium, list.totalRows, limits)
+			: undefined
+	);
 	const firstTime = $derived(
 		!campaigns && list.status === 'ready' && list.totalRows === 0 && !list.hasFilters
 	);
@@ -148,7 +158,7 @@
 					: 'Ogni personaggio ha i suoi diari. Scegli chi prende la penna, oppure forgia un nuovo eroe.'}
 		</p>
 	</div>
-	{#if !firstTime && !campaigns}
+	{#if !firstTime && !campaigns && characterLimit === undefined}
 		<Button onclick={openDialog}>
 			<Icon size={18} strokeWidth={2.2}>
 				<path d="M12 5v14M5 12h14" />
@@ -200,7 +210,17 @@
 					/>
 				{/snippet}
 				{#snippet newCard()}
-					<NewCharacterCard title="Nuovo personaggio" onclick={openDialog} />
+					{#if characterLimit === undefined}
+						<NewCharacterCard title="Nuovo personaggio" onclick={openDialog} />
+					{:else}
+						<LimitReachedCard
+							description={limitDescription(
+								'characters',
+								characterLimit,
+								accountPlan.premium === true
+							)}
+						/>
+					{/if}
 				{/snippet}
 				{#snippet firstTimeCard()}
 					<NewCharacterCard title="Forgia il tuo primo eroe" onclick={openDialog} />
