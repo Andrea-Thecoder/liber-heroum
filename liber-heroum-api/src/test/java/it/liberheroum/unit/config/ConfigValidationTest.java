@@ -1,10 +1,11 @@
 package it.liberheroum.unit.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import it.liberheroum.config.AppUserConfig;
 import it.liberheroum.config.CharacterBackgroundConfig;
-import it.liberheroum.config.CharacterSheetConfig;
+import it.liberheroum.config.PlanLimitsConfig;
 import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.config.FeedbackConfig;
 import it.liberheroum.config.KeycloakAdminConfig;
@@ -16,6 +17,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.List;
 import java.time.Duration;
 
 class ConfigValidationTest {
@@ -42,8 +44,8 @@ class ConfigValidationTest {
     }
 
     @Configuration
-    @EnableConfigurationProperties(CharacterSheetConfig.class)
-    static class CharacterSheetProperties {
+    @EnableConfigurationProperties(PlanLimitsConfig.class)
+    static class PlanLimitsProperties {
     }
 
     @Configuration
@@ -93,8 +95,8 @@ class ConfigValidationTest {
         return new ApplicationContextRunner().withUserConfiguration(CharacterBackgroundProperties.class).withPropertyValues(values);
     }
 
-    private ApplicationContextRunner characterSheetRunner(String... values) {
-        return new ApplicationContextRunner().withUserConfiguration(CharacterSheetProperties.class).withPropertyValues(values);
+    private ApplicationContextRunner planLimitsRunner(String... values) {
+        return new ApplicationContextRunner().withUserConfiguration(PlanLimitsProperties.class).withPropertyValues(values);
     }
 
     @Test
@@ -247,29 +249,36 @@ class ConfigValidationTest {
     }
 
     @Test
-    void startup_validCharacterSheetConfig_succeeds() {
-        characterSheetRunner("app.character-sheet.max-sheets-per-character=10").run(context -> assertThat(context).hasNotFailed());
+    void startup_validPlanLimitsConfig_succeeds() {
+        planLimitsRunner("app.plan.free.max-characters=3", "app.plan.free.max-diaries-per-character=3", "app.plan.free.max-sheets-per-character=1",
+                "app.plan.premium.max-sheets-per-character=10").run(context -> assertThat(context).hasNotFailed());
     }
 
     @Test
-    void startup_noCharacterSheetConfig_usesDefaultOfTen() {
-        characterSheetRunner().run(context -> assertThat(context.getBean(CharacterSheetConfig.class).getMaxSheetsPerCharacter()).isEqualTo(10));
+    void startup_noPlanLimitsConfig_usesDefaultsWithUnlimitedPremium() {
+        planLimitsRunner().run(context -> {
+            PlanLimitsConfig config = context.getBean(PlanLimitsConfig.class);
+            assertThat(List.of(config.getFree(), config.getPremium()))
+                    .extracting(PlanLimitsConfig.Limits::getMaxCharacters, PlanLimitsConfig.Limits::getMaxDiariesPerCharacter,
+                            PlanLimitsConfig.Limits::getMaxSheetsPerCharacter)
+                    .containsExactly(tuple(3, 3, 1), tuple(null, null, 10));
+        });
     }
 
     @Test
-    void startup_configuredMaxSheetsPerCharacter_overridesDefault() {
-        characterSheetRunner("app.character-sheet.max-sheets-per-character=3")
-                .run(context -> assertThat(context.getBean(CharacterSheetConfig.class).getMaxSheetsPerCharacter()).isEqualTo(3));
+    void startup_configuredFreeLimits_overrideDefaults() {
+        planLimitsRunner("app.plan.free.max-characters=5", "app.plan.free.max-diaries-per-character=7", "app.plan.free.max-sheets-per-character=2")
+                .run(context -> assertThat(context.getBean(PlanLimitsConfig.class).getFree())
+                        .extracting(PlanLimitsConfig.Limits::getMaxCharacters, PlanLimitsConfig.Limits::getMaxDiariesPerCharacter,
+                                PlanLimitsConfig.Limits::getMaxSheetsPerCharacter)
+                        .containsExactly(5, 7, 2));
     }
 
-    @Test
-    void startup_zeroMaxSheetsPerCharacter_fails() {
-        characterSheetRunner("app.character-sheet.max-sheets-per-character=0").run(context -> assertThat(context).hasFailed());
-    }
-
-    @Test
-    void startup_negativeMaxSheetsPerCharacter_fails() {
-        characterSheetRunner("app.character-sheet.max-sheets-per-character=-1").run(context -> assertThat(context).hasFailed());
+    @ParameterizedTest
+    @ValueSource(strings = {"app.plan.free.max-characters=0", "app.plan.free.max-diaries-per-character=-1",
+            "app.plan.free.max-sheets-per-character=0", "app.plan.premium.max-sheets-per-character=-1"})
+    void startup_nonPositivePlanLimit_fails(String value) {
+        planLimitsRunner(value).run(context -> assertThat(context).hasFailed());
     }
 
     @Test

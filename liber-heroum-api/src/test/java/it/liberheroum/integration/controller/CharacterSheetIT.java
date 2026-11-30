@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.jayway.jsonpath.JsonPath;
-import it.liberheroum.config.CharacterSheetConfig;
+import it.liberheroum.config.PlanLimitsConfig;
 import it.liberheroum.config.StorageConfig;
 import it.liberheroum.integration.support.AbstractIntegrationTest;
 import it.liberheroum.integration.support.BlockingTransaction;
@@ -46,7 +46,7 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     private StorageConfig storageConfig;
 
     @Autowired
-    private CharacterSheetConfig sheetConfig;
+    private PlanLimitsConfig planLimits;
 
     private static RequestPostProcessor currentUser() {
         return TestJwt.as(TestJwt.USER_SUBJECT, TestJwt.USER_EMAIL, "user");
@@ -82,8 +82,12 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     }
 
     private UUID characterWithOwner(String name) {
-        createAppUser();
+        createPremiumAppUser();
         return createGameCharacter(name);
+    }
+
+    private int premiumSheetLimit() {
+        return planLimits.getPremium().getMaxSheetsPerCharacter();
     }
 
     private List<UUID> createSheets(UUID characterId, int count) {
@@ -118,7 +122,7 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     }
 
     private UUID sheetOfOtherUser() {
-        createAppUser();
+        createPremiumAppUser();
         createAppUser(TestJwt.otherUser());
         UUID othersCharacter = createGameCharacter("Samwise", TestJwt.otherUser());
         return UUID.fromString(json(uploadSheet(othersCharacter, "Secret", null, pdfFile("s.pdf"), TestJwt.otherUser()), "$.id"));
@@ -220,9 +224,9 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void createCharacterSheet_characterAtLimit_returnsBadRequestWithReasonAndStoresNothingMore() throws Exception {
+    void createCharacterSheet_premiumUserAtLimit_returnsBadRequestWithReasonAndStoresNothingMore() throws Exception {
         UUID characterId = characterWithOwner("Alira");
-        int limit = sheetConfig.getMaxSheetsPerCharacter();
+        int limit = premiumSheetLimit();
         createSheets(characterId, limit);
 
         MvcTestResult result = uploadSheet(characterId, "One too many");
@@ -238,10 +242,24 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void createCharacterSheet_freeUserAtLimit_returnsBadRequestWithTheFreeLimit() {
+        createAppUser();
+        UUID characterId = createGameCharacter("Alira");
+        int limit = planLimits.getFree().getMaxSheetsPerCharacter();
+        createSheets(characterId, limit);
+
+        MvcTestResult result = uploadSheet(characterId, "One too many");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(json(result, "$.violations[0].message")).isEqualTo("The character has too many sheets (" + limit + ")");
+        assertThat(countRows("character_sheet")).isEqualTo(limit);
+    }
+
+    @Test
     void createCharacterSheet_otherCharacterAtLimit_isNotAffected() {
         UUID full = characterWithOwner("Alira");
         UUID empty = createGameCharacter("Borin");
-        createSheets(full, sheetConfig.getMaxSheetsPerCharacter());
+        createSheets(full, premiumSheetLimit());
 
         assertThat(uploadSheet(empty, "First sheet of Borin")).hasStatus(HttpStatus.CREATED);
     }
@@ -249,7 +267,7 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     @Test
     void createCharacterSheet_sheetDeletedWhileAtLimit_allowsNewOne() {
         UUID characterId = characterWithOwner("Alira");
-        List<UUID> sheets = createSheets(characterId, sheetConfig.getMaxSheetsPerCharacter());
+        List<UUID> sheets = createSheets(characterId, premiumSheetLimit());
         mvc.delete().uri("/sheets/{id}", sheets.get(0)).exchange();
 
         assertThat(uploadSheet(characterId, "Replacement")).hasStatus(HttpStatus.CREATED);
@@ -258,7 +276,7 @@ class CharacterSheetIT extends AbstractIntegrationTest {
     @Test
     void createCharacterSheet_concurrentUploadsNearTheLimit_neverExceedTheLimit() throws Exception {
         UUID characterId = characterWithOwner("Alira");
-        int limit = sheetConfig.getMaxSheetsPerCharacter();
+        int limit = premiumSheetLimit();
         createSheets(characterId, limit - 2);
 
         List<CompletableFuture<MvcTestResult>> uploads = IntStream.range(0, 5)

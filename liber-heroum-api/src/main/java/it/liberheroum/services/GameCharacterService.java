@@ -1,6 +1,7 @@
 package it.liberheroum.services;
 
 import io.ebean.Database;
+import io.ebean.Transaction;
 import io.ebean.ExpressionList;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.game_character.BaseGameCharacterDTO;
@@ -33,6 +34,7 @@ public class GameCharacterService {
     private final ResourceAccessGuard accessGuard;
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
+    private final PlanLimits planLimits;
 
     public PagedResultDTO<BaseGameCharacterDTO> findAllGameCharacters(GameCharacterSearchRequest request) {
         ExpressionList<GameCharacter> query = database.find(GameCharacter.class)
@@ -57,8 +59,10 @@ public class GameCharacterService {
         character.setOwner(user);
         character.setKind(request.kind());
         apply(character, request.name(), request.campaignName(), request.backgroundColor());
-        try {
+        try (Transaction transaction = database.beginTransaction()) {
+            planLimits.checkCanCreateGameCharacter(user.getId());
             database.save(character);
+            transaction.commit();
         } catch (PersistenceException e) {
             if (SqlStates.isForeignKeyViolation(e)) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");

@@ -17,7 +17,6 @@ import io.ebean.DataIntegrityException;
 import io.ebean.Database;
 import io.ebean.PagedList;
 import io.ebean.Transaction;
-import it.liberheroum.config.CharacterSheetConfig;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.character_sheet.BaseCharacterSheetDTO;
 import it.liberheroum.dto.character_sheet.DetailCharacterSheetDTO;
@@ -51,11 +50,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import it.liberheroum.services.PlanLimits;
+import it.liberheroum.model.AppUser;
 
 @ExtendWith(MockitoExtension.class)
 class CharacterSheetServiceTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
+    private static final UUID OWNER_ID = UUID.fromString("3c9a1f52-7d2e-4b8a-9e61-5f0c2d7a8b14");
     private static final UUID CHARACTER_ID = UUID.fromString("0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10");
     private static final UUID SHEET_ID = UUID.fromString("7d1e5a52-9a0c-4b57-8c64-0f7a1d9a4e21");
 
@@ -67,24 +69,28 @@ class CharacterSheetServiceTest {
     private DocumentService documentService;
     @Mock
     private Transaction transaction;
+    @Mock
+    private PlanLimits planLimits;
 
-    private final CharacterSheetConfig config = new CharacterSheetConfig();
     private final MultipartFile file = new MockMultipartFile("file", "sheet.pdf", "application/pdf", new byte[]{1});
 
     private CharacterSheetService service;
 
     @BeforeEach
     void setUp() {
-        service = new CharacterSheetService(database, documentService, config, new ResourceAccessGuard(database, jwtInspector),
+        service = new CharacterSheetService(database, documentService, new ResourceAccessGuard(database, jwtInspector),
                 new DocumentSlots(database, documentService),
-                new PessimisticLocks(database));
+                new PessimisticLocks(database), planLimits);
         when(jwtInspector.getSubject()).thenReturn(SUBJECT);
     }
 
     private GameCharacter character() {
+        AppUser owner = new AppUser();
+        owner.setId(OWNER_ID);
         GameCharacter character = new GameCharacter();
         character.setId(CHARACTER_ID);
         character.setName("Alira");
+        character.setOwner(owner);
         return character;
     }
 
@@ -118,12 +124,6 @@ class CharacterSheetServiceTest {
         return stub;
     }
 
-    private QueryStub<CharacterSheet> givenSheetCount(int count) {
-        QueryStub<CharacterSheet> stub = stubFind(database, CharacterSheet.class);
-        when(stub.where().findCount()).thenReturn(count);
-        return stub;
-    }
-
     private static DataIntegrityException foreignKeyViolation() {
         return new DataIntegrityException("violates foreign key constraint",
                 new SQLException("violates foreign key constraint", "23503"));
@@ -135,7 +135,6 @@ class CharacterSheetServiceTest {
 
     private void givenUploadAllowed(Document uploaded) {
         givenOwnedCharacter(character());
-        givenSheetCount(0);
         when(database.beginTransaction()).thenReturn(transaction);
         when(documentService.createPdfDocument(file)).thenReturn(uploaded);
     }
@@ -233,29 +232,16 @@ class CharacterSheetServiceTest {
     }
 
     @Test
-    void createCharacterSheet_customLimitReached_throwsServiceExceptionWithConfiguredLimit() {
-        config.setMaxSheetsPerCharacter(2);
+    void createCharacterSheet_planLimitReached_throwsWithoutUpload() {
         givenOwnedCharacter(character());
-        givenSheetCount(2);
         when(database.beginTransaction()).thenReturn(transaction);
-        InsertCharacterSheetDTO request = insertRequest();
+        doThrow(new ServiceException("The character has too many sheets (1)")).when(planLimits)
+                .checkCanCreateCharacterSheet(OWNER_ID, CHARACTER_ID);
 
-        assertThatThrownBy(() -> service.createCharacterSheet(CHARACTER_ID, request, file))
-                .isInstanceOf(ServiceException.class)
-                .hasMessage("The character has too many sheets (2)");
-    }
+        Throwable thrown = catchThrowable(() -> service.createCharacterSheet(CHARACTER_ID, insertRequest(), file));
 
-    @Test
-    void createCharacterSheet_customLimitHigherThanDefault_allowsMoreSheets() {
-        config.setMaxSheetsPerCharacter(50);
-        givenOwnedCharacter(character());
-        givenSheetCount(10);
-        when(database.beginTransaction()).thenReturn(transaction);
-        when(documentService.createPdfDocument(file)).thenReturn(document("sheet.pdf"));
-
-        DetailCharacterSheetDTO result = service.createCharacterSheet(CHARACTER_ID, insertRequest(), file);
-
-        assertThat(result.title()).isEqualTo("Alira, level 9");
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("The character has too many sheets (1)");
+        verify(documentService, never()).createPdfDocument(any());
     }
 
     @Test

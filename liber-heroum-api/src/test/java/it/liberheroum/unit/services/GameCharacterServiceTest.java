@@ -9,6 +9,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -47,11 +49,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import it.liberheroum.exception.ServiceException;
+import it.liberheroum.services.PlanLimits;
 
 @ExtendWith(MockitoExtension.class)
 class GameCharacterServiceTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
+    private static final UUID OWNER_ID = UUID.fromString("3c9a1f52-7d2e-4b8a-9e61-5f0c2d7a8b14");
     private static final UUID CHARACTER_ID = UUID.fromString("0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10");
 
     @Mock
@@ -63,6 +68,8 @@ class GameCharacterServiceTest {
     @Mock
     private Transaction transaction;
     @Mock
+    private PlanLimits planLimits;
+    @Mock
     private CharacterBackgroundService backgroundService;
 
     private final MultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1});
@@ -73,8 +80,9 @@ class GameCharacterServiceTest {
     void setUp() {
         service = new GameCharacterService(database, jwtInspector, documentService, backgroundService,
                 new ResourceAccessGuard(database, jwtInspector), new DocumentSlots(database, documentService),
-                new PessimisticLocks(database));
+                new PessimisticLocks(database), planLimits);
         when(jwtInspector.getSubject()).thenReturn(SUBJECT);
+        lenient().when(database.beginTransaction()).thenReturn(transaction);
     }
 
     private GameCharacter character(String name) {
@@ -174,6 +182,20 @@ class GameCharacterServiceTest {
         assertThatThrownBy(() -> service.createGameCharacter(insertRequest()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(database, never()).save(any());
+    }
+
+    @Test
+    void createGameCharacter_planLimitReached_throwsAndDoesNotSave() {
+        AppUser owner = new AppUser();
+        owner.setId(OWNER_ID);
+        QueryStub<AppUser> users = stubFind(database, AppUser.class);
+        when(users.where().findOne()).thenReturn(owner);
+        doThrow(new ServiceException("The account has too many characters (3)")).when(planLimits).checkCanCreateGameCharacter(OWNER_ID);
+
+        Throwable thrown = catchThrowable(() -> service.createGameCharacter(insertRequest()));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("The account has too many characters (3)");
         verify(database, never()).save(any());
     }
 

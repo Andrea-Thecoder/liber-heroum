@@ -119,6 +119,17 @@ Il modulo pubblico del feedback (`POST /feedback`, senza token) salva gli screen
 | `app.feedback.max-technical-info-size` | `2KB` |
 | `app.feedback.timezone` | `Europe/Rome` (fuso dei filtri per data della lista) |
 
+### Configurazione Limiti dei piani
+
+Il backend controlla i limiti a ogni creazione, leggendo dal database se l'utente è premium (`app_user.is_premium`). Una proprietà assente per personaggi o diari per personaggio vuol dire nessun limite.
+
+| Proprietà | Valore di default |
+|---|---|
+| `app.plan.free.max-characters` | `3` (personaggi e master insieme) |
+| `app.plan.free.max-diaries-per-character` | `3` |
+| `app.plan.free.max-sheets-per-character` | `1` |
+| `app.plan.premium.max-sheets-per-character` | `10` |
+
 ### Configurazione SMTP
 
 L'invio delle email (verifica email, password dimenticata) è gestito da Keycloak, non dal backend. Di default il realm include una configurazione preimpostata per funzionare con **Mailpit**, che intercetta le email senza inviarle. Per leggerle vedi [Runbook › Leggere le email di Keycloak](RUNBOOK.md#leggere-le-email-di-keycloak).

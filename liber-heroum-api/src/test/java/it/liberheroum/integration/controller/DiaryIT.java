@@ -10,6 +10,7 @@ import it.liberheroum.integration.support.TestContainers;
 import it.liberheroum.integration.support.TestJwt;
 import it.liberheroum.integration.support.WithMockJwt;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -80,6 +81,54 @@ class DiaryIT extends AbstractIntegrationTest {
         return ConcurrentCalls.fireAtOnce(2, index -> mvc.put().uri("/diaries/{id}", diaryId).with(currentUser())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"Renamed " + index + "\",\"font\":\"Lora\",\"fontSize\":18}").exchange());
+    }
+
+    private MvcTestResult postDiary(UUID characterId, String title) {
+        return mvc.post().uri("/characters/{characterId}/diaries", characterId).with(currentUser())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"" + title + "\"}").exchange();
+    }
+
+    @Test
+    void createDiary_freeUserWithThreeDiariesOnTheCharacter_returnsBadRequestAndCreatesNothing() {
+        createAppUser();
+        UUID characterId = createGameCharacter("Aragorn");
+        IntStream.rangeClosed(1, 3).forEach(number -> createDiary(characterId, "Chapter " + number));
+
+        MvcTestResult result = postDiary(characterId, "One too many");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.violations[0].message")
+                .isEqualTo("The character has too many diaries (3)");
+        assertThat(countRows("diary")).isEqualTo(3);
+    }
+
+    @Test
+    void createDiary_freeUserWithOtherCharacterAtLimit_returnsCreated() {
+        createAppUser();
+        UUID aragorn = createGameCharacter("Aragorn");
+        UUID legolas = createGameCharacter("Legolas");
+        IntStream.rangeClosed(1, 3).forEach(number -> createDiary(aragorn, "Chapter " + number));
+
+        assertThat(postDiary(legolas, "Elven notes")).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void createDiary_premiumUserOverTheFreeLimit_returnsCreated() {
+        createPremiumAppUser();
+        UUID characterId = createGameCharacter("Aragorn");
+        IntStream.rangeClosed(1, 3).forEach(number -> createDiary(characterId, "Chapter " + number));
+
+        assertThat(postDiary(characterId, "Chapter four")).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void createDiary_parallelCreationsNearTheLimit_neverExceedTheLimit() {
+        createAppUser();
+        UUID characterId = createGameCharacter("Aragorn");
+        createDiary(characterId, "Chapter one");
+
+        ConcurrentCalls.fireAtOnce(4, index -> postDiary(characterId, "Race " + index));
+
+        assertThat(countRows("diary")).isEqualTo(3);
     }
 
     @Test

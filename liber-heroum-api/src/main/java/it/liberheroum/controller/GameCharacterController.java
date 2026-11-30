@@ -78,10 +78,11 @@ public class GameCharacterController {
 
     @Operation(
             summary = "Create a character",
-            description = "Creates a new character owned by the logged-in user. Only the name is required.")
+            description = "Creates a new character owned by the logged-in user. Only the name is required. "
+                    + "Characters and masters together are limited by the plan of the user (app.plan.free.max-characters, default 3; unlimited for premium).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Character created"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank name or malformed color)",
+            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank name or malformed color), or the plan limit of characters is reached",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

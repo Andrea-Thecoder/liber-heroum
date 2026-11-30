@@ -63,10 +63,11 @@ public class DiaryController {
 
     @Operation(
             summary = "Create a diary",
-            description = "Creates a new diary for a character owned by the logged-in user. Only the title is required.")
+            description = "Creates a new diary for a character owned by the logged-in user. Only the title is required. "
+                    + "The diaries of a character are limited by the plan of the user (app.plan.free.max-diaries-per-character, default 3; unlimited for premium).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Diary created"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank title or malformed color), or character identifier that is not a UUID",
+            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank title or malformed color), character identifier that is not a UUID, or the plan limit of diaries is reached",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

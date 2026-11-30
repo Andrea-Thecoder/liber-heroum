@@ -65,7 +65,7 @@ public class CharacterSheetController {
                     + "the multipart request has the file part and the title (required) and game system (optional) fields. "
                     + "The real content of the file is checked, not only the declared type: the file must start with the PDF signature, "
                     + "the declared content type must be present and, like the extension, must match the content and the size must not exceed the configured limit. "
-                    + "A character can have a limited number of sheets (app.character-sheet.max-sheets-per-character, default 10).")
+                    + "A character can have a limited number of sheets, set by the plan of the user (app.plan.free.max-sheets-per-character, default 1, and app.plan.premium.max-sheets-per-character, default 10).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Sheet created"),
             @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, blank or too long title, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, too many sheets for the character, or character identifier that is not a UUID",

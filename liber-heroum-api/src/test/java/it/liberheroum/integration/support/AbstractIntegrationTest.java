@@ -126,6 +126,12 @@ public abstract class AbstractIntegrationTest {
         return createGameCharacter(name, CURRENT_USER);
     }
 
+    protected UUID createPremiumAppUser() {
+        UUID id = createAppUser();
+        jdbc.update("update app_user set is_premium = true where id = ?", id);
+        return id;
+    }
+
     protected UUID createDiary(UUID characterId, String title) {
         return createDiary(characterId, title, CURRENT_USER);
     }
