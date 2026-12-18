@@ -62,12 +62,13 @@ class AppUserControllerTest {
 
     @Test
     void getAppUserBySubject_existingUserWithoutSettings_returnsDetailWithEmptySettingsObject() {
-        when(service.getAppUserBySubject()).thenReturn(new DetailAppUserDTO("frodo@shire.example", true, Map.of(), null));
+        when(service.getAppUserBySubject()).thenReturn(new DetailAppUserDTO("frodo@shire.example", true, Map.of(), null, 12, 100));
 
         MvcTestResult result = mvc.get().uri("/me").exchange();
 
         assertThat(result).bodyJson().extractingPath("$").asMap()
-                .containsEntry("email", "frodo@shire.example").containsEntry("premium", true).containsEntry("settings", Map.of());
+                .containsEntry("email", "frodo@shire.example").containsEntry("premium", true).containsEntry("settings", Map.of())
+                .containsEntry("storageUsedBytes", 12).containsEntry("storageLimitBytes", 100);
     }
 
     @Test

@@ -7,6 +7,8 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 ### Aggiunto
 
 - Limiti del piano gratuito controllati dal backend a ogni creazione: 3 personaggi (personaggi e master insieme), 3 diari per personaggio, 1 scheda PDF per personaggio; il premium non ha limiti di personaggi e diari e ha 10 schede per personaggio. Valori configurabili (`app.plan.*` nel backend, `VITE_FREE_*` e `VITE_PREMIUM_*` per i numeri mostrati nella pagina Piani).
+- Spazio per i file per account (100 MB nel gratuito, 5 GB nel premium, `app.plan.*.max-storage`): il backend calcola lo spazio usato da immagini e PDF dell'account e blocca i caricamenti oltre il limite; una sostituzione che non fa crescere lo spazio passa sempre. Il profilo mostra lo spazio usato con una barra.
+- Card "Hai raggiunto il limite" al posto di "Nuovo personaggio", "Nuovo diario" e "Nuova scheda" quando il piano dell'utente è al limite, con il numero ammesso e cosa fare per crearne un altro.
 - Metriche del backend: endpoint `/actuator/prometheus`, Prometheus e Grafana nel `docker-compose` con la dashboard **Liber Heroum API** (richieste, tempi di risposta p95, errori, memoria, CPU, connessioni al database).
 
 ### Modificato

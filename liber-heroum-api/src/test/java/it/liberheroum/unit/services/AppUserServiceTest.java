@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -67,6 +68,9 @@ import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
+import it.liberheroum.config.PlanLimitsConfig;
+import it.liberheroum.services.PlanLimits;
+import it.liberheroum.services.StorageUsage;
 
 @ExtendWith(MockitoExtension.class)
 class AppUserServiceTest {
@@ -86,6 +90,10 @@ class AppUserServiceTest {
     private Transaction transaction;
     @Mock
     private IdentityProviderAdmin identityProviderAdmin;
+    @Mock
+    private PlanLimits planLimits;
+    @Mock
+    private StorageUsage storageUsage;
 
     private final AppUserConfig config = new AppUserConfig();
     private final MultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1});
@@ -98,7 +106,8 @@ class AppUserServiceTest {
         service = new AppUserService(database, jwtInspector, JsonMapper.builder().build(), config, documentService,
                 new RecentAuthentication(jwtInspector, Clock.fixed(NOW, ZoneOffset.UTC)), identityProviderAdmin,
                 new DocumentSlots(database, documentService),
-                new PessimisticLocks(database), new ResourceAccessGuard(database, jwtInspector));
+                new PessimisticLocks(database), new ResourceAccessGuard(database, jwtInspector), planLimits, storageUsage,
+                new PlanLimitsConfig());
         lenient().when(jwtInspector.getSubject()).thenReturn(SUBJECT);
         users = stubFindLeniently(database, AppUser.class);
     }
@@ -172,17 +181,19 @@ class AppUserServiceTest {
     }
 
     @Test
-    void getAppUserBySubject_userWithAvatar_returnsEmailAndAvatarUrl() {
+    void getAppUserBySubject_freeUserWithAvatar_returnsEmailAvatarUrlAndStorageOfThePlan() {
         AppUser user = storedUser(EMAIL);
         Document avatar = document("avatar.png");
         user.setAvatarDocument(avatar);
         givenStoredUser(user);
         when(documentService.getDocumentUrl(avatar)).thenReturn("https://storage.example/avatar");
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(2048L);
 
         DetailAppUserDTO result = service.getAppUserBySubject();
 
-        assertThat(result).extracting(DetailAppUserDTO::email, DetailAppUserDTO::avatarUrl)
-                .containsExactly(EMAIL, "https://storage.example/avatar");
+        assertThat(result).extracting(DetailAppUserDTO::email, DetailAppUserDTO::avatarUrl, DetailAppUserDTO::storageUsedBytes,
+                        DetailAppUserDTO::storageLimitBytes)
+                .containsExactly(EMAIL, "https://storage.example/avatar", 2048L, 100L * 1024 * 1024);
     }
 
     @Test
@@ -270,6 +281,18 @@ class AppUserServiceTest {
         Map<String, Object> result = service.updateAppUserSettings(settingsRequest("editor", nested));
 
         assertThat(result).containsEntry("editor", nested);
+    }
+
+    @Test
+    void updateAppUserAvatar_storageOfThePlanFull_throwsWithoutUpload() {
+        givenStoredUser(storedUser(EMAIL));
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateAppUserAvatar(file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createImageDocument(any());
     }
 
     @Test

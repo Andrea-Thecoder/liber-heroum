@@ -63,7 +63,7 @@ public class AppUserController {
 
     @Operation(
             summary = "Get the logged-in user",
-            description = "Returns the email, the premium flag and the settings of the logged-in user, identified by the access token.")
+            description = "Returns the email, the premium flag, the settings, the profile image and the storage used by the files of the account (with the limit of the plan) of the logged-in user, identified by the access token.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "The logged-in user"),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
@@ -111,7 +111,7 @@ public class AppUserController {
                     + "Returns a temporary URL of the new image, valid for a few minutes.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Profile image set, with its temporary URL as payload"),
-            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, or file too large",
+            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, or file too large, or not enough storage left in the plan of the user (Storage limit reached)",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

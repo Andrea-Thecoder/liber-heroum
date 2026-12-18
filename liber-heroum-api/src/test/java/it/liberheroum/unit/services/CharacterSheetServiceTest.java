@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -306,6 +307,30 @@ class CharacterSheetServiceTest {
     }
 
     // ---- updateCharacterSheetFile ----
+
+    @Test
+    void updateCharacterSheetFile_storageOfThePlanFull_throwsWithoutUpload() {
+        givenOwnedSheet(sheet(document("old.pdf")));
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateCharacterSheetFile(SHEET_ID, file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createPdfDocument(any());
+    }
+
+    @Test
+    void createCharacterSheet_storageOfThePlanFull_throwsWithoutUpload() {
+        givenOwnedCharacter(character());
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.createCharacterSheet(CHARACTER_ID, insertRequest(), file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createPdfDocument(any());
+    }
 
     @Test
     void updateCharacterSheetFile_validFile_deletesPreviousDocument() {

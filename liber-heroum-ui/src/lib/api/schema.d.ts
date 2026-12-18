@@ -1330,6 +1330,18 @@ export interface components {
              * @example http://localhost:8333/diary-documents/5f1c...?X-Amz-Signature=...
              */
             avatarUrl?: string | null;
+            /**
+             * Format: int64
+             * @description Bytes taken by the files of the account: profile image, character images, diary covers and character sheets
+             * @example 13002342
+             */
+            storageUsedBytes?: number;
+            /**
+             * Format: int64
+             * @description Bytes the plan of the user allows for all the files of the account
+             * @example 104857600
+             */
+            storageLimitBytes?: number;
         };
         /** @description Summary of a payment of the logged-in user, used in lists */
         BasePaymentDTO: {

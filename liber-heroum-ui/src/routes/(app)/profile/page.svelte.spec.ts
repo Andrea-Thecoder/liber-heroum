@@ -80,7 +80,15 @@ const id = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
 
 function renderPage(premium = false): void {
 	render(Page, {
-		data: { profile: { email: 'lyra@esempio.it', premium }, id },
+		data: {
+			profile: {
+				email: 'lyra@esempio.it',
+				premium,
+				storageUsedBytes: 13002342,
+				storageLimitBytes: 104857600
+			},
+			id
+		},
 		params: {}
 	} as never);
 }
@@ -148,6 +156,14 @@ describe('profile page', () => {
 		await expect.element(page.getByLabelText('Email')).toHaveTextContent('lyra@esempio.it');
 		await expect.element(page.getByLabelText('Piano')).toHaveTextContent('Gratuito');
 		await expect.element(page.getByLabelText('Identificativo')).toHaveTextContent(id);
+	});
+
+	it('shows how much storage the files of the account take', async () => {
+		renderPage();
+
+		await expect
+			.element(page.getByRole('progressbar', { name: '12,4 MB di 100 MB' }))
+			.toHaveAttribute('aria-valuenow', '13002342');
 	});
 
 	it('shows the premium plan', async () => {

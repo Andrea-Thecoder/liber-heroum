@@ -60,6 +60,7 @@ public class CharacterSheetService {
         Document document = null;
         try (Transaction transaction = database.beginTransaction()) {
             planLimits.checkCanCreateCharacterSheet(character.getOwner().getId(), character.getId());
+            planLimits.checkCanStore(character.getOwner().getId(), file.getSize(), null);
             pessimisticLocks.lockGameCharacter(character.getId());
             document = documentService.createPdfDocument(file);
             sheet.setDocument(document);
@@ -87,8 +88,11 @@ public class CharacterSheetService {
 
     public DetailCharacterSheetDTO updateCharacterSheetFile(UUID id, MultipartFile file) {
         CharacterSheet sheet = accessGuard.getCharacterSheetWithDocumentByIdAndOwner(id);
-        documentSlots.replace(sheet, sheet.getDocument(), sheet::setDocument,
-                () -> documentService.createPdfDocument(file));
+        Document previous = sheet.getDocument();
+        documentSlots.replace(sheet, previous, sheet::setDocument, () -> {
+            planLimits.checkCanStore(sheet.getCharacter().getOwner().getId(), file.getSize(), previous);
+            return documentService.createPdfDocument(file);
+        });
         return toDetailCharacterSheetDTO(sheet);
     }
 

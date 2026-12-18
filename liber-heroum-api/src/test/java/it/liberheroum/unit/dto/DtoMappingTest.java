@@ -77,21 +77,21 @@ class DtoMappingTest {
     void detailAppUserFrom_nullSettings_returnsEmptySettings() {
         AppUser user = new AppUser();
 
-        DetailAppUserDTO dto = DetailAppUserDTO.from(user, null);
+        DetailAppUserDTO dto = DetailAppUserDTO.from(user, null, 0, 0);
 
         assertThat(dto.settings()).isEmpty();
     }
 
     @Test
-    void detailAppUserFrom_storedUser_copiesEmailPremiumSettingsAndUrl() {
+    void detailAppUserFrom_storedUser_copiesEmailPremiumSettingsUrlAndStorage() {
         AppUser user = new AppUser();
         user.setEmail("frodo@shire.example");
         user.setPremium(true);
         user.setSettings(Map.of("font", "Lora"));
 
-        DetailAppUserDTO dto = DetailAppUserDTO.from(user, URL);
+        DetailAppUserDTO dto = DetailAppUserDTO.from(user, URL, 12, 100);
 
-        assertThat(dto).isEqualTo(new DetailAppUserDTO("frodo@shire.example", true, Map.of("font", "Lora"), URL));
+        assertThat(dto).isEqualTo(new DetailAppUserDTO("frodo@shire.example", true, Map.of("font", "Lora"), URL, 12, 100));
     }
 
     @Test

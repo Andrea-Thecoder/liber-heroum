@@ -120,6 +120,15 @@ function sentenceFor(message: string): string | undefined {
 	if (sheets?.[1] !== undefined) {
 		return `Questo personaggio ha già ${countOf(sheets[1], 'una scheda', 'schede')}, il massimo del tuo piano: elimina quella che non ti serve più per caricarne un’altra`;
 	}
+	const storage = /^Storage limit reached \((\d+) MB\)$/.exec(message);
+	if (storage?.[1] !== undefined) {
+		const megabytes = Number(storage[1]);
+		const limit =
+			megabytes >= 1024 && megabytes % 1024 === 0
+				? `${String(megabytes / 1024)} GB`
+				: `${storage[1]} MB`;
+		return `Hai finito lo spazio del tuo piano (${limit}): elimina qualche immagine o PDF per caricarne altri`;
+	}
 	const characters = /^The account has too many characters \((\d+)\)$/.exec(message);
 	if (characters?.[1] !== undefined) {
 		return `Hai già ${countOf(characters[1], 'un personaggio', 'personaggi')}, il massimo del piano gratuito: elimina quello che non ti serve più per crearne un altro`;

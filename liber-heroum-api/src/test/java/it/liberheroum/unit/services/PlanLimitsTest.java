@@ -11,9 +11,11 @@ import it.liberheroum.exception.ServiceException;
 import it.liberheroum.model.AppUser;
 import it.liberheroum.model.CharacterSheet;
 import it.liberheroum.model.Diary;
+import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
 import it.liberheroum.services.PessimisticLocks;
 import it.liberheroum.services.PlanLimits;
+import it.liberheroum.services.StorageUsage;
 import it.liberheroum.unit.support.QueryStub;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +34,8 @@ class PlanLimitsTest {
 
     @Mock
     private Database database;
+    @Mock
+    private StorageUsage storageUsage;
 
     private final PlanLimitsConfig config = new PlanLimitsConfig();
 
@@ -39,7 +43,7 @@ class PlanLimitsTest {
 
     @BeforeEach
     void setUp() {
-        planLimits = new PlanLimits(database, new PessimisticLocks(database), config);
+        planLimits = new PlanLimits(database, new PessimisticLocks(database), config, storageUsage);
     }
 
     private void givenUser(boolean premium) {
@@ -153,5 +157,72 @@ class PlanLimitsTest {
         Throwable thrown = catchThrowable(() -> planLimits.checkCanCreateCharacterSheet(USER_ID, CHARACTER_ID));
 
         assertThat(thrown).isNull();
+    }
+
+    private static final long MB = 1024L * 1024;
+
+    private static Document documentOfSize(long size) {
+        Document document = new Document();
+        document.setSize(size);
+        return document;
+    }
+
+    @Test
+    void checkCanStore_freeUserWithRoomLeft_allowsIt() {
+        givenUser(false);
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(90 * MB);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 10 * MB, null));
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void checkCanStore_freeUserOverTheLimit_throwsWithTheLimit() {
+        givenUser(false);
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(90 * MB);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 10 * MB + 1, null));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+    }
+
+    @Test
+    void checkCanStore_replacementThatFreesEnough_allowsIt() {
+        givenUser(false);
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(99 * MB);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 5 * MB, documentOfSize(4 * MB)));
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void checkCanStore_smallerReplacementWhenAlreadyOverTheLimit_allowsItWithoutCounting() {
+        givenUser(false);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 2 * MB, documentOfSize(3 * MB)));
+
+        assertThat(thrown).isNull();
+    }
+
+    @Test
+    void checkCanStore_premiumUserOverTheFreeLimit_usesThePremiumLimit() {
+        givenUser(true);
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(5 * 1024 * MB);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 1, null));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (5120 MB)");
+    }
+
+    @Test
+    void checkCanStore_userMissing_throwsUserNotFound() {
+        stubFind(database, AppUser.class);
+
+        Throwable thrown = catchThrowable(() -> planLimits.checkCanStore(USER_ID, 1, null));
+
+        assertThat(thrown).isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 }

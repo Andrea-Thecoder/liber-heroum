@@ -11,6 +11,7 @@ import it.liberheroum.dto.game_character.UpdateGameCharacterDTO;
 import it.liberheroum.dto.search.GameCharacterSearchRequest;
 import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.AppUser;
+import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
 import it.liberheroum.security.JwtInspector;
 import jakarta.persistence.PersistenceException;
@@ -81,8 +82,11 @@ public class GameCharacterService {
 
     public DetailGameCharacterDTO updateGameCharacterAvatar(UUID id, MultipartFile file) {
         GameCharacter character = accessGuard.getGameCharacterWithAvatarByIdAndOwner(id);
-        documentSlots.replace(character, character.getAvatarDocument(), character::setAvatarDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = character.getAvatarDocument();
+        documentSlots.replace(character, previous, character::setAvatarDocument, () -> {
+            planLimits.checkCanStore(character.getOwner().getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return toDetailGameCharacterDTO(character);
     }
 

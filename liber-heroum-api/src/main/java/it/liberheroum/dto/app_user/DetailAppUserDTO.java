@@ -17,9 +17,16 @@ public record DetailAppUserDTO(
         Map<String, Object> settings,
 
         @Schema(description = "Temporary URL of the profile image, valid for a few minutes. Null if the user has no profile image", examples = {"http://localhost:8333/diary-documents/5f1c...?X-Amz-Signature=..."}, nullable = true)
-        String avatarUrl) {
+        String avatarUrl,
 
-    public static DetailAppUserDTO from(AppUser user, String avatarUrl) {
-        return new DetailAppUserDTO(user.getEmail(), user.isPremium(), user.getSettings() == null ? Map.of() : user.getSettings(), avatarUrl);
+        @Schema(description = "Bytes taken by the files of the account: profile image, character images, diary covers and character sheets", examples = {"13002342"})
+        long storageUsedBytes,
+
+        @Schema(description = "Bytes the plan of the user allows for all the files of the account", examples = {"104857600"})
+        long storageLimitBytes) {
+
+    public static DetailAppUserDTO from(AppUser user, String avatarUrl, long storageUsedBytes, long storageLimitBytes) {
+        return new DetailAppUserDTO(user.getEmail(), user.isPremium(), user.getSettings() == null ? Map.of() : user.getSettings(), avatarUrl,
+                storageUsedBytes, storageLimitBytes);
     }
 }

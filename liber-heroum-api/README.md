@@ -129,6 +129,8 @@ Il backend controlla i limiti a ogni creazione, leggendo dal database se l'utent
 | `app.plan.free.max-diaries-per-character` | `3` |
 | `app.plan.free.max-sheets-per-character` | `1` |
 | `app.plan.premium.max-sheets-per-character` | `10` |
+| `app.plan.free.max-storage` | `100MB` (tutti i file dell'account: immagini e PDF) |
+| `app.plan.premium.max-storage` | `5GB` |
 
 ### Configurazione SMTP
 

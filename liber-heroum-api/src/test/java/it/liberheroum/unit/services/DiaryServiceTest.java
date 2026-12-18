@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -237,6 +238,18 @@ class DiaryServiceTest {
                 .extracting(DetailDiaryDTO::title, DetailDiaryDTO::description, DetailDiaryDTO::coverColor,
                         DetailDiaryDTO::font, DetailDiaryDTO::fontSize)
                 .containsExactly("Chapter two", null, "#000000", null, null);
+    }
+
+    @Test
+    void updateDiaryCover_storageOfThePlanFull_throwsWithoutUpload() {
+        givenOwnedDiary(diary("Chapter one"));
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateDiaryCover(DIARY_ID, file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createImageDocument(any());
     }
 
     @Test

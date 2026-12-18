@@ -13,6 +13,8 @@
 	import Container from '#lib/components/ui/Container.svelte';
 	import FieldRow from '#lib/components/ui/FieldRow.svelte';
 	import ReadOnlyValue from '#lib/components/ui/ReadOnlyValue.svelte';
+	import ProgressBar from '#lib/components/ui/ProgressBar.svelte';
+	import { storageLabel } from '#lib/plan/storage.js';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import { closeAccount } from '#lib/profile/account.js';
@@ -254,6 +256,17 @@
 					{/if}
 				</FieldRow>
 			{/each}
+			<FieldRow
+				label="Spazio"
+				help="Le immagini e i PDF del tuo account, rispetto allo spazio del tuo piano."
+				labelId={`${ids}-storage`}
+			>
+				<ProgressBar
+					value={data.profile.storageUsedBytes}
+					max={data.profile.storageLimitBytes}
+					label={storageLabel(data.profile.storageUsedBytes, data.profile.storageLimitBytes)}
+				/>
+			</FieldRow>
 			<FieldRow
 				label="Password"
 				help="Cambia la tua password regolarmente."

@@ -89,7 +89,10 @@ export function parsePlanLimits(source: Record<string, unknown>): PlanLimits {
 			source['VITE_FREE_MAX_CHARACTERS'],
 			DEFAULT_PLAN_LIMITS.freeMaxCharacters
 		),
-		freeMaxDiaries: limitOr(source['VITE_FREE_MAX_DIARIES_PER_CHARACTER'], DEFAULT_PLAN_LIMITS.freeMaxDiaries),
+		freeMaxDiaries: limitOr(
+			source['VITE_FREE_MAX_DIARIES_PER_CHARACTER'],
+			DEFAULT_PLAN_LIMITS.freeMaxDiaries
+		),
 		freeMaxSheets: limitOr(
 			source['VITE_FREE_MAX_SHEETS_PER_CHARACTER'],
 			DEFAULT_PLAN_LIMITS.freeMaxSheets

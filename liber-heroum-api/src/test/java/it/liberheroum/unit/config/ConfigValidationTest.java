@@ -18,6 +18,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
+import org.springframework.util.unit.DataSize;
 import java.time.Duration;
 
 class ConfigValidationTest {
@@ -260,8 +261,8 @@ class ConfigValidationTest {
             PlanLimitsConfig config = context.getBean(PlanLimitsConfig.class);
             assertThat(List.of(config.getFree(), config.getPremium()))
                     .extracting(PlanLimitsConfig.Limits::getMaxCharacters, PlanLimitsConfig.Limits::getMaxDiariesPerCharacter,
-                            PlanLimitsConfig.Limits::getMaxSheetsPerCharacter)
-                    .containsExactly(tuple(3, 3, 1), tuple(null, null, 10));
+                            PlanLimitsConfig.Limits::getMaxSheetsPerCharacter, PlanLimitsConfig.Limits::getMaxStorage)
+                    .containsExactly(tuple(3, 3, 1, DataSize.ofMegabytes(100)), tuple(null, null, 10, DataSize.ofGigabytes(5)));
         });
     }
 
@@ -276,7 +277,8 @@ class ConfigValidationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"app.plan.free.max-characters=0", "app.plan.free.max-diaries-per-character=-1",
-            "app.plan.free.max-sheets-per-character=0", "app.plan.premium.max-sheets-per-character=-1"})
+            "app.plan.free.max-sheets-per-character=0", "app.plan.premium.max-sheets-per-character=-1",
+            "app.plan.free.max-storage=0B", "app.plan.premium.max-storage=-1MB"})
     void startup_nonPositivePlanLimit_fails(String value) {
         planLimitsRunner(value).run(context -> assertThat(context).hasFailed());
     }

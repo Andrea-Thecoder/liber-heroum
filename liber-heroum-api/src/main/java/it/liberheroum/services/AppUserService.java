@@ -3,6 +3,7 @@ package it.liberheroum.services;
 import io.ebean.Database;
 import io.ebean.DuplicateKeyException;
 import it.liberheroum.config.AppUserConfig;
+import it.liberheroum.config.PlanLimitsConfig;
 import it.liberheroum.dto.app_user.DetailAppUserDTO;
 import it.liberheroum.dto.app_user.UpdateSettingsAppUserDTO;
 import it.liberheroum.validation.StorableText;
@@ -43,6 +44,9 @@ public class AppUserService {
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
     private final ResourceAccessGuard accessGuard;
+    private final PlanLimits planLimits;
+    private final StorageUsage storageUsage;
+    private final PlanLimitsConfig planLimitsConfig;
 
     public UUID createAppUser() {
         String subject = jwtInspector.getSubject();
@@ -58,13 +62,17 @@ public class AppUserService {
 
     public DetailAppUserDTO getAppUserBySubject() {
         AppUser user = accessGuard.getCurrentAppUser();
-        return DetailAppUserDTO.from(user, documentService.getDocumentUrl(user.getAvatarDocument()));
+        return DetailAppUserDTO.from(user, documentService.getDocumentUrl(user.getAvatarDocument()),
+                storageUsage.usedBytes(user.getId()), planLimitsConfig.limitsFor(user.isPremium()).getMaxStorage().toBytes());
     }
 
     public String updateAppUserAvatar(MultipartFile file) {
         AppUser user = accessGuard.getCurrentAppUser();
-        Document avatar = documentSlots.replace(user, user.getAvatarDocument(), user::setAvatarDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = user.getAvatarDocument();
+        Document avatar = documentSlots.replace(user, previous, user::setAvatarDocument, () -> {
+            planLimits.checkCanStore(user.getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return documentService.getDocumentUrl(avatar);
     }
 

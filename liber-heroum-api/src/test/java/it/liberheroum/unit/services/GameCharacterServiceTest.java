@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -90,6 +91,9 @@ class GameCharacterServiceTest {
         character.setId(CHARACTER_ID);
         character.setName(name);
         character.setKind(GameCharacterKind.PLAYER);
+        AppUser owner = new AppUser();
+        owner.setId(OWNER_ID);
+        character.setOwner(owner);
         return character;
     }
 
@@ -197,6 +201,18 @@ class GameCharacterServiceTest {
 
         assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("The account has too many characters (3)");
         verify(database, never()).save(any());
+    }
+
+    @Test
+    void updateGameCharacterAvatar_storageOfThePlanFull_throwsWithoutUpload() {
+        givenOwnedCharacter(character("Aragorn"));
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateGameCharacterAvatar(CHARACTER_ID, file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createImageDocument(any());
     }
 
     @Test

@@ -158,7 +158,7 @@ public class GameCharacterController {
                     + "The previous avatar, if any, is replaced and its file is deleted.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Avatar set"),
-            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID",
+            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached)",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

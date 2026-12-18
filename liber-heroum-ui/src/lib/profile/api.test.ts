@@ -15,16 +15,34 @@ function apiReturning(result: unknown): ApiClient {
 describe('fetchProfile', () => {
 	it('returns the email and the premium flag', async () => {
 		const profile = await fetchProfile(
-			apiReturning({ data: { email: 'a@b.it', premium: true, settings: null } })
+			apiReturning({
+				data: {
+					email: 'a@b.it',
+					premium: true,
+					settings: null,
+					storageUsedBytes: 2048,
+					storageLimitBytes: 104857600
+				}
+			})
 		);
 
-		expect(profile).toEqual({ email: 'a@b.it', premium: true });
+		expect(profile).toEqual({
+			email: 'a@b.it',
+			premium: true,
+			storageUsedBytes: 2048,
+			storageLimitBytes: 104857600
+		});
 	});
 
 	it('falls back to an empty email and no premium', async () => {
 		const profile = await fetchProfile(apiReturning({ data: {} }));
 
-		expect(profile).toEqual({ email: '', premium: false });
+		expect(profile).toEqual({
+			email: '',
+			premium: false,
+			storageUsedBytes: 0,
+			storageLimitBytes: 0
+		});
 	});
 
 	it('throws a readable error when the call fails', async () => {

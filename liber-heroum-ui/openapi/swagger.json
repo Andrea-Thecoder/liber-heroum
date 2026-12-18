@@ -5235,6 +5235,22 @@
             "examples": [
               "http://localhost:8333/diary-documents/5f1c...?X-Amz-Signature=..."
             ]
+          },
+          "storageUsedBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes taken by the files of the account: profile image, character images, diary covers and character sheets",
+            "examples": [
+              13002342
+            ]
+          },
+          "storageLimitBytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes the plan of the user allows for all the files of the account",
+            "examples": [
+              104857600
+            ]
           }
         }
       },

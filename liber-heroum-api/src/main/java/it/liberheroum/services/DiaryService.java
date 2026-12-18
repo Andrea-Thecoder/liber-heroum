@@ -15,6 +15,7 @@ import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.Diary;
 import it.liberheroum.model.DiaryPage;
 import it.liberheroum.model.DiaryPageTag;
+import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
 import it.liberheroum.security.JwtInspector;
 import jakarta.persistence.PersistenceException;
@@ -94,8 +95,11 @@ public class DiaryService {
 
     public DetailDiaryDTO updateDiaryCover(UUID id, MultipartFile file) {
         Diary diary = accessGuard.getDiaryWithCoverByIdAndOwner(id);
-        documentSlots.replace(diary, diary.getCoverDocument(), diary::setCoverDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = diary.getCoverDocument();
+        documentSlots.replace(diary, previous, diary::setCoverDocument, () -> {
+            planLimits.checkCanStore(diary.getCharacter().getOwner().getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return toDetailDiaryDTO(diary);
     }
 
