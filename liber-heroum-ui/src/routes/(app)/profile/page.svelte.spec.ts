@@ -19,7 +19,7 @@ vi.mock('$app/state', () => ({ page: { url: { pathname: '/profile' } } }));
 const { change, startEmail, finishEmail, resendEmail, removeAccount, session } = vi.hoisted(() => ({
 	session: { pending: null as string | null },
 	change: vi.fn<(...args: unknown[]) => Promise<string | null>>(),
-	startEmail: vi.fn<(returnTo: string) => Promise<void>>(),
+	startEmail: vi.fn<() => Promise<void>>(),
 	finishEmail: vi.fn<(shown: string) => Promise<unknown>>(),
 	resendEmail: vi.fn<() => Promise<string>>(),
 	removeAccount: vi.fn<(...args: unknown[]) => Promise<void>>()
@@ -29,15 +29,6 @@ vi.mock('#lib/profile/email.js', () => ({
 	startEmailChange: startEmail,
 	finishEmailChange: finishEmail,
 	resendEmailChange: resendEmail
-}));
-
-const { requestPassword } = vi.hoisted(() => ({
-	requestPassword: vi.fn<(returnTo: string) => Promise<string>>()
-}));
-
-vi.mock('#lib/profile/password.js', async (importOriginal) => ({
-	...(await importOriginal<Record<string, unknown>>()),
-	requestPasswordChange: requestPassword
 }));
 
 vi.mock('#lib/api/index.js', () => ({
@@ -112,8 +103,6 @@ describe('profile page', () => {
 		resendEmail.mockReset();
 		resendEmail.mockResolvedValue('sent');
 		finishEmail.mockResolvedValue({ status: 'none' });
-		requestPassword.mockReset();
-		requestPassword.mockResolvedValue('sent');
 		removeAccount.mockReset();
 		removeAccount.mockResolvedValue();
 		change.mockReset();
@@ -293,63 +282,24 @@ describe('profile page', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('File troppo grande');
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 	});
-	it('sends the user to Keycloak to change the email, coming back to the profile', async () => {
+	it('opens the page to change the email', async () => {
 		renderPage();
 
 		await page.getByRole('button', { name: 'Cambia email' }).click();
 
 		await expect.poll(() => startEmail.mock.calls.length).toBe(1);
-		expect(startEmail.mock.calls[0]?.[0]).toMatch(/\/profile$/);
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 
-	it('writes to the user to change the password, which stays as it was until the link is opened', async () => {
+	it('opens the page to change the password', async () => {
 		renderPage();
 
 		await page.getByRole('button', { name: 'Cambia password' }).click();
 
-		await expect.poll(() => requestPassword.mock.calls.length).toBe(1);
-		expect(requestPassword.mock.calls[0]?.[0]).toMatch(/\/profile$/);
-		await expect
-			.element(page.getByText(/apri il link per scegliere la nuova password/))
-			.toBeVisible();
-		await expect
-			.element(page.getByRole('button', { name: /Rinvia email tra \d+ s/ }))
-			.toBeDisabled();
+		await expect.poll(() => navigate.mock.calls).toEqual([['/cambia-password']]);
 	});
 
-	it('says so when the email could not be sent and lets the user try again', async () => {
-		requestPassword.mockResolvedValue('failed');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Cambia password' }).click();
-
-		await expect
-			.element(page.getByText('Non riesco a mandare l’email. Riprova tra poco.'))
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Cambia password' })).toBeEnabled();
-	});
-
-	it('asks to wait when the last email was sent less than a minute ago', async () => {
-		requestPassword.mockResolvedValue('too-soon');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Cambia password' }).click();
-
-		await expect
-			.element(page.getByText('Aspetta un minuto prima di chiederla di nuovo.'))
-			.toBeVisible();
-	});
-
-	it('says the password changed when Keycloak brings the user back after the link', async () => {
-		window.history.replaceState(null, '', '/profile?password=cambiata');
-		renderPage();
-
-		await expect.element(page.getByText('Password cambiata.')).toBeVisible();
-		expect(navigate).toHaveBeenCalled();
-	});
-
-	it('shows the new email when coming back from Keycloak with the change done', async () => {
+	it('shows the new email when the change was confirmed', async () => {
 		finishEmail.mockResolvedValue({
 			status: 'changed',
 			email: 'nuova@esempio.it'
@@ -361,25 +311,17 @@ describe('profile page', () => {
 		expect(finishEmail).toHaveBeenCalledWith('lyra@esempio.it');
 	});
 
-	it('asks to open the link when Keycloak waits for the confirmation', async () => {
-		finishEmail.mockResolvedValue({ status: 'pending' });
-		renderPage();
-
-		await expect.element(page.getByText(/apri il link per confermarlo/)).toBeVisible();
-		await expect.element(page.getByLabelText('Email')).toHaveTextContent('lyra@esempio.it');
-	});
-
 	it('shows why the change failed', async () => {
 		finishEmail.mockResolvedValue({
 			status: 'failed',
-			message: 'Keycloak non ha cambiato.'
+			message: 'Il servizio non è stato aggiornato.'
 		});
 		renderPage();
 
-		await expect.element(page.getByText('Keycloak non ha cambiato.')).toBeVisible();
+		await expect.element(page.getByText('Il servizio non è stato aggiornato.')).toBeVisible();
 	});
 
-	it('shows the new address with a warning while Keycloak waits for its confirmation', async () => {
+	it('shows the new address with a warning while it waits for its confirmation', async () => {
 		session.pending = 'nuova@esempio.it';
 		renderPage();
 

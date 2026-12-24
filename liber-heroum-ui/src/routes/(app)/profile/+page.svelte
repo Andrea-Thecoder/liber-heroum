@@ -19,7 +19,6 @@
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import { closeAccount } from '#lib/profile/account.js';
 	import { finishEmailChange, resendEmailChange, startEmailChange } from '#lib/profile/email.js';
-	import { passwordWasChanged, requestPasswordChange } from '#lib/profile/password.js';
 	import { Notice } from '#lib/ui/notice.svelte.js';
 	import { rememberPendingAction, takePendingAction } from '#lib/ui/pending-action.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -37,10 +36,6 @@
 	let resending = $state(false);
 	let cooldown = $state(0);
 	let countdown: ReturnType<typeof setInterval> | undefined;
-	let passwordAsked = $state(false);
-	let passwordSending = $state(false);
-	let passwordCooldown = $state(0);
-	let passwordCountdown: ReturnType<typeof setInterval> | undefined;
 
 	const pendingEmail = $derived(auth.user?.pendingEmail ?? null);
 	const name = $derived(accountName(auth.user) || email);
@@ -99,34 +94,11 @@
 	}
 
 	function changeEmail(): void {
-		void startEmailChange(profileUrl());
+		void startEmailChange();
 	}
 
-	function startPasswordCooldown(): void {
-		clearInterval(passwordCountdown);
-		passwordCooldown = RESEND_COOLDOWN_SECONDS;
-		passwordCountdown = setInterval(() => {
-			passwordCooldown -= 1;
-			if (passwordCooldown <= 0) {
-				clearInterval(passwordCountdown);
-			}
-		}, 1000);
-	}
-
-	async function askPasswordChange(): Promise<void> {
-		passwordSending = true;
-		const outcome = await requestPasswordChange(profileUrl());
-		passwordSending = false;
-		if (outcome === 'sent') {
-			passwordAsked = true;
-			startPasswordCooldown();
-		} else if (outcome === 'too-soon') {
-			passwordAsked = true;
-			startPasswordCooldown();
-			notice.show('Aspetta un minuto prima di chiederla di nuovo.', true);
-		} else {
-			notice.show('Non riesco a mandare l’email. Riprova tra poco.', true);
-		}
+	function changePassword(): void {
+		void goto(resolve('/cambia-password'));
 	}
 
 	function startCooldown(): void {
@@ -142,7 +114,7 @@
 
 	async function resendEmail(): Promise<void> {
 		resending = true;
-		const outcome = await resendEmailChange(profileUrl());
+		const outcome = await resendEmailChange();
 		resending = false;
 		if (outcome === 'sent' || outcome === 'too-soon') {
 			startCooldown();
@@ -160,7 +132,6 @@
 
 	onDestroy(() => {
 		clearInterval(countdown);
-		clearInterval(passwordCountdown);
 	});
 
 	onMount(() => {
@@ -168,18 +139,10 @@
 			if (outcome.status === 'changed') {
 				email = outcome.email;
 				notice.show('Email cambiata.');
-			} else if (outcome.status === 'pending') {
-				notice.show(
-					'Ti abbiamo scritto al nuovo indirizzo: apri il link per confermarlo. Finché non lo fai resta valido quello attuale.'
-				);
 			} else if (outcome.status === 'failed') {
 				notice.show(outcome.message, true);
 			}
 		});
-		if (passwordWasChanged(window.location.href)) {
-			notice.show('Password cambiata.');
-			void goto(resolve('/(app)/profile'), { shallow: true, replace: true });
-		}
 		if (takePendingAction('delete-account')) {
 			deleting = true;
 		}
@@ -225,8 +188,10 @@
 								class="mt-3 flex flex-col gap-4 rounded-[4px] border border-warn/40 bg-warn/10 p-4"
 							>
 								<p role="status" class="m-0 text-[17px] text-ink">
-									Da verificare: apri il link che ti abbiamo scritto. Fino ad allora entri ancora
-									con <strong class="[overflow-wrap:anywhere]">{email}</strong>.
+									Da verificare: apri i link che abbiamo mandato al nuovo indirizzo e a quello
+									attuale. Fino ad allora entri ancora con <strong class="[overflow-wrap:anywhere]"
+										>{email}</strong
+									>.
 								</p>
 								<div class="flex flex-wrap gap-3">
 									<Button
@@ -272,23 +237,7 @@
 				help="Cambia la tua password regolarmente."
 				labelId={`${ids}-password`}
 			>
-				{#if passwordAsked}
-					<p role="status" class="m-0 mb-3 text-[17px] text-ink">
-						Ti abbiamo scritto: apri il link per scegliere la nuova password.
-					</p>
-				{/if}
-				<Button
-					variant="outline"
-					size="sm"
-					disabled={passwordSending || passwordCooldown > 0}
-					onclick={askPasswordChange}
-				>
-					{passwordCooldown > 0
-						? `Rinvia email tra ${passwordCooldown} s`
-						: passwordAsked
-							? 'Rinvia email'
-							: 'Cambia password'}
-				</Button>
+				<Button variant="outline" size="sm" onclick={changePassword}>Cambia password</Button>
 			</FieldRow>
 			<FieldRow
 				label="Copia dei tuoi dati"

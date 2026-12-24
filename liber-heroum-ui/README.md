@@ -23,14 +23,14 @@
 
 **liber-heroum-ui** è l'applicazione frontend di _Liber Heroum_, pensata per la gestione dei diari dei personaggi dei giochi di ruolo.
 
-È una **SPA pura**: SvelteKit si usa solo per router, build e struttura, non c'è nessuna parte server. Il browser parla direttamente con Keycloak (login e registrazione) e con l'API [liber-heroum-api](../liber-heroum-api/README.md). Il token di accesso resta solo in memoria.
+È una **SPA pura**: SvelteKit si usa solo per router, build e struttura, non c'è nessuna parte server. Il browser parla direttamente con Supabase Auth (login e registrazione, con pagine nostre) e con l'API [liber-heroum-api](../liber-heroum-api/README.md). La sessione resta nel browser dell'utente.
 
 | Ambito              | Tecnologia                                                        |
 | ------------------- | ----------------------------------------------------------------- |
 | Linguaggio          | TypeScript (strict)                                               |
 | Framework           | SvelteKit 3, Svelte 5 (adapter statico con fallback `index.html`) |
 | Stile               | Tailwind CSS 4, DaisyUI 5                                         |
-| Autenticazione      | keycloak-js (Authorization Code con PKCE)                         |
+| Autenticazione      | Supabase Auth (@supabase/auth-js)                                 |
 | Client API          | openapi-fetch, openapi-typescript                                 |
 | Editor delle pagine | Tiptap 3                                                          |
 | Validazione         | zod                                                               |
@@ -45,15 +45,14 @@
 
 Sono lette al build (prefisso `VITE_`) e validate all'avvio in `src/lib/env.ts`. Il file `.env` non va nel repository: si parte da `.env.example`.
 
-| Variabile                      | Valore locale                                   | Significato                                                                                      |
-| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `VITE_KEYCLOAK_URL`            | `http://localhost:8180`                         | Indirizzo di Keycloak                                                                            |
-| `VITE_KEYCLOAK_REALM`          | `liber-heroum-dev`                              | Realm                                                                                            |
-| `VITE_KEYCLOAK_CLIENT_ID`      | `liber-heroum-api`                              | Client Keycloak del frontend                                                                     |
-| `VITE_API_BASE_URL`            | `http://localhost:8080/api/v1/liber-heroum-api` | Indirizzo dell'API                                                                               |
-| `VITE_THEME_COOKIE_DOMAIN`     | _(vuota)_                                       | Opzionale, solo online: dominio del cookie del tema condiviso con le pagine di login di Keycloak |
-| `VITE_PRIVACY_CONTROLLER_NAME` | _(vuota)_                                       | Opzionale: nome del titolare mostrato in `/privacy`                                              |
-| `VITE_PRIVACY_CONTACT_EMAIL`   | _(vuota)_                                       | Opzionale: recapito mostrato in `/privacy`                                                       |
+| Variabile                       | Valore locale                                   | Significato                                                                                      |
+| ------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `VITE_SUPABASE_URL`             | `https://<progetto>.supabase.co`                | Indirizzo del progetto Supabase                                                                  |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…`                              | Chiave pubblica di Supabase (mai quella `sb_secret_`)                                            |
+| `VITE_API_BASE_URL`             | `http://localhost:8080/api/v1/liber-heroum-api` | Indirizzo dell'API                                                                               |
+| `VITE_THEME_COOKIE_DOMAIN`      | _(vuota)_                                       | Opzionale, solo online: dominio del cookie del tema condiviso con le pagine di login di Keycloak |
+| `VITE_PRIVACY_CONTROLLER_NAME`  | _(vuota)_                                       | Opzionale: nome del titolare mostrato in `/privacy`                                              |
+| `VITE_PRIVACY_CONTACT_EMAIL`    | _(vuota)_                                       | Opzionale: recapito mostrato in `/privacy`                                                       |
 
 > **Nota**: le due variabili della privacy servono entrambe, altrimenti la pagina dice che i dati verranno aggiunti.
 

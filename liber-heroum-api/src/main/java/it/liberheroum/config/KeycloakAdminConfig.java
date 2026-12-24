@@ -10,6 +10,7 @@ import org.hibernate.validator.constraints.time.DurationMin;
 import org.keycloak.OAuth2Constants;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,6 +21,7 @@ import java.time.Duration;
 @Getter
 @Setter
 @Configuration
+@ConditionalOnProperty(name = "app.identity-provider", havingValue = "keycloak", matchIfMissing = true)
 @ConfigurationProperties(prefix = "app.keycloak-admin")
 @Validated
 public class KeycloakAdminConfig {

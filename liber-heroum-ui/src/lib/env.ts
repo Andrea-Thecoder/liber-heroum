@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
-	VITE_KEYCLOAK_URL: z.url(),
-	VITE_KEYCLOAK_REALM: z.string().min(1),
-	VITE_KEYCLOAK_CLIENT_ID: z.string().min(1),
+	VITE_SUPABASE_URL: z.url(),
+	VITE_SUPABASE_PUBLISHABLE_KEY: z.string().startsWith('sb_publishable_'),
 	VITE_API_BASE_URL: z.url()
 });
 

@@ -3,7 +3,9 @@ package it.liberheroum.unit.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import it.liberheroum.config.KeycloakAdminConfig;
 import it.liberheroum.security.JwtInspector;
+import it.liberheroum.security.KeycloakIdentityProvider;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +23,8 @@ class JwtInspectorTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
 
-    private final JwtInspector inspector = new JwtInspector();
+    private final JwtInspector inspector = new JwtInspector(
+            new KeycloakIdentityProvider(null, new KeycloakAdminConfig(), duration -> { }));
 
     @AfterEach
     void tearDown() {

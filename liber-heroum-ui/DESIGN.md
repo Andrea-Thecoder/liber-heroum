@@ -173,6 +173,8 @@ I token minori (`--mock*`, `--cover-1/2`, `--tool-*`, `--pager`, `--track`, `--f
 
 ## 13. Pagine di login e registrazione (tema Keycloak)
 
+> Dal 2026-12-23 il frontend usa le pagine di accesso nostre (`components/access`, stesso aspetto) con Supabase. Questa sezione e la 21 descrivono il tema Keycloak, che resta nel repository finché Keycloak non viene tolto. Le email in uso sono in `supabase/emails`, con la stessa grafica.
+
 Il frontend non ha pagine di accesso: le serve Keycloak, con un tema nostro, `liber-heroum`, che usa gli stessi token e gli stessi font del sito.
 
 - **Dove sta:** `keycloak-theme/` nel repo del frontend. `keycloak-theme/themes/liber-heroum/login/` contiene i template FreeMarker (`template.ftl`, `login.ftl`, `register.ftl`) sopra il tema `base` (`theme.properties`: `parent=base`, lingua `it`, classi Tailwind per i campi, i pulsanti e gli errori), i messaggi in italiano e `resources/` (CSS, font, favicon, `lh.js` per l'occhietto della password e il doppio invio). Il compose del backend monta `keycloak-theme/themes` in `/opt/keycloak/themes`; nel realm vanno impostati `loginTheme liber-heroum` e lingua `it`.

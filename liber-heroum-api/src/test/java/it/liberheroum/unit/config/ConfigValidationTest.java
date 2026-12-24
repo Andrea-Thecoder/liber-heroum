@@ -10,6 +10,10 @@ import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.config.FeedbackConfig;
 import it.liberheroum.config.KeycloakAdminConfig;
 import it.liberheroum.config.StorageConfig;
+import it.liberheroum.config.SupabaseConfig;
+import it.liberheroum.security.IdentityProviderAdmin;
+import it.liberheroum.security.KeycloakIdentityProvider;
+import it.liberheroum.security.SupabaseIdentityProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -73,6 +77,23 @@ class ConfigValidationTest {
     private ApplicationContextRunner keycloakAdminRunner(String... extra) {
         return new ApplicationContextRunner().withUserConfiguration(KeycloakAdminProperties.class)
                 .withPropertyValues(VALID_KEYCLOAK_ADMIN).withPropertyValues(extra);
+    }
+
+    private static final String[] VALID_SUPABASE = {
+            "app.identity-provider=supabase",
+            "app.supabase.url=http://localhost:54321",
+            "app.supabase.secret-key=secret"};
+
+    private ApplicationContextRunner identityProviderRunner(String... values) {
+        return new ApplicationContextRunner()
+                .withUserConfiguration(KeycloakAdminConfig.class, KeycloakIdentityProvider.class,
+                        SupabaseConfig.class, SupabaseIdentityProvider.class, IdentityProviderProperties.class)
+                .withPropertyValues(values);
+    }
+
+    @Configuration
+    @EnableConfigurationProperties
+    static class IdentityProviderProperties {
     }
 
     private ApplicationContextRunner feedbackRunner(String... values) {
@@ -362,5 +383,24 @@ class ConfigValidationTest {
     void startup_keycloakAdminWithoutRetrySettings_usesHalfSecondInitialDelay() {
         keycloakAdminRunner().run(context -> assertThat(context.getBean(KeycloakAdminConfig.class).getDeleteRetryInitialDelay())
                 .isEqualTo(Duration.ofMillis(500)));
+    }
+
+    @Test
+    void startup_withoutIdentityProvider_usesKeycloak() {
+        identityProviderRunner(VALID_KEYCLOAK_ADMIN).run(context ->
+                assertThat(context.getBean(IdentityProviderAdmin.class)).isInstanceOf(KeycloakIdentityProvider.class));
+    }
+
+    @Test
+    void startup_supabaseIdentityProvider_usesSupabaseWithoutKeycloakSettings() {
+        identityProviderRunner(VALID_SUPABASE).run(context ->
+                assertThat(context.getBean(IdentityProviderAdmin.class)).isInstanceOf(SupabaseIdentityProvider.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"url=", "secret-key=", "timeout=0ms", "delete-retries=-1", "delete-retry-initial-delay=0ms"})
+    void startup_invalidSupabaseSetting_fails(String setting) {
+        identityProviderRunner(VALID_SUPABASE).withPropertyValues("app.supabase." + setting)
+                .run(context -> assertThat(context).hasFailed());
     }
 }

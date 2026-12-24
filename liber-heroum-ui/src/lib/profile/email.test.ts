@@ -1,148 +1,102 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { auth, service } = vi.hoisted(() => ({
+const { auth, access, goto, sync } = vi.hoisted(() => ({
 	auth: {
-		user: { email: 'old@e.it' },
-		changeEmail: vi.fn<(returnTo: string) => Promise<void>>(),
-		takeActionResult:
-			vi.fn<() => Promise<{ status: string; action: string | undefined } | undefined>>(),
-		refreshUser: vi.fn<() => Promise<void>>(),
-		getToken: vi.fn<() => Promise<string>>()
+		user: { email: 'old@e.it', pendingEmail: null as string | null },
+		refreshUser: vi.fn<() => Promise<void>>()
 	},
-	service: { sync: vi.fn<() => Promise<string>>() }
+	access: { resendEmailChange: vi.fn<(email: string) => Promise<void>>() },
+	goto: vi.fn<(path: string) => Promise<void>>(),
+	sync: vi.fn<() => Promise<string>>()
 }));
 
+vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('#lib/access/gateway.js', () => ({ access }));
 vi.mock('#lib/auth/auth.svelte.js', () => ({ auth }));
-vi.mock('#lib/env.js', () => ({
-	getEnv: () => ({ VITE_KEYCLOAK_URL: 'http://kc.test/', VITE_KEYCLOAK_REALM: 'dev' })
-}));
-vi.mock('#lib/api/me.js', () => ({ syncAppUser: service.sync }));
+vi.mock('#lib/api/me.js', () => ({ syncAppUser: sync }));
 
+import { AccessError } from '#lib/access/problems.js';
 import { finishEmailChange, resendEmailChange, startEmailChange } from '#lib/profile/email.js';
 
+function confirmOnRefresh(): void {
+	auth.refreshUser.mockImplementation(() => {
+		auth.user = { email: 'new@e.it', pendingEmail: null };
+		return Promise.resolve();
+	});
+}
+
+beforeEach(() => {
+	auth.user = { email: 'old@e.it', pendingEmail: 'new@e.it' };
+	auth.refreshUser.mockReset().mockResolvedValue();
+	access.resendEmailChange.mockReset().mockResolvedValue();
+	goto.mockReset().mockResolvedValue();
+	sync.mockReset().mockResolvedValue('id');
+});
+
 describe('startEmailChange', () => {
-	it('leaves the typing of the new address to Keycloak', async () => {
-		auth.changeEmail.mockResolvedValue();
+	it('opens our page for the new address', async () => {
+		await startEmailChange();
 
-		await startEmailChange('http://app.test/profile');
-
-		expect(auth.changeEmail).toHaveBeenCalledWith('http://app.test/profile');
+		expect(goto).toHaveBeenCalledWith('/cambia-email');
 	});
 });
 
 describe('finishEmailChange', () => {
-	beforeEach(() => {
-		auth.user = { email: 'old@e.it' };
-		auth.takeActionResult.mockReset();
-		auth.takeActionResult.mockResolvedValue({ status: 'success', action: 'UPDATE_EMAIL' });
-		auth.refreshUser.mockReset();
-		auth.refreshUser.mockResolvedValue();
-		service.sync.mockReset();
-		service.sync.mockResolvedValue('id');
-	});
+	it('does nothing when no change is waiting', async () => {
+		auth.user = { email: 'old@e.it', pendingEmail: null };
 
-	it('does nothing when the user did not come back from the email page', async () => {
-		auth.takeActionResult.mockResolvedValue(undefined);
-		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'none' });
-
-		auth.takeActionResult.mockResolvedValue({ status: 'success', action: 'UPDATE_PASSWORD' });
 		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'none' });
 		expect(auth.refreshUser).not.toHaveBeenCalled();
 	});
 
-	it('does nothing when the user gave up on the email page', async () => {
-		auth.takeActionResult.mockResolvedValue({ status: 'cancelled', action: 'UPDATE_EMAIL' });
+	it('does nothing while the links have not been opened', async () => {
+		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'none' });
+		expect(sync).not.toHaveBeenCalled();
+	});
+
+	it('updates the service when the new address was confirmed', async () => {
+		confirmOnRefresh();
+
+		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'changed', email: 'new@e.it' });
+		expect(sync).toHaveBeenCalledOnce();
+	});
+
+	it('leaves everything as it is when the session cannot be renewed', async () => {
+		auth.refreshUser.mockRejectedValue(new Error('x'));
 
 		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'none' });
 	});
 
-	it('reports a failure of the email page', async () => {
-		auth.takeActionResult.mockResolvedValue({ status: 'error', action: 'UPDATE_EMAIL' });
-
-		const outcome = await finishEmailChange('old@e.it');
-
-		expect(outcome.status).toBe('failed');
-		expect(service.sync).not.toHaveBeenCalled();
-	});
-
-	it('is pending while Keycloak waits for the link sent to the new address', async () => {
-		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'pending' });
-		expect(service.sync).not.toHaveBeenCalled();
-	});
-
-	it('updates the service when the new address is already in the token', async () => {
-		auth.refreshUser.mockImplementation(() => {
-			auth.user = { email: 'new@e.it' };
-			return Promise.resolve();
-		});
-
-		expect(await finishEmailChange('old@e.it')).toEqual({ status: 'changed', email: 'new@e.it' });
-		expect(service.sync).toHaveBeenCalledOnce();
-	});
-
-	it('says so when the session cannot be renewed', async () => {
-		auth.refreshUser.mockRejectedValue(new Error('x'));
-
-		expect(await finishEmailChange('old@e.it')).toMatchObject({ status: 'failed' });
-	});
-
 	it('says so when the service does not follow, without losing the change', async () => {
-		auth.refreshUser.mockImplementation(() => {
-			auth.user = { email: 'new@e.it' };
-			return Promise.resolve();
+		confirmOnRefresh();
+		sync.mockRejectedValue(new Error('down'));
+
+		expect(await finishEmailChange('old@e.it')).toMatchObject({
+			status: 'failed',
+			message: expect.stringContaining('prossimo accesso') as string
 		});
-		service.sync.mockRejectedValue(new Error('down'));
-
-		const outcome = await finishEmailChange('old@e.it');
-
-		expect(outcome).toMatchObject({ status: 'failed' });
-		expect('message' in outcome && outcome.message).toContain('prossimo accesso');
 	});
 });
 
 describe('resendEmailChange', () => {
-	const fetcher = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>();
-
-	beforeEach(() => {
-		fetcher.mockReset();
-		vi.stubGlobal('fetch', fetcher);
-		auth.getToken.mockReset();
-		auth.getToken.mockResolvedValue('tok');
-		auth.refreshUser.mockReset();
-		auth.refreshUser.mockResolvedValue();
+	it('writes again about the address that is waiting', async () => {
+		expect(await resendEmailChange()).toBe('sent');
+		expect(access.resendEmailChange).toHaveBeenCalledWith('new@e.it');
 	});
 
-	it('asks Keycloak with the access token, saying where the link has to lead back', async () => {
-		fetcher.mockResolvedValue(new Response('{}', { status: 200 }));
+	it('tells that no change is waiting any more', async () => {
+		confirmOnRefresh();
 
-		expect(await resendEmailChange('http://app.test/profile')).toBe('sent');
-		expect(fetcher).toHaveBeenCalledWith(expect.anything(), {
-			method: 'POST',
-			headers: { Authorization: 'Bearer tok' }
-		});
-		const url = new URL(String(fetcher.mock.calls[0]?.[0]));
-		expect(url.origin + url.pathname).toBe('http://kc.test/realms/dev/lh-email/resend');
-		expect(url.searchParams.get('redirect_uri')).toBe('http://app.test/profile');
+		expect(await resendEmailChange()).toBe('nothing-pending');
 	});
 
-	it('tells that the last mail was sent less than a minute ago', async () => {
-		fetcher.mockResolvedValue(new Response('{}', { status: 429 }));
+	it.each([
+		{ cause: new AccessError('too-soon'), expected: 'too-soon' },
+		{ cause: new TypeError('network'), expected: 'failed' }
+	])('returns $expected after $cause.name', async ({ cause, expected }) => {
+		access.resendEmailChange.mockRejectedValue(cause);
 
-		expect(await resendEmailChange('http://app.test/profile')).toBe('too-soon');
-	});
-
-	it('refreshes the session when no change is waiting any more', async () => {
-		fetcher.mockResolvedValue(new Response('{}', { status: 409 }));
-
-		expect(await resendEmailChange('http://app.test/profile')).toBe('nothing-pending');
-		expect(auth.refreshUser).toHaveBeenCalledOnce();
-	});
-
-	it('fails on any other answer and when the request cannot be made', async () => {
-		fetcher.mockResolvedValue(new Response('{}', { status: 502 }));
-		expect(await resendEmailChange('http://app.test/profile')).toBe('failed');
-
-		fetcher.mockRejectedValue(new TypeError('network'));
-		expect(await resendEmailChange('http://app.test/profile')).toBe('failed');
+		expect(await resendEmailChange()).toBe(expected);
 	});
 });

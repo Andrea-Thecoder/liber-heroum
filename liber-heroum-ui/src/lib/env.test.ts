@@ -10,15 +10,14 @@ import {
 } from '#lib/env.js';
 
 const valid = {
-	VITE_KEYCLOAK_URL: 'http://localhost:8180',
-	VITE_KEYCLOAK_REALM: 'liber-heroum-dev',
-	VITE_KEYCLOAK_CLIENT_ID: 'liber-heroum-api',
+	VITE_SUPABASE_URL: 'https://project.supabase.co',
+	VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_key',
 	VITE_API_BASE_URL: 'http://localhost:8080/api/v1/liber-heroum-api'
 };
 
 describe('parseEnv', () => {
 	it('accepts a complete configuration', () => {
-		expect(parseEnv(valid).VITE_KEYCLOAK_REALM).toBe('liber-heroum-dev');
+		expect(parseEnv(valid)).toEqual(valid);
 	});
 
 	it('rejects a missing variable with a readable message', () => {
@@ -28,9 +27,17 @@ describe('parseEnv', () => {
 	});
 
 	it('rejects an invalid url', () => {
-		expect(() => parseEnv({ ...valid, VITE_KEYCLOAK_URL: 'not-a-url' })).toThrow(
-			/VITE_KEYCLOAK_URL/
+		expect(() => parseEnv({ ...valid, VITE_SUPABASE_URL: 'not-a-url' })).toThrow(
+			/VITE_SUPABASE_URL/
 		);
+	});
+});
+
+describe('parseEnv with the wrong key', () => {
+	it('rejects a secret key, which must never reach the browser', () => {
+		const source = { ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_key' };
+
+		expect(() => parseEnv(source)).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/);
 	});
 });
 

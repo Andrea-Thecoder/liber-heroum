@@ -1,95 +1,76 @@
+import { AuthError, AuthRetryableFetchError, type Session } from '@supabase/auth-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthState } from './auth.svelte.js';
 
-const { instance, clearAllDrafts, constructed } = vi.hoisted(() => ({
-	instance: {
-		init: vi.fn<(options: Record<string, unknown>) => Promise<boolean>>(),
-		tokenParsed: undefined as Record<string, unknown> | undefined,
-		idTokenParsed: undefined as Record<string, unknown> | undefined,
-		login: vi.fn<(options: Record<string, unknown>) => Promise<void>>(),
-		logout: vi.fn<(options: Record<string, unknown>) => Promise<void>>(),
-		register: vi.fn<(options: Record<string, unknown>) => Promise<void>>(),
-		updateToken: vi.fn<(minValidity: number) => Promise<boolean>>(),
-		clearToken: vi.fn<() => void>(),
-		token: undefined as string | undefined,
-		onActionUpdate: undefined as ((status: string, action?: string) => void) | undefined
+interface Answer {
+	data: { session: Session | null };
+	error: AuthError | null;
+}
+
+type Listener = (event: string, session: Session | null) => void;
+
+const { client, clearAllDrafts, goto, openFresh, removeItem } = vi.hoisted(() => ({
+	client: {
+		getSession: vi.fn<() => Promise<Answer>>(),
+		refreshSession: vi.fn<() => Promise<Answer>>(),
+		signOut: vi.fn<(options: { scope: string }) => Promise<{ error: AuthError | null }>>(),
+		onAuthStateChange: vi.fn<(listener: Listener) => void>()
 	},
 	clearAllDrafts: vi.fn<() => Promise<void>>(),
-	constructed: vi.fn<(config: unknown) => void>()
+	goto: vi.fn<(path: string) => Promise<void>>(),
+	openFresh: vi.fn<(path: string) => void>(),
+	removeItem: vi.fn<(key: string) => void>()
 }));
 
-vi.mock('keycloak-js', () => ({
-	default: function Keycloak(config: unknown): typeof instance {
-		constructed(config);
-		return instance;
-	}
-}));
-
+vi.mock('$app/navigation', () => ({ goto }));
+vi.mock('#lib/auth/client.js', () => ({ getAuthClient: () => client, SESSION_KEY: 'key' }));
+vi.mock('#lib/auth/navigation.js', () => ({ openFresh }));
+vi.mock('#lib/auth/session-store.js', () => ({ sessionStore: { removeItem } }));
 vi.mock('#lib/book/draft.js', () => ({ clearAllDrafts }));
 
-vi.mock('#lib/env.js', () => ({
-	getEnv: () => ({
-		VITE_KEYCLOAK_URL: 'http://kc.test',
-		VITE_KEYCLOAK_REALM: 'realm',
-		VITE_KEYCLOAK_CLIENT_ID: 'client',
-		VITE_API_BASE_URL: 'http://api.test'
-	})
-}));
+import { NetworkError } from '#lib/api/client.js';
+import { AuthState } from './auth.svelte.js';
 
-function freshAuth(): AuthState {
-	return new AuthState();
+function tokenWith(claims: object): string {
+	return `header.${btoa(JSON.stringify(claims))}.signature`;
+}
+
+function session(user: object = {}, token = 'token'): Session {
+	return {
+		access_token: token,
+		refresh_token: 'refresh',
+		token_type: 'bearer',
+		expires_in: 3600,
+		user: {
+			id: 'u1',
+			aud: 'authenticated',
+			created_at: '2026-12-23T00:00:00Z',
+			email: 'a@b.it',
+			app_metadata: {},
+			user_metadata: {},
+			...user
+		}
+	};
+}
+
+function answer(value: Session | null, error: AuthError | null = null): Answer {
+	return { data: { session: value }, error };
 }
 
 beforeEach(() => {
-	instance.init.mockReset();
-	instance.tokenParsed = undefined;
-	instance.idTokenParsed = undefined;
-	instance.login.mockReset();
-	instance.login.mockResolvedValue();
-	instance.logout.mockReset();
-	instance.logout.mockResolvedValue();
-	instance.register.mockReset();
-	instance.register.mockResolvedValue();
-	instance.updateToken.mockReset();
-	instance.updateToken.mockResolvedValue(true);
-	instance.clearToken.mockReset();
-	instance.token = undefined;
-	instance.onActionUpdate = undefined;
-	clearAllDrafts.mockReset();
-	clearAllDrafts.mockResolvedValue();
-	constructed.mockReset();
+	client.getSession.mockReset().mockResolvedValue(answer(session()));
+	client.refreshSession.mockReset().mockResolvedValue(answer(session()));
+	client.signOut.mockReset().mockResolvedValue({ error: null });
+	client.onAuthStateChange.mockReset();
+	clearAllDrafts.mockReset().mockResolvedValue();
+	goto.mockReset().mockResolvedValue();
+	openFresh.mockReset();
+	removeItem.mockReset();
 });
 
 describe('auth startup', () => {
-	it('asks Keycloak for an existing session without showing a login page', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
-
-		await auth.init();
-
-		const options = instance.init.mock.calls[0]?.[0];
-		expect(options).toMatchObject({
-			onLoad: 'check-sso',
-			pkceMethod: 'S256',
-			silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`
-		});
-	});
-
-	it('keeps no token or refresh token in the browser storage', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
-
-		await auth.init();
-
-		const options = instance.init.mock.calls[0]?.[0] ?? {};
-		expect(options).not.toHaveProperty('token');
-		expect(options).not.toHaveProperty('refreshToken');
-		expect(options).not.toHaveProperty('idToken');
-	});
-
-	it('is anonymous when Keycloak has no session', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
+	it('is anonymous when the browser has no session', async () => {
+		client.getSession.mockResolvedValue(answer(null));
+		const auth = new AuthState();
 
 		await auth.init();
 
@@ -97,57 +78,65 @@ describe('auth startup', () => {
 		expect(auth.user).toBeNull();
 	});
 
-	it('is authenticated, with the user, when Keycloak recognises the browser', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = {
-			sub: 'u1',
-			email: 'a@b.it',
-			preferred_username: 'alira',
-			realm_access: { roles: ['user'] }
-		};
-		const auth = freshAuth();
+	it('is authenticated, with the user, when the browser has a session', async () => {
+		client.getSession.mockResolvedValue(
+			answer(
+				session({
+					new_email: 'n@b.it',
+					app_metadata: { roles: ['admin', 'unknown', 1] },
+					user_metadata: { username: 'alira', first_name: 'Alira', last_name: 'Venn' }
+				})
+			)
+		);
+		const auth = new AuthState();
 
 		await auth.init();
 
 		expect(auth.status).toBe('authenticated');
-		expect(auth.user?.sub).toBe('u1');
-		expect(auth.user?.roles).toEqual(['user']);
-	});
-
-	it('knows the address that waits for its confirmation, if there is one', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = {
+		expect(auth.user).toEqual({
 			sub: 'u1',
 			email: 'a@b.it',
-			email_pending: 'n@b.it'
-		};
-		const waiting = freshAuth();
-		await waiting.init();
-		instance.tokenParsed = { sub: 'u1', email: 'a@b.it' };
-		const settled = freshAuth();
-		await settled.init();
-
-		expect(waiting.user?.pendingEmail).toBe('n@b.it');
-		expect(settled.user?.pendingEmail).toBeNull();
+			pendingEmail: 'n@b.it',
+			name: 'Alira Venn',
+			nickname: 'alira',
+			roles: ['user', 'admin']
+		});
 	});
 
-	it('reports an error when Keycloak cannot be reached', async () => {
-		instance.init.mockRejectedValue(new Error('Timeout when waiting for 3rd party check iframe'));
-		const auth = freshAuth();
+	it('takes no role from the data the user can change', async () => {
+		client.getSession.mockResolvedValue(answer(session({ user_metadata: { roles: ['admin'] } })));
+		const auth = new AuthState();
+
+		await auth.init();
+
+		expect(auth.user).toMatchObject({ roles: ['user'], name: null, nickname: null });
+	});
+
+	it('reports an error when the login service cannot be reached', async () => {
+		client.getSession.mockResolvedValue(answer(null, new AuthRetryableFetchError('offline', 0)));
+		const auth = new AuthState();
 
 		await auth.init();
 
 		expect(auth.status).toBe('error');
-		expect(auth.error).toContain('Timeout');
+		expect(auth.error).toBe('offline');
 	});
 
 	it('starts only once however many callers ask', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
+		const auth = new AuthState();
 
 		await Promise.all([auth.init(), auth.init(), auth.init()]);
 
-		expect(instance.init).toHaveBeenCalledTimes(1);
+		expect(client.getSession).toHaveBeenCalledTimes(1);
+	});
+
+	it('follows a sign out made in another tab', async () => {
+		const auth = new AuthState();
+		await auth.init();
+
+		client.onAuthStateChange.mock.calls[0]?.[0]('SIGNED_OUT', null);
+
+		expect(auth.status).toBe('anonymous');
 	});
 });
 
@@ -157,248 +146,141 @@ describe('recent login', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		vi.setSystemTime(now * 1000);
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = { sub: 'u1' };
 	});
 
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
-	it('is true when the password was typed in the last five minutes', async () => {
-		instance.idTokenParsed = { auth_time: now - 120 };
-		const auth = freshAuth();
+	it.each([
+		{ amr: [{ method: 'password', timestamp: now - 120 }], expected: true },
+		{ amr: [{ method: 'password', timestamp: now - 900 }], expected: false },
+		{
+			amr: [
+				{ method: 'token_refresh', timestamp: now },
+				{ method: 'password', timestamp: now - 900 }
+			],
+			expected: false
+		},
+		{ amr: [], expected: false },
+		{ amr: undefined, expected: false }
+	])('is $expected for the logins $amr', async ({ amr, expected }) => {
+		client.getSession.mockResolvedValue(answer(session({}, tokenWith({ amr }))));
+		const auth = new AuthState();
+
 		await auth.init();
 
-		expect(auth.recentlyAuthenticated()).toBe(true);
+		expect(auth.recentlyAuthenticated()).toBe(expected);
 	});
 
-	it('is false when the login is older, or its time is unknown', async () => {
-		instance.idTokenParsed = { auth_time: now - 900 };
-		const auth = freshAuth();
-		await auth.init();
-		expect(auth.recentlyAuthenticated()).toBe(false);
+	it('asks for the password again and then comes back', async () => {
+		await new AuthState().reauthenticate(`${window.location.origin}/profile`);
 
-		instance.idTokenParsed = {};
-		expect(auth.recentlyAuthenticated()).toBe(false);
-	});
-
-	it('asks for the password again, whatever the session', async () => {
-		const auth = freshAuth();
-
-		await auth.reauthenticate('http://app.test/profile?elimina=1');
-
-		expect(instance.login).toHaveBeenCalledWith({
-			prompt: 'login',
-			redirectUri: 'http://app.test/profile?elimina=1'
-		});
+		expect(goto).toHaveBeenCalledWith('/conferma-password?ritorno=%2Fprofile');
 	});
 });
 
-describe('email change', () => {
-	it('sends the user to the Keycloak page that changes only the email', async () => {
-		const auth = freshAuth();
+describe('login and registration', () => {
+	it('opens our login page, remembering where to go back', async () => {
+		await new AuthState().login(`${window.location.origin}/characters`);
 
-		await auth.changeEmail('http://app.test/profile');
-
-		expect(instance.login).toHaveBeenCalledWith({
-			action: 'UPDATE_EMAIL',
-			redirectUri: 'http://app.test/profile'
-		});
+		expect(goto).toHaveBeenCalledWith('/accedi?ritorno=%2Fcharacters');
 	});
 
-	it('tells how the trip to Keycloak ended, once', async () => {
-		instance.init.mockImplementation(() => {
-			instance.onActionUpdate?.('success', 'UPDATE_EMAIL');
-			return Promise.resolve(true);
-		});
-		const auth = freshAuth();
+	it('opens our registration page', async () => {
+		await new AuthState().register();
 
-		expect(await auth.takeActionResult()).toEqual({
-			status: 'success',
-			action: 'UPDATE_EMAIL'
-		});
-		expect(await auth.takeActionResult()).toBeUndefined();
-	});
-
-	it('has nothing to tell when the user did not come back from a Keycloak action', async () => {
-		instance.init.mockResolvedValue(true);
-
-		expect(await freshAuth().takeActionResult()).toBeUndefined();
+		expect(goto).toHaveBeenCalledWith('/registrati');
 	});
 });
 
 describe('account closing', () => {
-	it('forgets the drafts of the deleted account', async () => {
-		instance.init.mockResolvedValue(true);
-		const auth = freshAuth();
+	it('forgets the drafts and the session of the deleted account, without leaving the page', async () => {
+		const auth = new AuthState();
+		await auth.init();
 
 		await auth.forgetDeletedAccount();
 
 		expect(clearAllDrafts).toHaveBeenCalledOnce();
-	});
-
-	it('drops the tokens of the deleted account', async () => {
-		instance.init.mockResolvedValue(true);
-		const auth = freshAuth();
-
-		await auth.forgetDeletedAccount();
-
-		expect(instance.clearToken).toHaveBeenCalledOnce();
-	});
-
-	it('is anonymous after the account was deleted', async () => {
-		instance.init.mockResolvedValue(true);
-		const auth = freshAuth();
-
-		await auth.forgetDeletedAccount();
-
+		expect(removeItem).toHaveBeenCalledWith('key');
 		expect(auth.status).toBe('anonymous');
-	});
-
-	it('does not send the user to Keycloak to delete the account', async () => {
-		instance.init.mockResolvedValue(true);
-		const auth = freshAuth();
-
-		await auth.forgetDeletedAccount();
-
-		expect([instance.login.mock.calls.length, instance.logout.mock.calls.length]).toEqual([0, 0]);
-	});
-
-	it('keeps the result of another Keycloak action when asked for a different one', async () => {
-		instance.init.mockImplementation(() => {
-			instance.onActionUpdate?.('cancelled', 'delete_account');
-			return Promise.resolve(true);
-		});
-		const auth = freshAuth();
-
-		expect(await auth.takeActionResult('UPDATE_EMAIL')).toBeUndefined();
-		expect(await auth.takeActionResult('delete_account')).toEqual({
-			status: 'cancelled',
-			action: 'delete_account'
-		});
-		expect(await auth.takeActionResult('delete_account')).toBeUndefined();
+		expect(openFresh).not.toHaveBeenCalled();
 	});
 });
 
 describe('auth logout', () => {
-	it('ends the Keycloak session, goes back to the home and forgets the unsaved drafts', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
-
-		await auth.logout();
+	it('ends the session of this device, forgets the drafts and goes back to the home', async () => {
+		await new AuthState().logout();
 
 		expect(clearAllDrafts).toHaveBeenCalledOnce();
-		expect(instance.logout).toHaveBeenCalledWith({
-			redirectUri: window.location.origin
-		});
+		expect(client.signOut).toHaveBeenCalledWith({ scope: 'local' });
+		expect(openFresh).toHaveBeenCalledWith('/');
 	});
 
 	it('can keep the unsaved drafts when the sign out is not the choice of the user', async () => {
-		instance.init.mockResolvedValue(false);
-		const auth = freshAuth();
-
-		await auth.logout({ keepDrafts: true });
+		await new AuthState().logout({ keepDrafts: true });
 
 		expect(clearAllDrafts).not.toHaveBeenCalled();
-		expect(instance.logout).toHaveBeenCalledOnce();
+		expect(openFresh).toHaveBeenCalledWith('/');
+	});
+
+	it('forgets the session in the browser even when the service does not answer', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		client.signOut.mockResolvedValue({ error: new AuthRetryableFetchError('offline', 0) });
+		const auth = new AuthState();
+		await auth.init();
+
+		await auth.logout();
+
+		expect(removeItem).toHaveBeenCalledWith('key');
+		expect(auth.status).toBe('anonymous');
 	});
 });
 
 describe('auth token', () => {
-	it('asks Keycloak to keep the token valid for 30 seconds and returns it', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.token = 'fresh-token';
-		const auth = freshAuth();
+	it('returns the token of the session', async () => {
+		client.getSession.mockResolvedValue(answer(session({}, 'fresh-token')));
 
-		const token = await auth.getToken();
-
-		expect(instance.updateToken).toHaveBeenCalledWith(30);
-		expect(token).toBe('fresh-token');
+		await expect(new AuthState().getToken()).resolves.toBe('fresh-token');
 	});
 
-	it('becomes anonymous when the token cannot be renewed', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = { sub: 'u1' };
-		instance.updateToken.mockRejectedValue(new Error('expired'));
-		const auth = freshAuth();
+	it('becomes anonymous and opens the login of this page when the session is over', async () => {
+		const auth = new AuthState();
 		await auth.init();
-
-		await auth.getToken().catch(() => undefined);
-
-		expect(auth.status).toBe('anonymous');
-		expect(auth.user).toBeNull();
-	});
-
-	it('sends the user to the login of the current page when the token cannot be renewed', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.updateToken.mockRejectedValue(new Error('expired'));
-		const auth = freshAuth();
-
-		await auth.getToken().catch(() => undefined);
-
-		expect(instance.login).toHaveBeenCalledWith({
-			redirectUri: window.location.href
-		});
-	});
-
-	it('rejects with a session expired error when the token cannot be renewed', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.updateToken.mockRejectedValue(new Error('expired'));
-		const auth = freshAuth();
+		client.getSession.mockResolvedValue(answer(null));
 
 		await expect(auth.getToken()).rejects.toThrow('Session expired');
+
+		expect(auth.status).toBe('anonymous');
+		expect(openFresh.mock.calls[0]?.[0]).toMatch(/^\/accedi\?ritorno=/);
 	});
 
-	it('rejects when Keycloak has no token after the refresh', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.token = undefined;
-		const auth = freshAuth();
+	it('keeps the user in when only the network is missing', async () => {
+		const auth = new AuthState();
+		await auth.init();
+		client.getSession.mockResolvedValue(answer(null, new AuthRetryableFetchError('offline', 0)));
 
-		await expect(auth.getToken()).rejects.toThrow('Not authenticated');
+		await expect(auth.getToken()).rejects.toBeInstanceOf(NetworkError);
+
+		expect(auth.status).toBe('authenticated');
+		expect(openFresh).not.toHaveBeenCalled();
 	});
 });
 
 describe('user refresh', () => {
-	it('forces Keycloak to issue a new token', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = { sub: 'u1' };
-		const auth = freshAuth();
-
-		await auth.refreshUser();
-
-		expect(instance.updateToken).toHaveBeenCalledWith(-1);
-	});
-
-	it('applies the email and the roles of the new token', async () => {
-		instance.init.mockResolvedValue(true);
-		instance.tokenParsed = {
-			sub: 'u1',
-			email: 'old@b.it',
-			realm_access: { roles: ['user'] }
-		};
-		const auth = freshAuth();
+	it('applies the email of the new session', async () => {
+		client.refreshSession.mockResolvedValue(answer(session({ email: 'new@b.it' })));
+		const auth = new AuthState();
 		await auth.init();
-		instance.tokenParsed = {
-			sub: 'u1',
-			email: 'new@b.it',
-			realm_access: { roles: ['admin'] }
-		};
 
 		await auth.refreshUser();
 
-		expect(auth.user).toMatchObject({ email: 'new@b.it', roles: ['admin'] });
+		expect(auth.user?.email).toBe('new@b.it');
 	});
-});
 
-describe('auth registration', () => {
-	it('sends the user to the Keycloak registration and back to the given address', async () => {
-		const auth = freshAuth();
+	it('rejects when the session cannot be renewed', async () => {
+		client.refreshSession.mockResolvedValue(answer(null, new AuthError('gone')));
 
-		await auth.register('http://app.test/characters');
-
-		expect(instance.register).toHaveBeenCalledWith({
-			redirectUri: 'http://app.test/characters'
-		});
+		await expect(new AuthState().refreshUser()).rejects.toThrow('gone');
 	});
 });
