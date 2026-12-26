@@ -13,7 +13,7 @@
 	import { getPrivacyContact } from '#lib/env.js';
 
 	const UPDATED_ISO = '2026-12-23';
-	const UPDATED_LABEL = '23 dicembre 2026';
+	const UPDATED_LABEL = '26 dicembre 2026';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -75,7 +75,7 @@
 		{
 			term: 'Email di servizio',
 			detail:
-				'Ti scrivo solo per cose che riguardano il tuo account: verifica dell’indirizzo, cambio email e recupero della password. Niente newsletter e niente pubblicità.'
+				'Ti scrivo solo per cose che riguardano il tuo account: verifica dell’indirizzo e recupero della password. Niente newsletter e niente pubblicità.'
 		}
 	];
 
@@ -111,7 +111,7 @@
 
 	const rights = [
 		'accedere ai tuoi dati e averne una copia: dal profilo, in «Il tuo account», con «Scarica i miei dati» ricevi un file ZIP con le storie e i diari in PDF, le schede, le immagini e i pagamenti in un foglio di calcolo (CSV); per sicurezza ti chiedo di nuovo la password;',
-		'correggerli: l’email la cambi dal profilo, il resto direttamente nell’app;',
+		'correggerli: per l’email scrivimi, il resto lo cambi direttamente nell’app;',
 		'farli cancellare: dal profilo, con «Elimina account»;',
 		'chiedere di limitare il trattamento;',
 		'riceverli in un formato leggibile da un computer (portabilità): nello stesso file ZIP la cartella «per-altri-programmi» contiene i testi e i dati in formato JSON, che altri servizi possono importare. Il file non contiene le impostazioni, i segnalibri e i tag delle pagine, né i feedback, che non sono legati all’account: se ti servono, scrivimi;',

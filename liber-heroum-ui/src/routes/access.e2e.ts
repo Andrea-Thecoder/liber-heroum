@@ -5,11 +5,10 @@ const routes = [
 	'/registrati',
 	'/password-dimenticata',
 	'/nuova-password#token=abc',
-	'/verifica-email#token=abc',
-	'/conferma-email#token=abc'
+	'/verifica-email#token=abc'
 ];
 
-const privateRoutes = ['/cambia-email', '/cambia-password', '/conferma-password'];
+const privateRoutes = ['/cambia-password', '/conferma-password'];
 
 const screens = [
 	{ width: 280, height: 800 },

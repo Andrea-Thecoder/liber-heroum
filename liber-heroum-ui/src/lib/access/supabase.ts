@@ -98,22 +98,5 @@ export const supabaseGateway: AccessGateway = {
 			check((await client.signOut({ scope: 'others' })).error);
 		}
 	},
-	confirmPassword,
-	async changeEmail(email) {
-		if (email.toLowerCase() === (await currentEmail()).toLowerCase()) {
-			throw new AccessError('email-same');
-		}
-		check((await getAuthClient().updateUser({ email })).error);
-	},
-	async resendEmailChange(email) {
-		check((await getAuthClient().resend({ type: 'email_change', email })).error);
-	},
-	async confirmEmailChange(token) {
-		const { data, error } = await getAuthClient().verifyOtp({
-			type: 'email_change',
-			token_hash: token
-		});
-		check(error);
-		return data.user?.email ?? null;
-	}
+	confirmPassword
 };

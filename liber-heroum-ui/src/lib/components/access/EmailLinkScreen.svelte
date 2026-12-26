@@ -8,33 +8,22 @@
 	import AccessMessage from './AccessMessage.svelte';
 
 	interface Props {
-		purpose: 'verify' | 'change';
 		token: string;
 		gateway?: AccessGateway;
 	}
 
-	let { purpose, token, gateway = access }: Props = $props();
+	let { token, gateway = access }: Props = $props();
 
 	const submission = new Submission();
-	let confirmed = $state<string | null>(null);
-	let halfway = $state(false);
+	let confirmed = $state(false);
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		await submission.run(
 			event,
 			() => ({}),
 			async () => {
-				if (purpose === 'verify') {
-					await gateway.verifyEmail(token);
-					confirmed = 'Il tuo indirizzo email è stato verificato.';
-				} else {
-					const email = await gateway.confirmEmailChange(token);
-					halfway = email === null;
-					confirmed =
-						email === null
-							? 'Conferma ricevuta. Per completare il cambio apri anche il link che abbiamo mandato all’altro indirizzo.'
-							: `Il tuo indirizzo email è stato aggiornato a ${email}.`;
-				}
+				await gateway.verifyEmail(token);
+				confirmed = true;
 			}
 		);
 	}
@@ -42,23 +31,13 @@
 
 {#if token === '' || submission.expired}
 	<AccessMessage title="Siamo spiacenti…" text={EXPIRED_LINK} to="/" action="Torna alla home" />
-{:else if confirmed !== null && purpose === 'verify'}
+{:else if confirmed}
 	<AccessMessage
 		title="Indirizzo email verificato"
-		text={confirmed}
+		text="Il tuo indirizzo email è stato verificato."
 		to="/accedi"
 		action="Accedi"
 		redirecting="Ti porto al login tra pochi secondi…"
-	/>
-{:else if confirmed !== null && halfway}
-	<AccessMessage title="Manca una conferma" text={confirmed} to="/" action="Torna alla home" />
-{:else if confirmed !== null}
-	<AccessMessage
-		title="Email aggiornata"
-		text={confirmed}
-		to="/(app)/profile"
-		action="Torna al profilo"
-		redirecting="Ti riporto al profilo tra pochi secondi…"
 	/>
 {:else}
 	<AccessCard title="Verifica dell’indirizzo email" message={submission.failure}>

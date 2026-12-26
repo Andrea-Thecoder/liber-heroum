@@ -18,33 +18,23 @@
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import { closeAccount } from '#lib/profile/account.js';
-	import { finishEmailChange, resendEmailChange, startEmailChange } from '#lib/profile/email.js';
 	import { Notice } from '#lib/ui/notice.svelte.js';
-	import { rememberPendingAction, takePendingAction } from '#lib/ui/pending-action.js';
-	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
-
-	const RESEND_COOLDOWN_SECONDS = 60;
 
 	let { data }: PageProps = $props();
 
 	const ids = $props.id();
 	const notice = new Notice();
-	let email = $state(untrack(() => data.profile.email));
 	let editing = $state(false);
 	let deleting = $state(false);
-	let resending = $state(false);
-	let cooldown = $state(0);
-	let countdown: ReturnType<typeof setInterval> | undefined;
 
-	const pendingEmail = $derived(auth.user?.pendingEmail ?? null);
-	const name = $derived(accountName(auth.user) || email);
+	const name = $derived(accountName(auth.user) || data.profile.email);
 	const rows = $derived([
 		{
 			key: 'email',
 			label: 'Email',
 			help: 'Il tuo indirizzo email',
-			value: pendingEmail ?? email
+			value: data.profile.email
 		},
 		{
 			key: 'plan',
@@ -68,85 +58,13 @@
 		void closeAccount();
 	}
 
-	function reauthenticateToDelete(): void {
-		rememberPendingAction('delete-account');
-		void auth.reauthenticate(profileUrl());
-	}
-
 	function askToDelete(): void {
-		if (auth.recentlyAuthenticated()) {
-			deleting = true;
-			return;
-		}
-		reauthenticateToDelete();
-	}
-
-	function reloginToDelete(): boolean {
-		if (auth.recentlyAuthenticated()) {
-			return false;
-		}
-		reauthenticateToDelete();
-		return true;
-	}
-
-	function profileUrl(): string {
-		return new URL(resolve('/(app)/profile'), window.location.origin).href;
-	}
-
-	function changeEmail(): void {
-		void startEmailChange();
+		deleting = true;
 	}
 
 	function changePassword(): void {
 		void goto(resolve('/cambia-password'));
 	}
-
-	function startCooldown(): void {
-		clearInterval(countdown);
-		cooldown = RESEND_COOLDOWN_SECONDS;
-		countdown = setInterval(() => {
-			cooldown -= 1;
-			if (cooldown <= 0) {
-				clearInterval(countdown);
-			}
-		}, 1000);
-	}
-
-	async function resendEmail(): Promise<void> {
-		resending = true;
-		const outcome = await resendEmailChange();
-		resending = false;
-		if (outcome === 'sent' || outcome === 'too-soon') {
-			startCooldown();
-		}
-		if (outcome === 'sent') {
-			notice.show('Ti abbiamo scritto di nuovo: apri il link per confermare.');
-		} else if (outcome === 'too-soon') {
-			notice.show('Aspetta un minuto prima di chiederla di nuovo.', true);
-		} else if (outcome === 'nothing-pending') {
-			notice.show('Non c’è nessun cambio in attesa.', true);
-		} else {
-			notice.show('Non riesco a rinviare l’email. Riprova tra poco.', true);
-		}
-	}
-
-	onDestroy(() => {
-		clearInterval(countdown);
-	});
-
-	onMount(() => {
-		void finishEmailChange(email).then((outcome) => {
-			if (outcome.status === 'changed') {
-				email = outcome.email;
-				notice.show('Email cambiata.');
-			} else if (outcome.status === 'failed') {
-				notice.show(outcome.message, true);
-			}
-		});
-		if (takePendingAction('delete-account')) {
-			deleting = true;
-		}
-	});
 </script>
 
 <svelte:head>
@@ -177,48 +95,7 @@
 		<SettingsSection title="Il tuo account">
 			{#each rows as row (row.key)}
 				<FieldRow label={row.label} help={row.help} labelId={`${ids}-${row.key}`}>
-					<ReadOnlyValue
-						value={row.value}
-						labelledby={`${ids}-${row.key}`}
-						warning={row.key === 'email' && pendingEmail !== null}
-					/>
-					{#if row.key === 'email'}
-						{#if pendingEmail !== null}
-							<div
-								class="mt-3 flex flex-col gap-4 rounded-[4px] border border-warn/40 bg-warn/10 p-4"
-							>
-								<p role="status" class="m-0 text-[17px] text-ink">
-									Da verificare: apri i link che abbiamo mandato al nuovo indirizzo e a quello
-									attuale. Fino ad allora entri ancora con <strong class="[overflow-wrap:anywhere]"
-										>{email}</strong
-									>.
-								</p>
-								<div class="flex flex-wrap gap-3">
-									<Button
-										variant="outline"
-										size="sm"
-										class="min-w-[180px] flex-1"
-										onclick={changeEmail}
-									>
-										Cambia email
-									</Button>
-									<Button
-										variant="outline"
-										size="sm"
-										class="min-w-[180px] flex-1"
-										disabled={resending || cooldown > 0}
-										onclick={resendEmail}
-									>
-										{cooldown > 0 ? `Rinvia email tra ${cooldown} s` : 'Rinvia email'}
-									</Button>
-								</div>
-							</div>
-						{:else}
-							<Button variant="outline" size="sm" class="mt-3" onclick={changeEmail}>
-								Cambia email
-							</Button>
-						{/if}
-					{/if}
+					<ReadOnlyValue value={row.value} labelledby={`${ids}-${row.key}`} />
 				</FieldRow>
 			{/each}
 			<FieldRow
@@ -279,5 +156,4 @@
 		deleting = false;
 	}}
 	ondeleted={closeAccountNow}
-	onrelogin={reloginToDelete}
 />

@@ -1,4 +1,5 @@
-import { AuthError, AuthRetryableFetchError, type Session } from '@supabase/auth-js';
+import type { AuthError } from '@supabase/auth-js';
+import { AuthRetryableFetchError, type Session } from '@supabase/auth-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 interface Answer {
@@ -11,7 +12,6 @@ type Listener = (event: string, session: Session | null) => void;
 const { client, clearAllDrafts, goto, openFresh, removeItem } = vi.hoisted(() => ({
 	client: {
 		getSession: vi.fn<() => Promise<Answer>>(),
-		refreshSession: vi.fn<() => Promise<Answer>>(),
 		signOut: vi.fn<(options: { scope: string }) => Promise<{ error: AuthError | null }>>(),
 		onAuthStateChange: vi.fn<(listener: Listener) => void>()
 	},
@@ -58,7 +58,6 @@ function answer(value: Session | null, error: AuthError | null = null): Answer {
 
 beforeEach(() => {
 	client.getSession.mockReset().mockResolvedValue(answer(session()));
-	client.refreshSession.mockReset().mockResolvedValue(answer(session()));
 	client.signOut.mockReset().mockResolvedValue({ error: null });
 	client.onAuthStateChange.mockReset();
 	clearAllDrafts.mockReset().mockResolvedValue();
@@ -82,7 +81,6 @@ describe('auth startup', () => {
 		client.getSession.mockResolvedValue(
 			answer(
 				session({
-					new_email: 'n@b.it',
 					app_metadata: { roles: ['admin', 'unknown', 1] },
 					user_metadata: { username: 'alira', first_name: 'Alira', last_name: 'Venn' }
 				})
@@ -96,7 +94,6 @@ describe('auth startup', () => {
 		expect(auth.user).toEqual({
 			sub: 'u1',
 			email: 'a@b.it',
-			pendingEmail: 'n@b.it',
 			name: 'Alira Venn',
 			nickname: 'alira',
 			roles: ['user', 'admin']
@@ -264,23 +261,5 @@ describe('auth token', () => {
 
 		expect(auth.status).toBe('authenticated');
 		expect(openFresh).not.toHaveBeenCalled();
-	});
-});
-
-describe('user refresh', () => {
-	it('applies the email of the new session', async () => {
-		client.refreshSession.mockResolvedValue(answer(session({ email: 'new@b.it' })));
-		const auth = new AuthState();
-		await auth.init();
-
-		await auth.refreshUser();
-
-		expect(auth.user?.email).toBe('new@b.it');
-	});
-
-	it('rejects when the session cannot be renewed', async () => {
-		client.refreshSession.mockResolvedValue(answer(null, new AuthError('gone')));
-
-		await expect(new AuthState().refreshUser()).rejects.toThrow('gone');
 	});
 });

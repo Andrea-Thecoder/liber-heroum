@@ -97,7 +97,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			},
 			{
 				question: 'Come cambio l’email?',
-				answer: 'Dal profilo, con «Cambia email». Ti arriva un link di conferma al nuovo indirizzo.'
+				answer: 'Dall’app non si può. Se non puoi più usare il tuo indirizzo, scrivimi.'
 			},
 			{
 				question: 'Come elimino l’account?',

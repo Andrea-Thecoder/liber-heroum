@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	PENDING_ACTION_MAX_AGE_MS,
 	rememberPendingAction,
-	takePendingAction
+	takePendingAction,
+	type PendingAction
 } from './pending-action.js';
 
 function memoryStorage(): void {
@@ -36,12 +37,10 @@ describe('pending action', () => {
 	});
 
 	it('is left alone when another action asks for it', () => {
-		rememberPendingAction('delete-account', 1000);
+		const another = 'another-action' as PendingAction;
+		rememberPendingAction(another, 1000);
 
-		const takes = [
-			takePendingAction('export-data', 2000),
-			takePendingAction('delete-account', 3000)
-		];
+		const takes = [takePendingAction('export-data', 2000), takePendingAction(another, 3000)];
 
 		expect(takes).toEqual([false, true]);
 	});

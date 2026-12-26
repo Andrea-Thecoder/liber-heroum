@@ -15,7 +15,6 @@ vi.mock('#lib/auth/navigation.js', () => ({ openFresh }));
 vi.mock('#lib/access/gateway.js', () => ({ access: {} }));
 
 import AccessMessage from './AccessMessage.svelte';
-import ChangeEmailScreen from './ChangeEmailScreen.svelte';
 import ChangePasswordScreen from './ChangePasswordScreen.svelte';
 import CheckEmailScreen from './CheckEmailScreen.svelte';
 import ConfirmPasswordScreen from './ConfirmPasswordScreen.svelte';
@@ -36,9 +35,6 @@ function gatewayWith(methods: Partial<AccessGateway>): AccessGateway {
 		resetPassword: unexpected,
 		changePassword: unexpected,
 		confirmPassword: unexpected,
-		changeEmail: unexpected,
-		resendEmailChange: unexpected,
-		confirmEmailChange: unexpected,
 		...methods
 	};
 }
@@ -263,24 +259,10 @@ describe('ChangePasswordScreen', () => {
 	});
 });
 
-describe('ChangeEmailScreen', () => {
-	it('submit_validEmail_saysWhereTheConfirmationWasSent', async () => {
-		const changeEmail = (): Promise<void> => Promise.resolve();
-		render(ChangeEmailScreen, { gateway: gatewayWith({ changeEmail }) });
-
-		await page.getByLabelText(/^Email/).fill('nuova@esempio.it');
-		await button('Continua').click();
-
-		await expect.element(title()).toHaveTextContent('Email di conferma inviata');
-		await expect.element(page.getByText(/nuova@esempio\.it/)).toBeVisible();
-	});
-});
-
 describe('EmailLinkScreen', () => {
 	it('open_verifyLink_confirmsOnlyAfterTheClick', async () => {
 		const verifyEmail = vi.fn<AccessGateway['verifyEmail']>(() => Promise.resolve());
 		render(EmailLinkScreen, {
-			purpose: 'verify',
 			token: 'abc',
 			gateway: gatewayWith({ verifyEmail })
 		});
@@ -291,34 +273,6 @@ describe('EmailLinkScreen', () => {
 
 		await expect.element(title()).toHaveTextContent('Indirizzo email verificato');
 		expect(verifyEmail).toHaveBeenCalledWith('abc');
-	});
-
-	it('submit_changeLink_showsTheNewAddress', async () => {
-		const confirmEmailChange = (): Promise<string> => Promise.resolve('nuova@esempio.it');
-		render(EmailLinkScreen, {
-			purpose: 'change',
-			token: 'abc',
-			gateway: gatewayWith({ confirmEmailChange })
-		});
-
-		await button('Continua').click();
-
-		await expect.element(page.getByText(/nuova@esempio\.it/)).toBeVisible();
-	});
-});
-
-describe('EmailLinkScreen with two confirmations', () => {
-	it('submit_firstOfTheTwoLinks_asksToOpenTheOther', async () => {
-		const confirmEmailChange = (): Promise<null> => Promise.resolve(null);
-		render(EmailLinkScreen, {
-			purpose: 'change',
-			token: 'abc',
-			gateway: gatewayWith({ confirmEmailChange })
-		});
-
-		await button('Continua').click();
-
-		await expect.element(title()).toHaveTextContent('Manca una conferma');
 	});
 });
 

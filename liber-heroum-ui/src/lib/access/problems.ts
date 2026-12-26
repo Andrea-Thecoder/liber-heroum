@@ -15,7 +15,6 @@ export type FieldErrors = Partial<Record<AccessField, string>>;
 export type AccessReason =
 	| 'credentials'
 	| 'email-taken'
-	| 'email-same'
 	| 'email-rejected'
 	| 'password-wrong'
 	| 'password-rejected'
@@ -36,7 +35,6 @@ export const NO_ANSWER = 'Qualcosa non risponde. Riprova tra poco.';
 const PROBLEMS: Record<AccessReason, Problem> = {
 	credentials: { field: 'identifier', message: WRONG_CREDENTIALS },
 	'email-taken': { field: 'email', message: 'Email già esistente.' },
-	'email-same': { field: 'email', message: 'È già il tuo indirizzo.' },
 	'email-rejected': { field: 'email', message: 'Indirizzo email non valido.' },
 	'password-wrong': { field: 'currentPassword', message: 'Password non valida.' },
 	'password-rejected': {

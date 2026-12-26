@@ -2,7 +2,7 @@ const KEY = 'liber-heroum:pending-action';
 
 export const PENDING_ACTION_MAX_AGE_MS = 10 * 60 * 1000;
 
-export type PendingAction = 'export-data' | 'delete-account';
+export type PendingAction = 'export-data';
 
 interface Stored {
 	action: PendingAction;

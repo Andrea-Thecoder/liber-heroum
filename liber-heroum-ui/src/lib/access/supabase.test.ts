@@ -157,30 +157,3 @@ describe('changePassword', () => {
 		expect(client.signOut).not.toHaveBeenCalled();
 	});
 });
-
-describe('changeEmail', () => {
-	it('changeEmail_sameAddress_rejects', async () => {
-		await expect(gateway.changeEmail('Aragorn@esempio.it')).rejects.toMatchObject({
-			reason: 'email-same'
-		});
-	});
-
-	it('changeEmail_usedAddress_rejects', async () => {
-		client.updateUser.mockResolvedValue(failure('email_exists'));
-
-		await expect(gateway.changeEmail('altro@esempio.it')).rejects.toMatchObject({
-			reason: 'email-taken'
-		});
-	});
-});
-
-describe('confirmEmailChange', () => {
-	it.each([
-		{ data: { user: { email: 'nuova@esempio.it' } }, expected: 'nuova@esempio.it' },
-		{ data: { user: null }, expected: null }
-	])('confirmEmailChange_answer$data_returns$expected', async ({ data, expected }) => {
-		client.verifyOtp.mockResolvedValue({ data, error: null });
-
-		await expect(gateway.confirmEmailChange('t')).resolves.toBe(expected);
-	});
-});

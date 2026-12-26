@@ -31,9 +31,6 @@ export interface AccessGateway {
 	resetPassword(token: string, password: string): Promise<void>;
 	changePassword(change: PasswordChange): Promise<void>;
 	confirmPassword(password: string): Promise<void>;
-	changeEmail(email: string): Promise<void>;
-	resendEmailChange(email: string): Promise<void>;
-	confirmEmailChange(token: string): Promise<string | null>;
 }
 
 export const access: AccessGateway = supabaseGateway;

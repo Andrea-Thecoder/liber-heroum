@@ -13,7 +13,6 @@ import { clearAllDrafts } from '#lib/book/draft.js';
 export interface AuthUser {
 	sub: string;
 	email: string | null;
-	pendingEmail: string | null;
 	name: string | null;
 	nickname: string | null;
 	roles: AppRole[];
@@ -40,7 +39,6 @@ function toAuthUser(user: User): AuthUser {
 	return {
 		sub: user.id,
 		email: text(user.email),
-		pendingEmail: text(user.new_email),
 		name: text(fullName),
 		nickname: text(user.user_metadata['username']),
 		roles: rolesOf(user)
@@ -102,15 +100,6 @@ export class AuthState {
 		this.applyAnonymous();
 		openFresh(loginPath(window.location.href, window.location.origin));
 		throw new Error('Session expired');
-	}
-
-	async refreshUser(): Promise<void> {
-		await this.init();
-		const { data, error } = await getAuthClient().refreshSession();
-		if (error !== null) {
-			throw error;
-		}
-		this.apply(data.session);
 	}
 
 	private async doInit(): Promise<void> {

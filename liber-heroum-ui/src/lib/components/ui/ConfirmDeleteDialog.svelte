@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Button from './Button.svelte';
 	import Dialog from './Dialog.svelte';
 	import DialogHeader from './DialogHeader.svelte';
@@ -13,9 +13,11 @@
 		warning?: string;
 		confirmLabel?: string;
 		pendingLabel?: string;
+		confirmDisabled?: boolean;
 		fallbackError?: string;
 		onconfirm: () => Promise<void>;
 		onclose: () => void;
+		children?: Snippet;
 	}
 
 	let {
@@ -27,9 +29,11 @@
 		warning = 'Non si può annullare e non c’è modo di recuperare i dati.',
 		confirmLabel = 'Elimina per sempre',
 		pendingLabel = 'Elimino…',
+		confirmDisabled = false,
 		fallbackError = 'Non riesco a eliminare. Riprova più tardi.',
 		onconfirm,
-		onclose
+		onclose,
+		children
 	}: Props = $props();
 
 	const titleId = $props.id();
@@ -52,7 +56,8 @@
 		}
 	}
 
-	async function confirm(): Promise<void> {
+	async function confirm(event: SubmitEvent): Promise<void> {
+		event.preventDefault();
 		error = null;
 		submitting = true;
 		try {
@@ -65,7 +70,7 @@
 </script>
 
 <Dialog {open} labelledby={titleId} onclose={close}>
-	<div class="p-5 min-[560px]:p-8 min-[560px]:pb-7">
+	<form novalidate onsubmit={confirm} class="p-5 min-[560px]:p-8 min-[560px]:pb-7">
 		<DialogHeader {titleId} {title} {subtitle} onclose={close} />
 
 		<div class="mt-6 text-[18px] text-ink">
@@ -78,15 +83,19 @@
 			<p class="mx-0 mt-5 mb-0 font-semibold text-danger">{warning}</p>
 		</div>
 
+		{#if children}
+			<div class="mt-6">{@render children()}</div>
+		{/if}
+
 		{#if error !== null}
 			<p role="alert" class="mx-0 mt-5 mb-0 text-base text-danger">{error}</p>
 		{/if}
 
 		<div class="mt-7 flex flex-wrap justify-end gap-3">
 			<Button variant="outline" size="form" disabled={submitting} onclick={close}>Annulla</Button>
-			<Button variant="danger" size="form" disabled={submitting} onclick={confirm}>
+			<Button type="submit" variant="danger" size="form" disabled={submitting || confirmDisabled}>
 				{submitting ? pendingLabel : confirmLabel}
 			</Button>
 		</div>
-	</div>
+	</form>
 </Dialog>

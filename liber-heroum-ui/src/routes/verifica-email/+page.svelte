@@ -4,4 +4,4 @@
 	import EmailLinkScreen from '#lib/components/access/EmailLinkScreen.svelte';
 </script>
 
-<EmailLinkScreen purpose="verify" token={linkToken(page.url)} />
+<EmailLinkScreen token={linkToken(page.url)} />
