@@ -7,6 +7,7 @@ import tools.jackson.databind.json.JsonMapper;
 import io.ebean.Database;
 import io.ebean.config.CurrentUserProvider;
 import io.ebean.config.DatabaseConfig;
+import it.liberheroum.model.AppUser;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -27,7 +28,17 @@ public class EbeanConfig {
         dbConfig.setCurrentUserProvider(currentUserProvider);
         dbConfig.setIdGeneratorAutomatic(false);
         dbConfig.setDefaultServer(true);
-        return dbConfig.build();
+        // Without a package Ebean finds the entities in target/classes but not inside the packaged jar.
+        dbConfig.addPackage(AppUser.class.getPackageName());
+        return requireEntities(dbConfig.build());
+    }
+
+    // Ebean starts even with no entities and then fails on every query: better not to start at all.
+    private static Database requireEntities(Database database) {
+        if (database.pluginApi().beanTypes().isEmpty()) {
+            throw new IllegalStateException("No Ebean entities found on the classpath");
+        }
+        return database;
     }
 
     static void allowLongJsonStrings() {
