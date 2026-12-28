@@ -83,15 +83,14 @@ class DtoMappingTest {
     }
 
     @Test
-    void detailAppUserFrom_storedUser_copiesEmailPremiumSettingsUrlAndStorage() {
+    void detailAppUserFrom_storedUser_copiesPremiumSettingsUrlAndStorage() {
         AppUser user = new AppUser();
-        user.setEmail("frodo@shire.example");
         user.setPremium(true);
         user.setSettings(Map.of("font", "Lora"));
 
         DetailAppUserDTO dto = DetailAppUserDTO.from(user, URL, 12, 100);
 
-        assertThat(dto).isEqualTo(new DetailAppUserDTO("frodo@shire.example", true, Map.of("font", "Lora"), URL, 12, 100));
+        assertThat(dto).isEqualTo(new DetailAppUserDTO(true, Map.of("font", "Lora"), URL, 12, 100));
     }
 
     @Test

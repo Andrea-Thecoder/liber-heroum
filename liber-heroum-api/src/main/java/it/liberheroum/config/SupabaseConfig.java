@@ -3,10 +3,10 @@ package it.liberheroum.config;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.validator.constraints.time.DurationMin;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,14 +20,15 @@ import java.time.Duration;
 @Getter
 @Setter
 @Configuration
-@ConditionalOnProperty(name = "app.identity-provider", havingValue = "supabase")
 @ConfigurationProperties(prefix = "app.supabase")
 @Validated
 public class SupabaseConfig {
 
     @NotBlank
+    @Pattern(regexp = "https?://.+", message = "must be the address of the Supabase project (SUPABASE_URL)")
     private String url;
     @NotBlank
+    @Pattern(regexp = "[^$].*", message = "must be the secret key of the Supabase project (SUPABASE_SECRET_KEY)")
     private String secretKey;
     @NotNull
     @DurationMin(millis = 1)

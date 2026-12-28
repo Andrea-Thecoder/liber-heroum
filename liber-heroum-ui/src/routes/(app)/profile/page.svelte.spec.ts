@@ -64,7 +64,6 @@ function renderPage(premium = false): void {
 	render(Page, {
 		data: {
 			profile: {
-				email: 'lyra@esempio.it',
 				premium,
 				storageUsedBytes: 13002342,
 				storageLimitBytes: 104857600

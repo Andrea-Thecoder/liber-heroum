@@ -74,7 +74,7 @@ export default defineConfig(
 		}
 	},
 	{
-		files: ['*.config.js', '*.config.ts', 'keycloak-theme/**/*.{js,mjs}'],
+		files: ['*.config.js', '*.config.ts'],
 		...ts.configs.disableTypeChecked
 	}
 );

@@ -3,9 +3,9 @@ package it.liberheroum.unit.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import it.liberheroum.config.KeycloakAdminConfig;
+import it.liberheroum.config.SupabaseConfig;
 import it.liberheroum.security.JwtInspector;
-import it.liberheroum.security.KeycloakIdentityProvider;
+import it.liberheroum.security.SupabaseIdentityProvider;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -24,19 +24,15 @@ class JwtInspectorTest {
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
 
     private final JwtInspector inspector = new JwtInspector(
-            new KeycloakIdentityProvider(null, new KeycloakAdminConfig(), duration -> { }));
+            new SupabaseIdentityProvider(null, new SupabaseConfig()));
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
     }
 
-    private static Jwt jwtWithRealmAccess(Object realmAccess) {
-        return Jwt.withTokenValue("token").header("alg", "none").subject(SUBJECT).claim("realm_access", realmAccess).build();
-    }
-
-    private static Jwt jwtWithRoles(String... roles) {
-        return jwtWithRealmAccess(Map.of("roles", List.of(roles)));
+    private static Jwt jwt() {
+        return Jwt.withTokenValue("token").header("alg", "none").subject(SUBJECT).build();
     }
 
     private static void authenticate(Jwt jwt) {
@@ -45,7 +41,7 @@ class JwtInspectorTest {
 
     @Test
     void getSubject_jwtAuthentication_returnsSubClaim() {
-        authenticate(jwtWithRoles("user"));
+        authenticate(jwt());
 
         String subject = inspector.getSubject();
 
@@ -63,7 +59,7 @@ class JwtInspectorTest {
 
     @Test
     void getEmail_jwtWithoutEmailClaim_returnsNull() {
-        authenticate(jwtWithRoles("user"));
+        authenticate(jwt());
 
         String email = inspector.getEmail();
 
@@ -87,8 +83,9 @@ class JwtInspectorTest {
     }
 
     @Test
-    void getAuthTime_tokenWithAuthTime_returnsInstant() {
-        authenticate(Jwt.withTokenValue("token").header("alg", "none").subject(SUBJECT).claim("auth_time", 1793117403L).build());
+    void getAuthTime_tokenWithLoginTime_returnsInstant() {
+        authenticate(Jwt.withTokenValue("token").header("alg", "none").subject(SUBJECT)
+                .claim("amr", List.of(Map.of("method", "password", "timestamp", 1793117403L))).build());
 
         Optional<Instant> authTime = inspector.getAuthTime();
 
@@ -96,8 +93,8 @@ class JwtInspectorTest {
     }
 
     @Test
-    void getAuthTime_tokenWithoutAuthTime_returnsEmpty() {
-        authenticate(jwtWithRoles("user"));
+    void getAuthTime_tokenWithoutLoginTime_returnsEmpty() {
+        authenticate(jwt());
 
         Optional<Instant> authTime = inspector.getAuthTime();
 

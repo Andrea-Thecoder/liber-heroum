@@ -4,7 +4,6 @@ import io.ebean.annotation.ConstraintMode;
 import io.ebean.annotation.DbDefault;
 import io.ebean.annotation.DbForeignKey;
 import io.ebean.annotation.DbJsonB;
-import io.ebean.annotation.Index;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,10 +23,6 @@ public class AppUser extends AbstractAuditable {
 
     @Column(name = "subject", nullable = false, unique = true, length = 255)
     private String subject;
-
-    @Column(name = "email", length = 255)
-    @Index
-    private String email;
 
     @DbJsonB
     @Column(name = "settings")

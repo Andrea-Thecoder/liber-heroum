@@ -16,7 +16,6 @@ import it.liberheroum.security.JwtInspector;
 import it.liberheroum.security.RecentAuthentication;
 import jakarta.persistence.PersistenceException;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,7 +25,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,14 +48,7 @@ public class AppUserService {
 
     public UUID createAppUser() {
         String subject = jwtInspector.getSubject();
-        String email = jwtInspector.getEmail();
-        if (StringUtils.isBlank(email)) {
-            throw new ServiceException("The token has no email address");
-        }
-        AppUser user = findAppUserBySubject(subject)
-                .map(existing -> updateAppUserEmail(existing, email))
-                .orElseGet(() -> insertAppUser(subject, email));
-        return user.getId();
+        return findAppUserBySubject(subject).orElseGet(() -> insertAppUser(subject)).getId();
     }
 
     public DetailAppUserDTO getAppUserBySubject() {
@@ -139,10 +130,9 @@ public class AppUserService {
         };
     }
 
-    private AppUser insertAppUser(String subject, String email) {
+    private AppUser insertAppUser(String subject) {
         AppUser user = new AppUser();
         user.setSubject(subject);
-        user.setEmail(email);
         try {
             database.save(user);
             return user;
@@ -150,14 +140,6 @@ public class AppUserService {
             return findAppUserBySubject(subject)
                     .orElseThrow(() -> new ServiceException("User not found"));
         }
-    }
-
-    private AppUser updateAppUserEmail(AppUser user, String email) {
-        if (!Objects.equals(user.getEmail(), email)) {
-            user.setEmail(email);
-            database.save(user);
-        }
-        return user;
     }
 
     private Optional<AppUser> findAppUserBySubject(String subject) {

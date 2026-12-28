@@ -42,15 +42,10 @@ public class AppUserController {
     @Operation(
             summary = "Sign in the logged-in user",
             description = "To be called once after every login. Creates the user in the backend the first time, "
-                    + "otherwise keeps the email aligned with the access token, and returns the identifier of the user. "
-                    + "It is idempotent: calling it again returns the same identifier. "
-                    + "Call it again after the email has been changed on the authentication server and the access token has been refreshed: "
-                    + "the stored email is aligned with the one in the token.")
+                    + "and returns the identifier of the user. "
+                    + "It is idempotent: calling it again returns the same identifier.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "The identifier of the logged-in user"),
-            @ApiResponse(responseCode = "400", description = "The token has no email address",
-                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
             @ApiResponse(responseCode = "409", description = "The user was modified at the same time by another request, try again",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -63,7 +58,7 @@ public class AppUserController {
 
     @Operation(
             summary = "Get the logged-in user",
-            description = "Returns the email, the premium flag, the settings, the profile image and the storage used by the files of the account (with the limit of the plan) of the logged-in user, identified by the access token.")
+            description = "Returns the premium flag, the settings, the profile image and the storage used by the files of the account (with the limit of the plan) of the logged-in user, identified by the access token.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "The logged-in user"),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
@@ -156,13 +151,13 @@ public class AppUserController {
 
     @Operation(
             summary = "Delete the account and all the data of the logged-in user",
-            description = "Permanently deletes the account of the logged-in user: first the user on the authentication server (Keycloak, "
+            description = "Permanently deletes the account of the logged-in user: first the user on the authentication server (Supabase, "
                     + "retried three times with growing waits if it fails; an already deleted user counts as done), then everything the user has in the backend: all the characters with their diaries and pages, "
                     + "the profile image, the images of characters and diaries (files included) and the user itself. It cannot be undone. "
                     + "The payments of the user are not deleted: they are kept, detached from the account, because the law requires to retain them. "
                     + "Everything is deleted in a single transaction: if something fails nothing is deleted. "
                     + "If the authentication server cannot delete the user after the retries it answers 502 and deletes nothing in the backend. "
-                    + "It requires a recent login with the password (the auth_time claim of the token, five minutes by default): otherwise it answers 401 and deletes nothing. "
+                    + "It requires a recent login with the password (the amr claim of the token, five minutes by default): otherwise it answers 401 and deletes nothing. "
                     + "It is idempotent: if the user has no data any more it still answers 200.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Account and data deleted"),

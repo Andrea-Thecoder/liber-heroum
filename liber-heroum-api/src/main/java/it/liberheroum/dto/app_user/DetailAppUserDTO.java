@@ -7,9 +7,6 @@ import java.util.Map;
 
 @Schema(description = "The logged-in user")
 public record DetailAppUserDTO(
-        @Schema(description = "Email of the user", examples = {"mario.rossi@example.com"}, nullable = true)
-        String email,
-
         @Schema(description = "True if the user has a premium account. Read-only: it can only be changed by the backend", examples = {"false"})
         boolean premium,
 
@@ -26,7 +23,7 @@ public record DetailAppUserDTO(
         long storageLimitBytes) {
 
     public static DetailAppUserDTO from(AppUser user, String avatarUrl, long storageUsedBytes, long storageLimitBytes) {
-        return new DetailAppUserDTO(user.getEmail(), user.isPremium(), user.getSettings() == null ? Map.of() : user.getSettings(), avatarUrl,
+        return new DetailAppUserDTO(user.isPremium(), user.getSettings() == null ? Map.of() : user.getSettings(), avatarUrl,
                 storageUsedBytes, storageLimitBytes);
     }
 }

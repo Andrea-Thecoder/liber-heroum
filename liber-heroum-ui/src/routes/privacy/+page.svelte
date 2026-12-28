@@ -12,8 +12,8 @@
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import { getPrivacyContact } from '#lib/env.js';
 
-	const UPDATED_ISO = '2026-12-23';
-	const UPDATED_LABEL = '26 dicembre 2026';
+	const UPDATED_ISO = '2026-12-28';
+	const UPDATED_LABEL = '28 dicembre 2026';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -45,12 +45,12 @@
 		{
 			term: 'Il tuo account',
 			detail:
-				'Indirizzo email, nome utente, nome e cognome e la password, che non conosco: ne conservo solo un’impronta cifrata. Servono a registrarti, a farti entrare, a verificare l’email e a recuperare la password. Li gestisce Supabase, il servizio di accesso che uso.'
+				'Indirizzo email, nome utente, nome e cognome e la password, che non conosco: ne conservo solo un’impronta cifrata. Servono a registrarti, a farti entrare, a verificare l’email e a recuperare la password. Li gestisce Supabase, il servizio di accesso che uso: l’email non viene copiata nel database dell’app.'
 		},
 		{
 			term: 'Il tuo profilo nell’app',
 			detail:
-				'Un codice che identifica il tuo account, l’email, l’immagine del profilo se la carichi e le impostazioni che scegli (tema, carattere e dimensione del testo e simili). Servono a riconoscerti e a ritrovare l’app come l’hai lasciata.'
+				'Un codice che identifica il tuo account, l’immagine del profilo se la carichi e le impostazioni che scegli (tema, carattere e dimensione del testo e simili). Servono a riconoscerti e a ritrovare l’app come l’hai lasciata.'
 		},
 		{
 			term: 'Personaggi, diari e pagine',

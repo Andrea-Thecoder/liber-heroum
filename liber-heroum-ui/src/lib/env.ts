@@ -19,15 +19,6 @@ export function parseEnv(source: Record<string, unknown>): AppEnv {
 	return result.data;
 }
 
-export function parseThemeCookieDomain(value: unknown): string | undefined {
-	const result = z.string().trim().min(1).safeParse(value);
-	return result.success ? result.data : undefined;
-}
-
-export function getThemeCookieDomain(): string | undefined {
-	return parseThemeCookieDomain(import.meta.env['VITE_THEME_COOKIE_DOMAIN']);
-}
-
 export interface PrivacyContact {
 	name: string;
 	email: string;

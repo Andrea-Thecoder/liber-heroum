@@ -71,5 +71,5 @@ jobs:
       - name: Environment for the build and the tests
         run: cp .env.example .env
 
-      - name: Type check, lint, tests, Keycloak theme, build
+      - name: Type check, lint, tests, build
         run: npm run verify

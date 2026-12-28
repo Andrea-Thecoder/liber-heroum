@@ -81,7 +81,6 @@ const SENTENCES: Readonly<Record<string, string>> = {
 	'A diary can have at most 10 different tags':
 		'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.',
 	'User not found': 'Utente non trovato',
-	'The token has no email address': 'Il tuo account non ha un indirizzo email',
 	'Authentication required': 'Devi accedere per continuare',
 	'Recent authentication required': 'Per continuare devi accedere di nuovo',
 	'A more recent authentication is required': 'Per continuare devi accedere di nuovo',

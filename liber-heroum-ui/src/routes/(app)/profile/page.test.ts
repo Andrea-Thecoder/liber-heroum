@@ -23,7 +23,7 @@ describe('profile page load', () => {
 	});
 
 	it('returns the profile and the id of the user together', async () => {
-		const profile = { email: 'alira@example.com' };
+		const profile = { premium: true };
 		fetchProfile.mockResolvedValue(profile);
 		ensureAppUser.mockResolvedValue('u1');
 
@@ -31,14 +31,14 @@ describe('profile page load', () => {
 		expect(fetchProfile).toHaveBeenCalledWith(api);
 	});
 
-	it('reads the profile only after the user was synced, so a new email is already there', async () => {
+	it('reads the profile only after the user was created, so a first login finds it', async () => {
 		let synced: (id: string) => void = () => undefined;
 		ensureAppUser.mockReturnValue(
 			new Promise<string>((done) => {
 				synced = done;
 			})
 		);
-		fetchProfile.mockResolvedValue({ email: 'nuova@example.com' });
+		fetchProfile.mockResolvedValue({ premium: true });
 
 		const loading = runLoad();
 		await Promise.resolve();
@@ -60,7 +60,7 @@ describe('profile page load', () => {
 	});
 
 	it('answers 502 when the user cannot be created or found', async () => {
-		fetchProfile.mockResolvedValue({ email: 'alira@example.com' });
+		fetchProfile.mockResolvedValue({ premium: true });
 		ensureAppUser.mockRejectedValue(new Error('Utente non trovato'));
 
 		await expect(runLoad()).rejects.toMatchObject({

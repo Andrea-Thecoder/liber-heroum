@@ -28,13 +28,13 @@
 	let editing = $state(false);
 	let deleting = $state(false);
 
-	const name = $derived(accountName(auth.user) || data.profile.email);
+	const name = $derived(accountName(auth.user));
 	const rows = $derived([
 		{
 			key: 'email',
 			label: 'Email',
 			help: 'Il tuo indirizzo email',
-			value: data.profile.email
+			value: auth.user?.email ?? ''
 		},
 		{
 			key: 'plan',

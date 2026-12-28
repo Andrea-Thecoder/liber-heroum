@@ -44,11 +44,11 @@ class AppUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void createAppUser_firstCall_storesSubjectAndEmailOfToken() {
+    void createAppUser_firstCall_storesOnlyTheSubjectOfTheToken() {
         createAppUser();
 
-        Map<String, Object> user = jdbc.queryForMap("select subject, email from app_user");
-        assertThat(user).containsExactlyInAnyOrderEntriesOf(Map.of("subject", TestJwt.USER_SUBJECT, "email", TestJwt.USER_EMAIL));
+        String user = jdbc.queryForObject("select to_jsonb(app_user)::text from app_user", String.class);
+        assertThat(user).contains(TestJwt.USER_SUBJECT).doesNotContain(TestJwt.USER_EMAIL);
     }
 
     @Test
@@ -59,15 +59,6 @@ class AppUserIT extends AbstractIntegrationTest {
 
         assertThat(second).isEqualTo(first);
         assertThat(countRows("app_user")).isEqualTo(1);
-    }
-
-    @Test
-    void createAppUser_emailChangedInToken_alignsStoredEmail() {
-        createAppUser(TestJwt.as(TestJwt.USER_SUBJECT, "old@shire.example", "user"));
-
-        createAppUser();
-
-        assertThat(jdbc.queryForObject("select email from app_user", String.class)).isEqualTo(TestJwt.USER_EMAIL);
     }
 
     @Test
@@ -339,13 +330,11 @@ class AppUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void createAppUser_tokenWithoutEmailClaim_returnsBadRequestAndKeepsStoredEmail() {
-        createAppUser();
-
+    void createAppUser_tokenWithoutEmailClaim_storesTheUser() {
         MvcTestResult result = mvc.post().uri("/me").with(tokenWithoutEmail()).exchange();
 
-        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(jdbc.queryForObject("select email from app_user", String.class)).isEqualTo(TestJwt.USER_EMAIL);
+        assertThat(result).hasStatusOk();
+        assertThat(countRows("app_user")).isEqualTo(1);
     }
 
     @Test

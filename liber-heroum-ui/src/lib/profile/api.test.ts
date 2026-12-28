@@ -13,11 +13,10 @@ function apiReturning(result: unknown): ApiClient {
 }
 
 describe('fetchProfile', () => {
-	it('returns the email and the premium flag', async () => {
+	it('returns the premium flag and the storage', async () => {
 		const profile = await fetchProfile(
 			apiReturning({
 				data: {
-					email: 'a@b.it',
 					premium: true,
 					settings: null,
 					storageUsedBytes: 2048,
@@ -27,18 +26,16 @@ describe('fetchProfile', () => {
 		);
 
 		expect(profile).toEqual({
-			email: 'a@b.it',
 			premium: true,
 			storageUsedBytes: 2048,
 			storageLimitBytes: 104857600
 		});
 	});
 
-	it('falls back to an empty email and no premium', async () => {
+	it('falls back to no premium and no storage', async () => {
 		const profile = await fetchProfile(apiReturning({ data: {} }));
 
 		expect(profile).toEqual({
-			email: '',
 			premium: false,
 			storageUsedBytes: 0,
 			storageLimitBytes: 0

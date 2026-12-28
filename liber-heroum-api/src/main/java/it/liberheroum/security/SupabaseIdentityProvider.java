@@ -3,7 +3,6 @@ package it.liberheroum.security;
 import it.liberheroum.config.SupabaseConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.retry.RetryException;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
@@ -24,7 +23,6 @@ import java.util.Set;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "app.identity-provider", havingValue = "supabase")
 @RequiredArgsConstructor
 public class SupabaseIdentityProvider implements RoleClaimsReader, AuthTimeReader, IdentityProviderAdmin {
 

@@ -80,13 +80,6 @@ test('on load an anonymous visitor stays on the home with the login ready', asyn
 	expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('the silent check page hands the answer back to the app', async ({ page }) => {
-	const response = await page.request.get('/silent-check-sso.html');
-
-	expect(response.status()).toBe(200);
-	expect(await response.text()).toContain('parent.postMessage(location.href, location.origin)');
-});
-
 for (const { button, address, title } of [
 	{
 		button: 'Accedi',

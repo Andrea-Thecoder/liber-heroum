@@ -7,10 +7,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
 
 public final class RealHttp {
 
@@ -21,22 +17,7 @@ public final class RealHttp {
 
     public RealHttp(int port) {
         this.baseUrl = "http://localhost:" + port + "/api/v1/liber-heroum-api";
-        this.token = accessToken("user1");
-    }
-
-    public static String accessToken(String username) {
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("grant_type", "password");
-        form.add("client_id", TestContainers.FRONTEND_CLIENT);
-        form.add("username", username);
-        form.add("password", "secret");
-        String response = RestClient.create().post()
-                .uri(TestContainers.issuerUri() + "/protocol/openid-connect/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form)
-                .retrieve()
-                .body(String.class);
-        return JsonPath.read(response, "$.access_token");
+        this.token = TestContainers.SUPABASE.userToken();
     }
 
     public HttpResponse<String> send(String method, String path, String contentType, byte[] body) {

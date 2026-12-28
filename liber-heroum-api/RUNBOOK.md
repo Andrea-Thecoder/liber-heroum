@@ -1,6 +1,6 @@
 # liber-heroum-api · Runbook
 
-> Procedure operative e risoluzione dei problemi di **liber-heroum-api**. Vale per l'ambiente di sviluppo in locale: la produzione non è ancora definita (vedi la sezione 5).
+> Procedure operative e risoluzione dei problemi di **liber-heroum-api**. Vale per l'ambiente di sviluppo in locale; per la produzione vedi la sezione 5.
 
 ---
 
@@ -12,23 +12,20 @@ Il backend gira fuori da Docker (`./mvnw spring-boot:run`), gli altri servizi ne
 
 | Servizio | Cosa fa | Porta | Dipende da | Controllo di stato |
 |---|---|---|---|---|
-| **liber-heroum-api** | Backend REST | `8080` (API), `8081` (Actuator) | PostgreSQL, SeaweedFS, Keycloak (per le chiavi dei token) | `http://localhost:8081/actuator/health` |
+| **liber-heroum-api** | Backend REST | `8080` (API), `8081` (Actuator) | PostgreSQL, SeaweedFS, Supabase Auth (per le chiavi dei token) | `http://localhost:8081/actuator/health` |
 | `postgres` | Database applicativo | `5432` | – | `docker compose ps` (healthy) |
-| `postgres-keycloak` | Database di Keycloak | `5433` | – | `docker compose ps` (healthy) |
-| `keycloak` | Login, token, ruoli | `8180` | `postgres-keycloak`, `mailpit` | `docker compose ps` (healthy) |
 | `seaweedfs` | Storage S3 delle immagini | `8333` | – | nessuno |
-| `mailpit` | Email di Keycloak | `8025` (web), `1025` (SMTP) | – | nessuno |
 | `prometheus` | Raccoglie le metriche del backend ogni 15 secondi | `9090` (solo dal PC) | backend acceso sulla `8081` | `docker compose ps` (healthy) |
 | `grafana` | Grafici delle metriche | `3000` (solo dal PC) | `prometheus` | nessuno |
 
-Ordine di avvio: prima i container (aspettare che i servizi con controllo di stato siano `healthy`), poi il backend. Il backend all'avvio non contatta Keycloak: scarica le chiavi di firma alla prima richiesta con un token, e il client admin prende il suo token alla prima cancellazione di un account. Contatta invece lo storage per creare i bucket se mancano (se lo storage è spento scrive un avviso e parte lo stesso).
+Ordine di avvio: prima i container (aspettare che i servizi con controllo di stato siano `healthy`), poi il backend. Il backend all'avvio non contatta Supabase: scarica le chiavi di firma alla prima richiesta con un token. Contatta invece lo storage per creare i bucket se mancano (se lo storage è spento scrive un avviso e parte lo stesso).
 
 ### Dove guardare i log
 
 | Cosa | Come |
 |---|---|
 | Backend | Console in cui gira `./mvnw spring-boot:run`. Il package `it.liberheroum` logga a livello `DEBUG`. |
-| Container | Dalla cartella `docker-compose`: `docker compose logs -f <servizio>` (`postgres`, `postgres-keycloak`, `keycloak`, `mailpit`, `seaweedfs`, `prometheus`, `grafana`). |
+| Container | Dalla cartella `docker-compose`: `docker compose logs -f <servizio>` (`postgres`, `seaweedfs`, `prometheus`, `grafana`). |
 
 ---
 
@@ -44,7 +41,12 @@ docker compose down         # ferma i servizi, i dati restano
 docker compose down -v      # ferma e cancella tutti i dati (reset totale)
 ```
 
-Backend, dalla radice del progetto: `./mvnw spring-boot:run`.
+Backend, dalla radice del progetto (il file con le chiavi di Supabase sta fuori dal repository, vedi [README › Configurazione Supabase](README.md#configurazione-supabase)):
+
+```bash
+set -a; source ~/.config/liber-heroum/supabase.env; set +a
+./mvnw spring-boot:run
+```
 
 ### Controllare lo stato del backend
 
@@ -57,34 +59,6 @@ Actuator risponde solo sulla porta di gestione `8081`, senza il context path del
 3. Aprire Grafana su `http://localhost:3000` (utente `admin`, password `secret`, solo sviluppo), cartella **Liber Heroum**, dashboard **Liber Heroum API**: stato, richieste al secondo, tempi di risposta p95, errori, memoria, CPU, connessioni al database e thread.
 
 Le metriche grezze si leggono anche a mano su `http://localhost:8081/actuator/prometheus`. La dashboard e la fonte dati stanno nel repository (`docker-compose/grafana`), Grafana le carica da solo all'avvio e non si modificano dall'interfaccia: si cambia il file JSON e Grafana lo rilegge entro pochi secondi. La storia delle metriche resta nel volume `prometheus-data` (15 giorni, il default di Prometheus).
-
-### Reimportare il realm di Keycloak
-
-Keycloak importa `docker-compose/keycloak/liber-heroum-dev-realm.json` solo alla prima creazione. Dopo una modifica al file:
-
-```bash
-cd docker-compose
-docker compose rm -sf keycloak postgres-keycloak
-docker volume rm docker-compose_postgres-keycloak-data
-docker compose up -d
-```
-
-Il nome del volume è il nome della cartella del compose seguito da `_` e dal nome del volume: verificarlo con `docker volume ls`.
-
-> **Attenzione**: gli utenti ricreati hanno un nuovo `sub`, quindi i dati dell'applicazione legati ai vecchi utenti non sono più raggiungibili. In sviluppo conviene azzerare anche il database (vedi sotto).
-
-In alternativa si cambiano le impostazioni dalla console di Keycloak e si riportano a mano nel file JSON.
-
-### Creare il client admin del backend
-
-`DELETE /me` cancella l'utente su Keycloak con il client `liber-heroum-backend-admin`. Il file del realm lo contiene, ma l'importazione avviene solo alla prima creazione: in un realm già esistente va creato a mano. Console Keycloak (`http://localhost:8180`, utente `admin`, password `secret`) → realm `liber-heroum-dev`:
-
-1. **Clients** → **Create client** → *Client type* `OpenID Connect`, *Client ID* `liber-heroum-backend-admin` → **Next**.
-2. *Client authentication* **On**, *Authorization* **Off**; in *Authentication flow* lasciare acceso solo **Service accounts roles** (spegnere *Standard flow* e *Direct access grants*) → **Next** → **Save**.
-3. Scheda **Credentials** → *Client Authenticator* `Client Id and Secret` → in *Client secret* il valore usato da `app.keycloak-admin.client-secret` (in sviluppo `secret`; si può rigenerare con **Regenerate**).
-4. Scheda **Service accounts roles** → **Assign role** → filtrare per **Filter by clients** → `realm-management` `manage-users` → **Assign**.
-
-Controllo: `curl -s -d grant_type=client_credentials -d client_id=liber-heroum-backend-admin -d client_secret=secret http://localhost:8180/realms/liber-heroum-dev/protocol/openid-connect/token` restituisce un `access_token`.
 
 ### Azzerare il database dell'applicazione
 
@@ -99,18 +73,26 @@ Al riavvio del backend Flyway ricrea lo schema. Le immagini nello storage non ve
 
 ### Dare il ruolo `admin` a un utente
 
-Console Keycloak (`http://localhost:8180`, utente `admin`, password `secret`) → realm `liber-heroum-dev` → **Users** → l'utente → **Role mapping** → **Assign role** → `admin`. L'utente deve fare un nuovo login: i ruoli sono scritti nel token.
+Supabase → **Authentication › Users** → aprire l'utente e copiare il suo *User UID*. Poi, in **SQL Editor**:
+
+```sql
+update auth.users
+set raw_app_meta_data = raw_app_meta_data || '{"roles": ["admin"]}'
+where id = 'USER_UID';
+```
+
+L'utente deve uscire e rientrare: i ruoli sono scritti nel token. Il ruolo va in `app_metadata`, mai in `user_metadata`, che l'utente può modificare da solo.
 
 ### Cancellare un utente
 
-`DELETE /me` cancella prima l'utente su Keycloak (client `liber-heroum-backend-admin`, con 3 tentativi in più a intervalli crescenti) e solo dopo i dati del backend. Il frontend non cancella più l'account.
+`DELETE /me` cancella prima l'utente su Supabase (con 3 tentativi in più a intervalli crescenti) e solo dopo i dati del backend.
 
-- Si può richiamare: se l'utente non c'è più su Keycloak (404) si considera fatto, e se non c'è più nel database risponde 200 senza fare niente. Dopo un 502 o un 409 si richiama entro i 5 minuti dall'ultimo accesso con la password (`auth_time`), altrimenti il 401 chiede di rifare il login.
-- L'account su Keycloak si può cancellare a mano dalla console: **Users** → l'utente → **Delete**.
+- Si può richiamare: se l'utente non c'è più su Supabase si considera fatto, e se non c'è più nel database risponde 200 senza fare niente. Dopo un 502 o un 409 si richiama entro i 5 minuti dall'ultimo accesso con la password, altrimenti il 401 chiede di rifare il login.
+- Cancellare l'utente a mano da Supabase toglie solo l'accesso: personaggi e diari restano nel database.
 
-### Leggere le email di Keycloak
+### Trovare l'email di un utente
 
-In locale le email (verifica email, password dimenticata, cambio email) non partono davvero: si leggono su Mailpit, `http://localhost:8025`.
+Il backend non la salva. Si prende il suo `app_user.subject` e lo si cerca in Supabase, **Authentication › Users**: è lo *User UID*.
 
 ### Controllare lo storage
 
@@ -136,20 +118,12 @@ Orario, fuso ed età minima si cambiano con `app.storage.orphan-cleanup-cron`, `
 
 ### Leggere e cancellare i feedback
 
-I feedback arrivano da `POST /feedback` (pubblico) e si gestiscono dalla Swagger UI con il token di un utente `admin` (in locale `admin1`, vedi «Dare il ruolo `admin` a un utente»):
+I feedback arrivano da `POST /feedback` (pubblico) e si gestiscono dalla Swagger UI con il token di un utente `admin` (vedi «Dare il ruolo `admin` a un utente»):
 
 - `GET /feedback` li elenca (filtri `type`, `status`, `email`, `createdFrom` e `createdTo` come date `yyyy-MM-dd`, i più recenti per primi); `GET /feedback/{id}` mostra il testo, le informazioni tecniche e gli screenshot con indirizzi temporanei di 5 minuti.
 - `PATCH /feedback/{id}/read`, `/unread`, `/answered` e `/archive` cambiano lo stato.
 - **Cancellazione su richiesta** (la Privacy la promette): cercare con `GET /feedback?email=...`, poi `DELETE /feedback/{id}`: cancella il feedback, i record degli screenshot e i file nel bucket `feedback-documents`.
 - I feedback non si cancellano con `DELETE /me` perché non sono collegati all'account: chi chiede la cancellazione dei suoi dati va cercato per email.
-
-### Ricostruire l'estensione di Keycloak
-
-I sorgenti sono in `keycloak-extensions`, il jar compilato in `docker-compose/keycloak/providers/liber-heroum-kc-extension.jar`. Dopo averlo ricostruito riavviare Keycloak:
-
-```bash
-docker compose restart keycloak
-```
 
 ---
 
@@ -159,24 +133,23 @@ docker compose restart keycloak
 
 | Sintomo | Causa probabile | Rimedio |
 |---|---|---|
-| 401 su ogni richiesta | Il token non ha l'audience `liber-heroum-backend` (emesso prima del mapper o da un altro client), è scaduto (l'access token dura 5 minuti) oppure l'`issuer-uri` non risponde. | Fare un nuovo login. Decodificare il token e controllare `aud`, `iss`, `exp`. Controllare che `http://localhost:8180/realms/liber-heroum-dev` risponda e che il client `liber-heroum-api` abbia il mapper dell'audience. |
-| 403 | Nel token manca il ruolo `user` o `admin` in `realm_access.roles`. | Assegnare il ruolo o inserire l'utente nel gruppo `users`, poi nuovo login. |
+| 401 su ogni richiesta | Il token è scaduto (dura 10 minuti), è di un altro progetto Supabase, oppure Supabase non risponde. | Fare un nuovo login. Controllare che `SUPABASE_URL` del backend e `VITE_SUPABASE_URL` del frontend siano uguali. |
+| 403 | L'endpoint è solo per `admin` e nel token il ruolo manca. | Vedi «Dare il ruolo `admin` a un utente», poi nuovo login. |
 | `GET /me` risponde 404 | L'utente non è ancora stato creato nel database. | Chiamare `POST /me` dopo il login (lo fa il frontend). |
-| `POST /me` risponde 400 «The token has no email address» | Il token non ha il claim `email`. | Controllare che l'utente abbia un'email in Keycloak. |
-| `DELETE /me` risponde 502 «The account could not be deleted on the authentication server» | Keycloak non risponde o rifiuta la cancellazione anche dopo i tentativi (nel log del backend ci sono i `WARN` «Keycloak user ... not deleted» con lo stato HTTP): il client `liber-heroum-backend-admin` manca, ha un secret diverso da `app.keycloak-admin.client-secret` o non ha il ruolo `manage-users` (401 o 403), oppure `app.keycloak-admin.server-url` o `realm` sono sbagliati, o Keycloak è fermo. Nel backend non è stato cancellato niente. | Creare o correggere il client (vedi «Creare il client admin del backend»), controllare `server-url` e `realm`, poi ripetere la chiamata. |
-| `DELETE /me` risponde 401 con `insufficient_user_authentication` | L'accesso è più vecchio di 5 minuti (`app.user.delete-max-auth-age`), oppure il token è stato preso con il password grant e non ha `auth_time`. | Rifare il login con la password dal frontend (Authorization Code con PKCE) e ripetere subito la chiamata. |
+| `DELETE /me` risponde 502 «The account could not be deleted on the authentication server» | Supabase non risponde o rifiuta la chiave segreta anche dopo i tentativi. Nel backend non è stato cancellato niente. | Controllare `SUPABASE_URL` e `SUPABASE_SECRET_KEY`, poi ripetere. |
+| `DELETE /me` risponde 401 con `insufficient_user_authentication` | L'accesso con la password è più vecchio di 5 minuti (`app.user.delete-max-auth-age`). | Inserire di nuovo la password e ripetere subito. |
 
 ### Avvio
 
 | Sintomo | Causa probabile | Rimedio |
 |---|---|---|
-| Il backend non parte con un errore di configurazione | Le proprietà sono validate e un valore sbagliato blocca l'avvio. Endpoint, chiavi e bucket dello storage sono obbligatori, `url-expiry` va da 1 secondo a 7 giorni, le dimensioni devono essere maggiori di zero, `delete-max-auth-age` almeno 1 secondo, `app.keycloak-admin.*` (`server-url`, `realm`, `client-id`, `client-secret`) obbligatorio. | Leggere il log: indica la proprietà. |
+| Il backend non parte con un errore di configurazione | Le proprietà sono validate e un valore sbagliato blocca l'avvio. Endpoint, chiavi e bucket dello storage sono obbligatori, `url-expiry` va da 1 secondo a 7 giorni, le dimensioni devono essere maggiori di zero, `delete-max-auth-age` almeno 1 secondo, `SUPABASE_URL` e `SUPABASE_SECRET_KEY` obbligatorie. | Leggere il log: indica la proprietà. |
 | Il build fallisce con un errore sulla versione di Java | È in uso un JDK diverso dal 25. | Controllare `java -version` e usare il JDK 25. |
 | Connection refused sulla porta `5432` | `postgres` non è partito o non è `healthy`. | `docker compose ps`, poi `docker compose logs postgres`. |
 | Il backend non parte con «Port 8081 was already in use» | Un altro processo usa la porta di Actuator (spesso un'altra istanza del backend). | Fermare l'altra istanza, oppure cambiare `management.server.port` (e il target in `docker-compose/prometheus/prometheus.yml`). |
 | Su `http://localhost:9090/targets` il target `liber-heroum-api` è `DOWN` | Il backend è spento, oppure il firewall del PC blocca le connessioni dalla rete Docker verso la porta `8081` dell'host (Prometheus la raggiunge come `host.docker.internal`). | Avviare il backend; se è acceso, permettere al firewall le connessioni dalle reti Docker sulla `8081`. |
 | Il backend non parte con errori di Flyway o di schema | Il volume del database esisteva già prima dello script `init-db-postgres.sql`, che gira solo alla creazione del volume: lo schema `dev` manca. | Azzerare il database (vedi sezione 2). |
-| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono solo `V1.0` e `V1.1`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
+| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono `V1.0`, `V1.1` e `V1.2`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
 
 ### Dati e API
 
@@ -199,16 +172,6 @@ docker compose restart keycloak
 | Upload o lettura con errori dello storage | `seaweedfs` fermo, chiavi sbagliate o bucket mancante. | `docker compose ps`, controllare chiavi e bucket (vedi «Controllare lo storage»). |
 | L'immagine non si apre dopo un po' | L'indirizzo temporaneo scade dopo 5 minuti. | Richiedere di nuovo il personaggio o il diario per avere un indirizzo nuovo. |
 | File nel bucket senza riga nel database | La cancellazione dei file è best effort: se fallisce, il file resta fino alla pulizia notturna. | Aspettare la pulizia delle 3 (vedi «Pulizia dei file orfani»); i file più giovani di `app.storage.orphan-min-age` (24 ore) restano fino alla notte dopo. |
-
-### Keycloak
-
-| Sintomo | Causa probabile | Rimedio |
-|---|---|---|
-| Le modifiche al file del realm non hanno effetto | Il realm si importa solo alla prima creazione. | Vedi «Reimportare il realm di Keycloak». |
-| L'importazione del realm fallisce | Un ruolo composito che include ruoli predefiniti come `uma_authorization`. | Dare il ruolo predefinito con un gruppo predefinito, non con un ruolo composito. |
-| La pagina di login ha il tema standard | `liber-heroum-ui` non è nella cartella accanto a `liber-heroum-api` e il tema non viene montato. | Controllare che esista `../../liber-heroum-ui/keycloak-theme/themes` rispetto a `docker-compose`, poi `docker compose up -d`. |
-| L'email di verifica non arriva | In locale le email vanno a Mailpit. | Aprire `http://localhost:8025`. |
-| Il cambio email non si comporta come previsto | Manca il jar dell'estensione in `providers` o Keycloak non è stato riavviato dopo averlo ricostruito. Serve anche la funzione `update-email`, attiva nel compose. | Ricostruire il jar e `docker compose restart keycloak`. |
 
 ---
 
@@ -240,9 +203,9 @@ aws --endpoint-url http://localhost:8333 s3 sync s3://feedback-documents ./backu
 
 Per ripristinarle si inverte la sincronizzazione.
 
-### Keycloak
+### Utenti di accesso
 
-Gli utenti stanno nel volume `postgres-keycloak-data`. In sviluppo non si salva: il realm e gli utenti di prova si ricreano dal file JSON.
+Stanno in Supabase, non nel database locale. Il piano gratuito non fa backup.
 
 ---
 
@@ -252,11 +215,11 @@ Gli utenti stanno nel volume `postgres-keycloak-data`. In sviluppo non si salva:
 
 | Parte | Servizio |
 |---|---|
-| Backend | Railway, dal `Dockerfile` di questa cartella (`railway.json`) |
+| Backend | Railway, dal `Dockerfile` di questa cartella |
 | File (immagini e PDF) | Bucket di Railway, uno solo per file degli utenti e feedback |
 | Database e accesso | Supabase |
 
-L'immagine parte con i profili `supabase,prod`. Se manca una variabile il backend non si avvia.
+L'immagine parte con il profilo `prod`. Se manca una variabile il backend non si avvia.
 
 ### Variabili d'ambiente
 
@@ -272,7 +235,7 @@ L'immagine parte con i profili `supabase,prod`. Se manca una variabile il backen
 
 - Il database si raggiunge solo con TLS e controllo del certificato (`docker/supabase-ca.crt`, pubblico, scade il 26 aprile 2031).
 - Le tabelle stanno nello schema `liber_heroum`, mai in `public`: Supabase pubblica `public` con la sua Data API.
-- Railway controlla `/api/v1/liber-heroum-api/readyz`. L'Actuator resta sulla porta `8081`, non pubblicata; Swagger è spento.
+- Impostazioni del servizio, da pannello (Railway ha abbandonato i file `railway.json`): **Root Directory** `/liber-heroum-api`, **Healthcheck Path** `/api/v1/liber-heroum-api/readyz`. L'Actuator resta sulla porta `8081`, non pubblicata; Swagger è spento.
 
 ### Provare l'immagine
 

@@ -5,8 +5,7 @@ import {
 	parseEnv,
 	parseMaxBackgroundChars,
 	parsePlanLimits,
-	parsePrivacyContact,
-	parseThemeCookieDomain
+	parsePrivacyContact
 } from '#lib/env.js';
 
 const valid = {
@@ -38,19 +37,6 @@ describe('parseEnv with the wrong key', () => {
 		const source = { ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_key' };
 
 		expect(() => parseEnv(source)).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/);
-	});
-});
-
-describe('parseThemeCookieDomain', () => {
-	it('returns the domain when it is set', () => {
-		expect(parseThemeCookieDomain('example.com')).toBe('example.com');
-		expect(parseThemeCookieDomain('  .example.com ')).toBe('.example.com');
-	});
-
-	it('returns nothing when it is missing or empty', () => {
-		expect(parseThemeCookieDomain(undefined)).toBeUndefined();
-		expect(parseThemeCookieDomain('')).toBeUndefined();
-		expect(parseThemeCookieDomain('   ')).toBeUndefined();
 	});
 });
 

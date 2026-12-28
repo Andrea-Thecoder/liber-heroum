@@ -101,7 +101,6 @@ describe('translateMessage sentences', () => {
 			'Another page was added at the same time, try again',
 			'Un’altra pagina è stata aggiunta nello stesso momento: riprova'
 		],
-		['The token has no email address', 'Il tuo account non ha un indirizzo email'],
 		['Invalid value for parameter: page', 'Il parametro page non è valido'],
 		[
 			'Invalid page content at content[0]: unknown node type',

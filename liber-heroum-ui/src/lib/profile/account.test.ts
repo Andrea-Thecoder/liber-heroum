@@ -36,7 +36,7 @@ describe('account closing', () => {
 		expect(rememberNotice).toHaveBeenCalledWith(ACCOUNT_DELETED);
 	});
 
-	it('goes back to the home without passing through Keycloak', async () => {
+	it('goes back to the home without passing through the login page', async () => {
 		await closeAccount();
 
 		expect(assign).toHaveBeenCalledWith('http://app.test');

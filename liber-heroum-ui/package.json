@@ -12,13 +12,11 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
-		"verify": "npm run check && npm run lint && vitest --run && npm run theme:check && npm run build",
+		"verify": "npm run check && npm run lint && vitest --run && npm run build",
 		"lint:fix": "prettier --write . && eslint . --fix",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
 		"test:e2e": "playwright install && playwright test",
-		"theme:build": "node --disable-warning=ExperimentalWarning keycloak-theme/build.mjs",
-		"theme:check": "node --disable-warning=ExperimentalWarning keycloak-theme/build.mjs --check",
 		"api:generate": "openapi-typescript openapi/swagger.json -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts"
 	},
 	"devDependencies": {
@@ -27,7 +25,6 @@
 		"@sveltejs/adapter-static": "^4.0.0",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
-		"@tailwindcss/cli": "^4.3.3",
 		"@tailwindcss/vite": "^4.3.0",
 		"@types/node": "^22",
 		"@vitest/browser-playwright": "^4.1.8",
@@ -65,7 +62,6 @@
 		"@tiptap/extension-text-align": "^3.32.0",
 		"@tiptap/pm": "^3.32.0",
 		"@tiptap/starter-kit": "^3.32.0",
-		"keycloak-js": "^26.2.4",
 		"openapi-fetch": "^0.17.0",
 		"pdfjs-dist": "^6.5.438",
 		"zod": "^4.6.7"

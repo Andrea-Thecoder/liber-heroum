@@ -16,6 +16,6 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
         bearerFormat = "JWT",
-        description = "JWT access token issued by Keycloak")
+        description = "JWT access token issued by Supabase Auth")
 public class OpenApiConfig {
 }
