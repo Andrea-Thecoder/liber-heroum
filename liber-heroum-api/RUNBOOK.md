@@ -215,9 +215,11 @@ Stanno in Supabase, non nel database locale. Il piano gratuito non fa backup.
 
 | Parte | Servizio |
 |---|---|
-| Backend | Railway, dal `Dockerfile` di questa cartella |
-| File (immagini e PDF) | Bucket di Railway, uno solo per file degli utenti e feedback |
-| Database e accesso | Supabase |
+| Backend | Railway, dal `Dockerfile` di questa cartella, in California (il piano Free non fa scegliere la regione) |
+| File (immagini e PDF) | Bucket di Railway, uno solo per file degli utenti e feedback, ad Amsterdam |
+| Database e accesso | Supabase, a Francoforte |
+
+Se cambia un fornitore o una regione si aggiorna anche la pagina `/privacy` del frontend. Il contratto sui dati (DPA) di Railway non è automatico: si firma da <https://railway.com/legal/dpa>.
 
 L'immagine parte con il profilo `prod`. Se manca una variabile il backend non si avvia.
 

@@ -101,6 +101,24 @@
 		}
 	];
 
+	const providers = [
+		{
+			term: 'Supabase',
+			detail:
+				'Gestisce l’accesso all’account e il database, dove stanno profilo, personaggi, diari, pagine, tag e feedback. I server sono a Francoforte, in Germania.'
+		},
+		{
+			term: 'Railway',
+			detail:
+				'Fa girare il server dell’app, che si trova in California, negli Stati Uniti: ogni richiesta passa da lì, insieme ai dati tecnici come l’indirizzo IP. Conserva anche le immagini, i file PDF e gli screenshot dei feedback, in uno spazio ad Amsterdam, nei Paesi Bassi.'
+		},
+		{
+			term: 'Google',
+			detail:
+				'Le email di servizio partono da una casella Gmail: il tuo indirizzo e il testo del messaggio passano anche da Google.'
+		}
+	];
+
 	const retention = [
 		'Finché hai l’account: i dati dell’account, il profilo e i contenuti restano finché non li elimini o non elimini l’account.',
 		'Quando elimini l’account: spariscono l’utente di accesso, il profilo, i personaggi, le schede, i diari, le pagine, i tag e le immagini. Le immagini e i file PDF si cancellano subito anche dallo spazio di archiviazione; se un guasto lo impedisce, le rimuovo appena possibile.',
@@ -215,15 +233,13 @@
 				delle email): trattano i dati soltanto per conto mio, secondo le mie istruzioni e con un
 				contratto che li vincola alla riservatezza (art. 28 GDPR).
 			</p>
+			<PolicyFacts items={providers} />
 			<p class="m-0">
-				L’accesso all’account è gestito da Supabase; le email di servizio partono da una casella
-				Gmail, quindi il tuo indirizzo e il testo del messaggio passano anche da Google.
-			</p>
-			<p class="m-0">
-				Scelgo server nell’Unione europea. Se un fornitore dovesse trasferire dati fuori dallo
-				Spazio economico europeo, lo farebbe solo con le garanzie previste dal GDPR: una decisione
-				di adeguatezza o le clausole contrattuali standard. Comunico dati ad autorità pubbliche solo
-				se la legge lo impone.
+				Quindi il tuo account e i tuoi contenuti sono conservati nell’Unione europea, ma per
+				arrivare a te passano da un server negli Stati Uniti, dove restano anche i suoi registri
+				tecnici. Per questo valgono le garanzie previste dal GDPR: le clausole contrattuali standard
+				approvate dalla Commissione europea. Comunico dati ad autorità pubbliche solo se la legge lo
+				impone.
 			</p>
 		</PolicySection>
 
