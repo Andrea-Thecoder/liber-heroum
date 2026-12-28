@@ -20,6 +20,10 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Email degli utenti dal database (`app_user.email`, migrazione `V1.2`) e da `GET /me`: sta solo in Supabase. Il profilo la legge dalla sessione, la copia dei dati dal token.
 - Variabili `VITE_KEYCLOAK_*` e `VITE_THEME_COOKIE_DOMAIN`.
 
+### Corretto
+
+- Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
+
 ### Modificato
 
 - Actuator del backend spostato sulla porta interna `8081`: l'health ora è `http://localhost:8081/actuator/health` (prima `http://localhost:8080/api/v1/liber-heroum-api/actuator/health`); `/actuator/metrics` non è più esposto, gli stessi numeri sono in `/actuator/prometheus`.
