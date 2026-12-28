@@ -6,8 +6,11 @@
 	import CardList from '#lib/components/ui/CardList.svelte';
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
+	import LimitReachedCard from '#lib/components/ui/LimitReachedCard.svelte';
+	import { getPlanLimits } from '#lib/env.js';
+	import { limitDescription, reachedLimit } from '#lib/plan/limits.js';
+	import { accountPlan } from '#lib/plan/plan.svelte.js';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
-	import { getMaxSheets } from '#lib/env.js';
 	import {
 		deleteSheet,
 		freshDownloadUrl,
@@ -36,11 +39,14 @@
 	let editing = $state<SheetSummary | undefined>(undefined);
 	let deleting = $state<SheetSummary | null>(null);
 
-	const maxSheets = getMaxSheets();
-
 	const name = $derived(character.name ?? 'Il personaggio');
 	const firstTime = $derived(list.status === 'ready' && list.totalRows === 0 && !list.hasFilters);
-	const full = $derived(list.status === 'ready' && !list.hasFilters && list.totalRows >= maxSheets);
+	const limits = getPlanLimits();
+	const sheetLimit = $derived(
+		list.status === 'ready' && !list.hasFilters
+			? reachedLimit('sheets', accountPlan.premium, list.totalRows, limits)
+			: undefined
+	);
 	const showToolbar = $derived(!firstTime && !(list.status === 'error' && list.items.length === 0));
 	const subtitle = $derived(
 		firstTime
@@ -118,8 +124,8 @@
 	tab="sheets"
 	{subtitle}
 	{count}
-	newLabel={firstTime || full ? undefined : 'Nuova scheda'}
-	onnew={firstTime || full ? undefined : openDialog}
+	newLabel={firstTime || sheetLimit !== undefined ? undefined : 'Nuova scheda'}
+	onnew={firstTime || sheetLimit !== undefined ? undefined : openDialog}
 />
 
 <Container class="pt-[clamp(32px,4vw,48px)] pb-[clamp(64px,9vw,112px)]">
@@ -149,11 +155,13 @@
 			/>
 		{/snippet}
 		{#snippet newCard()}
-			<NewSheetCard
-				title="Nuova scheda"
-				limit={full ? maxSheets : undefined}
-				onclick={openDialog}
-			/>
+			{#if sheetLimit === undefined}
+				<NewSheetCard title="Nuova scheda" onclick={openDialog} />
+			{:else}
+				<LimitReachedCard
+					description={limitDescription('sheets', sheetLimit, accountPlan.premium === true)}
+				/>
+			{/if}
 		{/snippet}
 		{#snippet firstTimeCard()}
 			<NewSheetCard title="Carica la prima scheda" first onclick={openDialog} />

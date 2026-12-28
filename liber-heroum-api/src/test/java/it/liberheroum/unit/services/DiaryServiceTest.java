@@ -10,6 +10,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -48,11 +51,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import it.liberheroum.exception.ServiceException;
+import it.liberheroum.services.PlanLimits;
+import it.liberheroum.model.AppUser;
 
 @ExtendWith(MockitoExtension.class)
 class DiaryServiceTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
+    private static final UUID OWNER_ID = UUID.fromString("3c9a1f52-7d2e-4b8a-9e61-5f0c2d7a8b14");
     private static final UUID CHARACTER_ID = UUID.fromString("0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10");
     private static final UUID DIARY_ID = UUID.fromString("5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4");
     private static final UUID PAGE_ID = UUID.fromString("7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45");
@@ -65,6 +72,8 @@ class DiaryServiceTest {
     private DocumentService documentService;
     @Mock
     private Transaction transaction;
+    @Mock
+    private PlanLimits planLimits;
 
     private final MultipartFile file = new MockMultipartFile("file", "cover.png", "image/png", new byte[]{1});
 
@@ -74,13 +83,17 @@ class DiaryServiceTest {
     void setUp() {
         service = new DiaryService(database, jwtInspector, documentService, new ResourceAccessGuard(database, jwtInspector),
                 new DocumentSlots(database, documentService),
-                new PessimisticLocks(database));
+                new PessimisticLocks(database), planLimits);
         when(jwtInspector.getSubject()).thenReturn(SUBJECT);
+        lenient().when(database.beginTransaction()).thenReturn(transaction);
     }
 
     private GameCharacter character() {
+        AppUser owner = new AppUser();
+        owner.setId(OWNER_ID);
         GameCharacter character = new GameCharacter();
         character.setId(CHARACTER_ID);
+        character.setOwner(owner);
         return character;
     }
 
@@ -183,6 +196,17 @@ class DiaryServiceTest {
     }
 
     @Test
+    void createDiary_planLimitReached_throwsAndDoesNotSave() {
+        givenOwnedCharacter(character());
+        doThrow(new ServiceException("The character has too many diaries (3)")).when(planLimits).checkCanCreateDiary(OWNER_ID, CHARACTER_ID);
+
+        Throwable thrown = catchThrowable(() -> service.createDiary(CHARACTER_ID, insertRequest()));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("The character has too many diaries (3)");
+        verify(database, never()).save(any());
+    }
+
+    @Test
     void createDiary_characterDeletedBeforeCommit_throwsCharacterNotFound() {
         givenOwnedCharacter(character());
         doThrow(foreignKeyViolation()).when(database).save(any(Diary.class));
@@ -214,6 +238,18 @@ class DiaryServiceTest {
                 .extracting(DetailDiaryDTO::title, DetailDiaryDTO::description, DetailDiaryDTO::coverColor,
                         DetailDiaryDTO::font, DetailDiaryDTO::fontSize)
                 .containsExactly("Chapter two", null, "#000000", null, null);
+    }
+
+    @Test
+    void updateDiaryCover_storageOfThePlanFull_throwsWithoutUpload() {
+        givenOwnedDiary(diary("Chapter one"));
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateDiaryCover(DIARY_ID, file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createImageDocument(any());
     }
 
     @Test

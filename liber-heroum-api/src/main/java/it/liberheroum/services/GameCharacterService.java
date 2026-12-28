@@ -1,6 +1,7 @@
 package it.liberheroum.services;
 
 import io.ebean.Database;
+import io.ebean.Transaction;
 import io.ebean.ExpressionList;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.game_character.BaseGameCharacterDTO;
@@ -10,6 +11,7 @@ import it.liberheroum.dto.game_character.UpdateGameCharacterDTO;
 import it.liberheroum.dto.search.GameCharacterSearchRequest;
 import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.AppUser;
+import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
 import it.liberheroum.security.JwtInspector;
 import jakarta.persistence.PersistenceException;
@@ -33,6 +35,7 @@ public class GameCharacterService {
     private final ResourceAccessGuard accessGuard;
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
+    private final PlanLimits planLimits;
 
     public PagedResultDTO<BaseGameCharacterDTO> findAllGameCharacters(GameCharacterSearchRequest request) {
         ExpressionList<GameCharacter> query = database.find(GameCharacter.class)
@@ -57,8 +60,10 @@ public class GameCharacterService {
         character.setOwner(user);
         character.setKind(request.kind());
         apply(character, request.name(), request.campaignName(), request.backgroundColor());
-        try {
+        try (Transaction transaction = database.beginTransaction()) {
+            planLimits.checkCanCreateGameCharacter(user.getId());
             database.save(character);
+            transaction.commit();
         } catch (PersistenceException e) {
             if (SqlStates.isForeignKeyViolation(e)) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
@@ -77,8 +82,11 @@ public class GameCharacterService {
 
     public DetailGameCharacterDTO updateGameCharacterAvatar(UUID id, MultipartFile file) {
         GameCharacter character = accessGuard.getGameCharacterWithAvatarByIdAndOwner(id);
-        documentSlots.replace(character, character.getAvatarDocument(), character::setAvatarDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = character.getAvatarDocument();
+        documentSlots.replace(character, previous, character::setAvatarDocument, () -> {
+            planLimits.checkCanStore(character.getOwner().getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return toDetailGameCharacterDTO(character);
     }
 

@@ -1,6 +1,7 @@
 package it.liberheroum.services;
 
 import io.ebean.Database;
+import io.ebean.Transaction;
 import io.ebean.ExpressionList;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.diary.BaseDiaryDTO;
@@ -14,6 +15,7 @@ import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.Diary;
 import it.liberheroum.model.DiaryPage;
 import it.liberheroum.model.DiaryPageTag;
+import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
 import it.liberheroum.security.JwtInspector;
 import jakarta.persistence.PersistenceException;
@@ -37,6 +39,7 @@ public class DiaryService {
     private final ResourceAccessGuard accessGuard;
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
+    private final PlanLimits planLimits;
 
     public PagedResultDTO<BaseDiaryDTO> findAllDiariesByCharacter(UUID characterId, DiarySearchRequest request) {
         GameCharacter character = accessGuard.getGameCharacterByIdAndOwner(characterId);
@@ -70,8 +73,10 @@ public class DiaryService {
         Diary diary = new Diary();
         diary.setCharacter(character);
         apply(diary, request.title(), request.description(), request.coverColor(), request.font(), request.fontSize());
-        try {
+        try (Transaction transaction = database.beginTransaction()) {
+            planLimits.checkCanCreateDiary(character.getOwner().getId(), character.getId());
             database.save(diary);
+            transaction.commit();
         } catch (PersistenceException e) {
             if (SqlStates.isForeignKeyViolation(e)) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Character not found");
@@ -90,8 +95,11 @@ public class DiaryService {
 
     public DetailDiaryDTO updateDiaryCover(UUID id, MultipartFile file) {
         Diary diary = accessGuard.getDiaryWithCoverByIdAndOwner(id);
-        documentSlots.replace(diary, diary.getCoverDocument(), diary::setCoverDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = diary.getCoverDocument();
+        documentSlots.replace(diary, previous, diary::setCoverDocument, () -> {
+            planLimits.checkCanStore(diary.getCharacter().getOwner().getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return toDetailDiaryDTO(diary);
     }
 

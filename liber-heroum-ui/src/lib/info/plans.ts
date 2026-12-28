@@ -1,3 +1,4 @@
+import { getPlanLimits, type PlanLimits } from '#lib/env.js';
 import data from './plans.json';
 
 export type PlanCell = { kind: 'yes' } | { kind: 'no' } | { kind: 'text'; text: string };
@@ -77,14 +78,36 @@ function optionalString(value: unknown, path: string): string {
 	return value === undefined ? '' : asString(value, path);
 }
 
-function parseCell(value: unknown, path: string): PlanCell {
+type Fill = (text: string, path: string) => string;
+
+const PLACEHOLDER = /\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
+
+function placeholders(limits: PlanLimits): Fill {
+	const values: Readonly<Record<string, number | string>> = limits as unknown as Record<
+		string,
+		number | string
+	>;
+	return (text, path) =>
+		text.replace(PLACEHOLDER, (_match, key: string, singular?: string, plural?: string) => {
+			const value = values[key];
+			if (value === undefined) {
+				return fail(path, `un testo con segnaposto noti (${key} non esiste)`);
+			}
+			if (singular === undefined || plural === undefined) {
+				return String(value);
+			}
+			return `${String(value)} ${value === 1 ? singular : plural}`;
+		});
+}
+
+function parseCell(value: unknown, path: string, fill: Fill): PlanCell {
 	if (value === true) {
 		return { kind: 'yes' };
 	}
 	if (value === false) {
 		return { kind: 'no' };
 	}
-	return { kind: 'text', text: asString(value, path) };
+	return { kind: 'text', text: fill(asString(value, path), path) };
 }
 
 function parsePlanId(value: unknown, path: string): PlanId {
@@ -95,7 +118,7 @@ function parsePlanId(value: unknown, path: string): PlanId {
 	return id as PlanId;
 }
 
-function parsePlan(value: unknown, index: number): Plan {
+function parsePlan(value: unknown, index: number, fill: Fill): Plan {
 	const path = `plans[${index}]`;
 	const plan = asRecord<keyof Plan>(value, path);
 	return {
@@ -106,36 +129,39 @@ function parsePlan(value: unknown, index: number): Plan {
 		per: asString(plan.per, `${path}.per`),
 		text: asString(plan.text, `${path}.text`),
 		points: asArray(plan.points, `${path}.points`).map((point, i) =>
-			asString(point, `${path}.points[${i}]`)
+			fill(asString(point, `${path}.points[${i}]`), `${path}.points[${i}]`)
 		),
 		soon: asBoolean(plan.soon, `${path}.soon`)
 	};
 }
 
-function parseRow(value: unknown, path: string): PlanRow {
+function parseRow(value: unknown, path: string, fill: Fill): PlanRow {
 	const row = asRecord<keyof PlanRow>(value, path);
 	return {
-		label: asString(row.label, `${path}.label`),
-		free: parseCell(row.free, `${path}.free`),
-		premium: parseCell(row.premium, `${path}.premium`),
+		label: fill(asString(row.label, `${path}.label`), `${path}.label`),
+		free: parseCell(row.free, `${path}.free`, fill),
+		premium: parseCell(row.premium, `${path}.premium`, fill),
 		soon: optionalBoolean(row.soon, `${path}.soon`)
 	};
 }
 
-function parseGroup(value: unknown, index: number): PlanGroup {
+function parseGroup(value: unknown, index: number, fill: Fill): PlanGroup {
 	const path = `groups[${index}]`;
 	const group = asRecord<keyof PlanGroup>(value, path);
 	return {
 		title: asString(group.title, `${path}.title`),
-		rows: asArray(group.rows, `${path}.rows`).map((row, i) => parseRow(row, `${path}.rows[${i}]`))
+		rows: asArray(group.rows, `${path}.rows`).map((row, i) =>
+			parseRow(row, `${path}.rows[${i}]`, fill)
+		)
 	};
 }
 
-export function parsePlans(raw: unknown): PlansData {
+export function parsePlans(raw: unknown, limits: PlanLimits = getPlanLimits()): PlansData {
 	const root = asRecord<keyof PlansData>(raw, 'il file');
+	const fill = placeholders(limits);
 	return {
-		plans: asArray(root.plans, 'plans').map(parsePlan),
-		groups: asArray(root.groups, 'groups').map(parseGroup),
+		plans: asArray(root.plans, 'plans').map((plan, index) => parsePlan(plan, index, fill)),
+		groups: asArray(root.groups, 'groups').map((group, index) => parseGroup(group, index, fill)),
 		note: optionalString(root.note, 'note')
 	};
 }

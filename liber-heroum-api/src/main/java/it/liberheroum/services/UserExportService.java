@@ -67,6 +67,7 @@ public class UserExportService {
     public UserExport getUserExport() {
         recentAuthentication.require(config.getExportMaxAuthAge());
         String subject = jwtInspector.getSubject();
+        String email = jwtInspector.getEmail();
         Instant now = clock.instant();
         try (Transaction transaction = database.beginTransaction(
                 TxScope.required().setReadOnly(true).setIsolation(TxIsolation.REPEATABLE_READ))) {
@@ -76,10 +77,10 @@ public class UserExportService {
             List<UserExport.Character> characters = exportCharacters(subject, files);
             List<Payment> payments = findPayments(subject);
             transaction.commit();
-            UserExport.Data data = new UserExport.Data(FORMAT, FORMAT_VERSION, now, new UserExport.Account(user.getEmail()),
+            UserExport.Data data = new UserExport.Data(FORMAT, FORMAT_VERSION, now, new UserExport.Account(email),
                     characters, payments.stream().map(UserExportService::toPayment).toList());
             List<UserExport.Entry> entries = new ArrayList<>();
-            entries.add(new UserExport.GeneratedFile(README_FILE, () -> readme(user.getEmail(), now).getBytes(StandardCharsets.UTF_8)));
+            entries.add(new UserExport.GeneratedFile(README_FILE, () -> readme(email, now).getBytes(StandardCharsets.UTF_8)));
             entries.addAll(files);
             entries.add(new UserExport.GeneratedFile(PAYMENTS_FILE, () -> PaymentsCsv.of(payments).getBytes(StandardCharsets.UTF_8)));
             entries.add(new UserExport.GeneratedFile(DATA_FILE, () -> objectMapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(data)));

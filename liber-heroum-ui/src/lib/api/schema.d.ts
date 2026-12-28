@@ -285,18 +285,18 @@ export interface paths {
         };
         /**
          * Get the logged-in user
-         * @description Returns the email, the premium flag and the settings of the logged-in user, identified by the access token.
+         * @description Returns the premium flag, the settings, the profile image and the storage used by the files of the account (with the limit of the plan) of the logged-in user, identified by the access token.
          */
         get: operations["getAppUserBySubject"];
         put?: never;
         /**
          * Sign in the logged-in user
-         * @description To be called once after every login. Creates the user in the backend the first time, otherwise keeps the email aligned with the access token, and returns the identifier of the user. It is idempotent: calling it again returns the same identifier. Call it again after the email has been changed on the authentication server and the access token has been refreshed: the stored email is aligned with the one in the token.
+         * @description To be called once after every login. Creates the user in the backend the first time, and returns the identifier of the user. It is idempotent: calling it again returns the same identifier.
          */
         post: operations["createAppUser"];
         /**
          * Delete the account and all the data of the logged-in user
-         * @description Permanently deletes the account of the logged-in user: first the user on the authentication server (Keycloak, retried three times with growing waits if it fails; an already deleted user counts as done), then everything the user has in the backend: all the characters with their diaries and pages, the profile image, the images of characters and diaries (files included) and the user itself. It cannot be undone. The payments of the user are not deleted: they are kept, detached from the account, because the law requires to retain them. Everything is deleted in a single transaction: if something fails nothing is deleted. If the authentication server cannot delete the user after the retries it answers 502 and deletes nothing in the backend. It requires a recent login with the password (the auth_time claim of the token, five minutes by default): otherwise it answers 401 and deletes nothing. It is idempotent: if the user has no data any more it still answers 200.
+         * @description Permanently deletes the account of the logged-in user: first the user on the authentication server (Supabase, retried three times with growing waits if it fails; an already deleted user counts as done), then everything the user has in the backend: all the characters with their diaries and pages, the profile image, the images of characters and diaries (files included) and the user itself. It cannot be undone. The payments of the user are not deleted: they are kept, detached from the account, because the law requires to retain them. Everything is deleted in a single transaction: if something fails nothing is deleted. If the authentication server cannot delete the user after the retries it answers 502 and deletes nothing in the backend. It requires a recent login with the password (the amr claim of the token, five minutes by default): otherwise it answers 401 and deletes nothing. It is idempotent: if the user has no data any more it still answers 200.
          */
         delete: operations["deleteAppUser"];
         options?: never;
@@ -367,7 +367,7 @@ export interface paths {
         put?: never;
         /**
          * Create a character
-         * @description Creates a new character owned by the logged-in user. Only the name is required.
+         * @description Creates a new character owned by the logged-in user. Only the name is required. Characters and masters together are limited by the plan of the user (app.plan.free.max-characters, default 3; unlimited for premium).
          */
         post: operations["createGameCharacter"];
         delete?: never;
@@ -391,7 +391,7 @@ export interface paths {
         put?: never;
         /**
          * Upload a sheet for a character
-         * @description Uploads a PDF as a new sheet of a character owned by the logged-in user, in a single step: the multipart request has the file part and the title (required) and game system (optional) fields. The real content of the file is checked, not only the declared type: the file must start with the PDF signature, the declared content type must be present and, like the extension, must match the content and the size must not exceed the configured limit. A character can have a limited number of sheets (app.character-sheet.max-sheets-per-character, default 10).
+         * @description Uploads a PDF as a new sheet of a character owned by the logged-in user, in a single step: the multipart request has the file part and the title (required) and game system (optional) fields. The real content of the file is checked, not only the declared type: the file must start with the PDF signature, the declared content type must be present and, like the extension, must match the content and the size must not exceed the configured limit. A character can have a limited number of sheets, set by the plan of the user (app.plan.free.max-sheets-per-character, default 1, and app.plan.premium.max-sheets-per-character, default 10).
          */
         post: operations["createCharacterSheet"];
         delete?: never;
@@ -415,7 +415,7 @@ export interface paths {
         put?: never;
         /**
          * Create a diary
-         * @description Creates a new diary for a character owned by the logged-in user. Only the title is required.
+         * @description Creates a new diary for a character owned by the logged-in user. Only the title is required. The diaries of a character are limited by the plan of the user (app.plan.free.max-diaries-per-character, default 3; unlimited for premium).
          */
         post: operations["createDiary"];
         delete?: never;
@@ -1312,11 +1312,6 @@ export interface components {
         /** @description The logged-in user */
         DetailAppUserDTO: {
             /**
-             * @description Email of the user
-             * @example mario.rossi@example.com
-             */
-            email?: string | null;
-            /**
              * @description True if the user has a premium account. Read-only: it can only be changed by the backend
              * @example false
              */
@@ -1330,6 +1325,18 @@ export interface components {
              * @example http://localhost:8333/diary-documents/5f1c...?X-Amz-Signature=...
              */
             avatarUrl?: string | null;
+            /**
+             * Format: int64
+             * @description Bytes taken by the files of the account: profile image, character images, diary covers and character sheets
+             * @example 13002342
+             */
+            storageUsedBytes?: number;
+            /**
+             * Format: int64
+             * @description Bytes the plan of the user allows for all the files of the account
+             * @example 104857600
+             */
+            storageLimitBytes?: number;
         };
         /** @description Summary of a payment of the logged-in user, used in lists */
         BasePaymentDTO: {
@@ -2048,7 +2055,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailCharacterSheetDTO"];
                 };
             };
-            /** @description Missing file part, malformed multipart request, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, or sheet identifier that is not a UUID */
+            /** @description Missing file part, malformed multipart request, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, or sheet identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2337,7 +2344,7 @@ export interface operations {
                     "application/json": components["schemas"]["SimpleResultDTOString"];
                 };
             };
-            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, or file too large */
+            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, or file too large, or not enough storage left in the plan of the user (Storage limit reached) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2666,7 +2673,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailDiaryDTO"];
                 };
             };
-            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or diary identifier that is not a UUID */
+            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or diary identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3220,7 +3227,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailGameCharacterDTO"];
                 };
             };
-            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID */
+            /** @description Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3531,15 +3538,6 @@ export interface operations {
                     "application/json": components["schemas"]["SimpleResultDTOUUID"];
                 };
             };
-            /** @description The token has no email address */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExceptionResponse"];
-                };
-            };
             /** @description Missing, expired or invalid token */
             401: {
                 headers: {
@@ -3700,15 +3698,6 @@ export interface operations {
             };
             /** @description Request larger than the maximum request size */
             413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExceptionResponse"];
-                };
-            };
-            /** @description Too many submissions from the same address, see the Retry-After header */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3931,7 +3920,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailGameCharacterDTO"];
                 };
             };
-            /** @description Invalid request body (for example blank name or malformed color) */
+            /** @description Invalid request body (for example blank name or malformed color), or the plan limit of characters is reached */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4064,7 +4053,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailCharacterSheetDTO"];
                 };
             };
-            /** @description Missing file part, malformed multipart request, blank or too long title, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, too many sheets for the character, or character identifier that is not a UUID */
+            /** @description Missing file part, malformed multipart request, blank or too long title, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, too many sheets for the character, or character identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4215,7 +4204,7 @@ export interface operations {
                     "application/json": components["schemas"]["DetailDiaryDTO"];
                 };
             };
-            /** @description Invalid request body (for example blank title or malformed color), or character identifier that is not a UUID */
+            /** @description Invalid request body (for example blank title or malformed color), character identifier that is not a UUID, or the plan limit of diaries is reached */
             400: {
                 headers: {
                     [name: string]: unknown;

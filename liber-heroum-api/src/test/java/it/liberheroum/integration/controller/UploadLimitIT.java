@@ -2,7 +2,6 @@ package it.liberheroum.integration.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.jayway.jsonpath.JsonPath;
 import it.liberheroum.integration.support.AbstractIntegrationTest;
 import it.liberheroum.integration.support.TestContainers;
 import java.io.ByteArrayOutputStream;
@@ -14,10 +13,6 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
 
 class UploadLimitIT extends AbstractIntegrationTest {
 
@@ -30,21 +25,6 @@ class UploadLimitIT extends AbstractIntegrationTest {
         return "http://localhost:" + port + "/api/v1/liber-heroum-api";
     }
 
-    private String accessToken() {
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("grant_type", "password");
-        form.add("client_id", TestContainers.FRONTEND_CLIENT);
-        form.add("username", "user1");
-        form.add("password", "secret");
-        String response = RestClient.create().post()
-                .uri(TestContainers.issuerUri() + "/protocol/openid-connect/token")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form)
-                .retrieve()
-                .body(String.class);
-        return JsonPath.read(response, "$.access_token");
-    }
-
     private byte[] multipartBody(byte[] content) throws Exception {
         ByteArrayOutputStream body = new ByteArrayOutputStream();
         body.write(("--" + BOUNDARY + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"me.png\"\r\n"
@@ -55,7 +35,7 @@ class UploadLimitIT extends AbstractIntegrationTest {
     }
 
     private int uploadAvatar(byte[] content) throws Exception {
-        String token = accessToken();
+        String token = TestContainers.SUPABASE.userToken();
         HttpClient client = HttpClient.newHttpClient();
         client.send(HttpRequest.newBuilder(URI.create(baseUrl() + "/me"))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

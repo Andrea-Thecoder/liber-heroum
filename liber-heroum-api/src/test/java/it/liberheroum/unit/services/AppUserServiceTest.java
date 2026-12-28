@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyLong;
 
 import io.ebean.DataIntegrityException;
 import io.ebean.Database;
@@ -56,8 +57,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -67,12 +66,14 @@ import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
+import it.liberheroum.config.PlanLimitsConfig;
+import it.liberheroum.services.PlanLimits;
+import it.liberheroum.services.StorageUsage;
 
 @ExtendWith(MockitoExtension.class)
 class AppUserServiceTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
-    private static final String EMAIL = "frodo@shire.example";
     private static final UUID USER_ID = UUID.fromString("0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10");
     private static final Instant NOW = Instant.parse("2026-11-02T10:00:00Z");
 
@@ -86,6 +87,10 @@ class AppUserServiceTest {
     private Transaction transaction;
     @Mock
     private IdentityProviderAdmin identityProviderAdmin;
+    @Mock
+    private PlanLimits planLimits;
+    @Mock
+    private StorageUsage storageUsage;
 
     private final AppUserConfig config = new AppUserConfig();
     private final MultipartFile file = new MockMultipartFile("file", "avatar.png", "image/png", new byte[]{1});
@@ -98,16 +103,16 @@ class AppUserServiceTest {
         service = new AppUserService(database, jwtInspector, JsonMapper.builder().build(), config, documentService,
                 new RecentAuthentication(jwtInspector, Clock.fixed(NOW, ZoneOffset.UTC)), identityProviderAdmin,
                 new DocumentSlots(database, documentService),
-                new PessimisticLocks(database), new ResourceAccessGuard(database, jwtInspector));
+                new PessimisticLocks(database), new ResourceAccessGuard(database, jwtInspector), planLimits, storageUsage,
+                new PlanLimitsConfig());
         lenient().when(jwtInspector.getSubject()).thenReturn(SUBJECT);
         users = stubFindLeniently(database, AppUser.class);
     }
 
-    private AppUser storedUser(String email) {
+    private AppUser storedUser() {
         AppUser user = new AppUser();
         user.setId(USER_ID);
         user.setSubject(SUBJECT);
-        user.setEmail(email);
         return user;
     }
 
@@ -129,22 +134,9 @@ class AppUserServiceTest {
         return new UpdateSettingsAppUserDTO(settings);
     }
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {" "})
-    void createAppUser_tokenWithoutEmail_throwsServiceExceptionAndSavesNothing(String email) {
-        when(jwtInspector.getEmail()).thenReturn(email);
-
-        Throwable thrown = catchThrowable(() -> service.createAppUser());
-
-        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("The token has no email address");
-        verify(database, never()).save(any());
-    }
-
     @Test
-    void createAppUser_userExistingWithSameEmail_returnsItsIdWithoutWriting() {
-        when(jwtInspector.getEmail()).thenReturn(EMAIL);
-        when(users.where().findOneOrEmpty()).thenReturn(Optional.of(storedUser(EMAIL)));
+    void createAppUser_userExisting_returnsItsIdWithoutWriting() {
+        when(users.where().findOneOrEmpty()).thenReturn(Optional.of(storedUser()));
 
         UUID id = service.createAppUser();
 
@@ -154,8 +146,7 @@ class AppUserServiceTest {
 
     @Test
     void createAppUser_concurrentInsert_returnsIdOfUserCreatedByOtherRequest() {
-        when(jwtInspector.getEmail()).thenReturn(EMAIL);
-        when(users.where().findOneOrEmpty()).thenReturn(Optional.empty(), Optional.of(storedUser(EMAIL)));
+        when(users.where().findOneOrEmpty()).thenReturn(Optional.empty(), Optional.of(storedUser()));
         doThrow(new DuplicateKeyException("duplicate", null)).when(database).save(any(AppUser.class));
 
         UUID id = service.createAppUser();
@@ -165,29 +156,30 @@ class AppUserServiceTest {
 
     @Test
     void createAppUser_concurrentInsertAndUserStillMissing_throwsServiceException() {
-        when(jwtInspector.getEmail()).thenReturn(EMAIL);
         doThrow(new DuplicateKeyException("duplicate", null)).when(database).save(any(AppUser.class));
 
         assertThatThrownBy(() -> service.createAppUser()).isInstanceOf(ServiceException.class);
     }
 
     @Test
-    void getAppUserBySubject_userWithAvatar_returnsEmailAndAvatarUrl() {
-        AppUser user = storedUser(EMAIL);
+    void getAppUserBySubject_freeUserWithAvatar_returnsAvatarUrlAndStorageOfThePlan() {
+        AppUser user = storedUser();
         Document avatar = document("avatar.png");
         user.setAvatarDocument(avatar);
         givenStoredUser(user);
         when(documentService.getDocumentUrl(avatar)).thenReturn("https://storage.example/avatar");
+        when(storageUsage.usedBytes(USER_ID)).thenReturn(2048L);
 
         DetailAppUserDTO result = service.getAppUserBySubject();
 
-        assertThat(result).extracting(DetailAppUserDTO::email, DetailAppUserDTO::avatarUrl)
-                .containsExactly(EMAIL, "https://storage.example/avatar");
+        assertThat(result).extracting(DetailAppUserDTO::avatarUrl, DetailAppUserDTO::storageUsedBytes,
+                        DetailAppUserDTO::storageLimitBytes)
+                .containsExactly("https://storage.example/avatar", 2048L, 100L * 1024 * 1024);
     }
 
     @Test
     void updateAppUserSettings_newOverwrittenAndNullKeys_mergesStoresAndReturnsResult() {
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         user.setSettings(Map.of("font", "Lora", "fontSize", 14, "obsolete", true));
         givenStoredUser(user);
         Map<String, Object> request = new HashMap<>();
@@ -210,7 +202,7 @@ class AppUserServiceTest {
     @ParameterizedTest
     @MethodSource("storedSettingsBeforeRemovingFont")
     void updateAppUserSettings_nothingLeftAfterRemoval_storesNullAndReturnsEmptyMap(Map<String, Object> stored) {
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         user.setSettings(stored);
         givenStoredUser(user);
 
@@ -223,7 +215,7 @@ class AppUserServiceTest {
     @Test
     void updateAppUserSettings_overMaxSize_throwsServiceExceptionAndDoesNotSave() {
         config.setMaxSettingsSize(DataSize.ofBytes(10));
-        givenStoredUser(storedUser(EMAIL));
+        givenStoredUser(storedUser());
 
         Throwable thrown = catchThrowable(() -> service.updateAppUserSettings(settingsRequest("font", "A very long font name")));
 
@@ -242,7 +234,7 @@ class AppUserServiceTest {
     @ParameterizedTest
     @MethodSource("settingsWithUnstorableText")
     void updateAppUserSettings_nulCharacterAnywhere_throwsServiceExceptionAndDoesNotSave(UpdateSettingsAppUserDTO request) {
-        givenStoredUser(storedUser(EMAIL));
+        givenStoredUser(storedUser());
 
         Throwable thrown = catchThrowable(() -> service.updateAppUserSettings(request));
 
@@ -253,7 +245,7 @@ class AppUserServiceTest {
     @Test
     void updateAppUserSettings_exactlyAtMaxSize_savesSettings() {
         config.setMaxSettingsSize(DataSize.ofBytes(JsonMapper.builder().build().writeValueAsBytes(Map.of("font", "Lora")).length));
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         givenStoredUser(user);
 
         service.updateAppUserSettings(settingsRequest("font", "Lora"));
@@ -263,7 +255,7 @@ class AppUserServiceTest {
 
     @Test
     void updateAppUserSettings_nestedNullValue_keepsNullInsideObject() {
-        givenStoredUser(storedUser(EMAIL));
+        givenStoredUser(storedUser());
         Map<String, Object> nested = new HashMap<>();
         nested.put("size", null);
 
@@ -273,8 +265,20 @@ class AppUserServiceTest {
     }
 
     @Test
+    void updateAppUserAvatar_storageOfThePlanFull_throwsWithoutUpload() {
+        givenStoredUser(storedUser());
+        when(database.beginTransaction()).thenReturn(transaction);
+        doThrow(new ServiceException("Storage limit reached (100 MB)")).when(planLimits).checkCanStore(any(), anyLong(), any());
+
+        Throwable thrown = catchThrowable(() -> service.updateAppUserAvatar(file));
+
+        assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Storage limit reached (100 MB)");
+        verify(documentService, never()).createImageDocument(any());
+    }
+
+    @Test
     void updateAppUserAvatar_previousAvatar_linksNewOneAndDeletesPreviousDocument() {
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         Document previous = document("old.png");
         user.setAvatarDocument(previous);
         givenStoredUser(user);
@@ -292,7 +296,7 @@ class AppUserServiceTest {
 
     @Test
     void deleteAppUserAvatar_withAvatar_unlinksItAndDeletesItsDocument() {
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         Document previous = document("old.png");
         user.setAvatarDocument(previous);
         givenStoredUser(user);
@@ -349,9 +353,9 @@ class AppUserServiceTest {
     }
 
     @Test
-    void deleteAppUser_recentLogin_deletesKeycloakUserBeforeBackendData() {
+    void deleteAppUser_recentLogin_deletesIdentityProviderUserBeforeBackendData() {
         givenRecentAuthentication();
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         givenStoredUser(user);
         givenCharacters(List.of());
         when(database.beginTransaction()).thenReturn(transaction);
@@ -364,7 +368,7 @@ class AppUserServiceTest {
     }
 
     @Test
-    void deleteAppUser_userMissingInBackend_deletesKeycloakUserAndNothingElse() {
+    void deleteAppUser_userMissingInBackend_deletesIdentityProviderUserAndNothingElse() {
         givenRecentAuthentication();
 
         service.deleteAppUser();
@@ -375,7 +379,7 @@ class AppUserServiceTest {
     }
 
     @Test
-    void deleteAppUser_keycloakFails_propagatesTheExceptionAndTouchesNoData() {
+    void deleteAppUser_identityProviderFails_propagatesTheExceptionAndTouchesNoData() {
         givenRecentAuthentication();
         doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "down")).when(identityProviderAdmin).deleteUser(SUBJECT);
 
@@ -420,7 +424,7 @@ class AppUserServiceTest {
     void deleteAppUser_authTimeWithinOrExactlyAtMaxAge_deletesUser(long maxAgeMinutes, long ageMinutes) {
         config.setDeleteMaxAuthAge(Duration.ofMinutes(maxAgeMinutes));
         when(jwtInspector.getAuthTime()).thenReturn(Optional.of(NOW.minus(Duration.ofMinutes(ageMinutes))));
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         givenStoredUser(user);
         givenCharacters(List.of());
         when(database.beginTransaction()).thenReturn(transaction);
@@ -433,7 +437,7 @@ class AppUserServiceTest {
     @Test
     void deleteAppUser_allKindsOfDocuments_deletesEveryDocument() {
         givenRecentAuthentication();
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         Document userAvatar = document("me.png");
         Document characterAvatar = document("aragorn.png");
         Document cover = document("cover.png");
@@ -456,7 +460,7 @@ class AppUserServiceTest {
     @Test
     void deleteAppUser_characterCreatedMeanwhile_throwsConflict() {
         givenRecentAuthentication();
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         user.setAvatarDocument(document("me.png"));
         givenStoredUser(user);
         givenCharacters(List.of());
@@ -474,7 +478,7 @@ class AppUserServiceTest {
     @Test
     void deleteAppUser_otherDatabaseError_rethrowsIt() {
         givenRecentAuthentication();
-        AppUser user = storedUser(EMAIL);
+        AppUser user = storedUser();
         givenStoredUser(user);
         givenCharacters(List.of());
         when(database.beginTransaction()).thenReturn(transaction);

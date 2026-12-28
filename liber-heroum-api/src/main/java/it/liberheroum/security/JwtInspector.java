@@ -1,5 +1,6 @@
 package it.liberheroum.security;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -11,7 +12,10 @@ import java.time.Instant;
 import java.util.Optional;
 
 @Component
+@RequiredArgsConstructor
 public class JwtInspector {
+
+    private final AuthTimeReader authTimeReader;
 
     public String getSubject() {
         return getJwt().getSubject();
@@ -22,7 +26,7 @@ public class JwtInspector {
     }
 
     public Optional<Instant> getAuthTime() {
-        return Optional.ofNullable(getJwt().getClaimAsInstant("auth_time"));
+        return authTimeReader.readAuthTime(getJwt());
     }
 
     private Jwt getJwt() {

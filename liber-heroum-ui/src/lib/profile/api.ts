@@ -3,8 +3,9 @@ import { describeApiError } from '#lib/api/client.js';
 import { fileForm, type ImageChange } from '#lib/api/multipart.js';
 
 export interface Profile {
-	email: string;
 	premium: boolean;
+	storageUsedBytes: number;
+	storageLimitBytes: number;
 }
 
 export async function fetchProfile(api: ApiClient): Promise<Profile> {
@@ -12,7 +13,11 @@ export async function fetchProfile(api: ApiClient): Promise<Profile> {
 	if (data === undefined) {
 		throw new Error(describeApiError(error, 'Non riesco a leggere il tuo profilo.'));
 	}
-	return { email: data.email ?? '', premium: data.premium === true };
+	return {
+		premium: data.premium === true,
+		storageUsedBytes: data.storageUsedBytes ?? 0,
+		storageLimitBytes: data.storageLimitBytes ?? 0
+	};
 }
 
 export async function fetchAvatarUrl(api: ApiClient): Promise<string | null> {

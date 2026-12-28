@@ -40,6 +40,18 @@ describe('fetchAccount', () => {
 		expect((await fetchAccount(api)).settings).toEqual({});
 	});
 
+	it('says whether the account is premium', async () => {
+		const { api } = clientWith(() => json({ email: 'a@b.it', premium: true, settings: {} }));
+
+		expect((await fetchAccount(api)).premium).toBe(true);
+	});
+
+	it('treats a missing premium flag as the free plan', async () => {
+		const { api } = clientWith(() => json({ email: 'a@b.it', settings: {} }));
+
+		expect((await fetchAccount(api)).premium).toBe(false);
+	});
+
 	it('returns the temporary URL of the profile image', async () => {
 		const { api } = clientWith(() =>
 			json({ email: 'a@b.it', premium: false, settings: {}, avatarUrl: 'http://img.test/a.png' })

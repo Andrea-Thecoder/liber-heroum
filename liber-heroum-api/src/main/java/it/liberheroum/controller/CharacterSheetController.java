@@ -65,10 +65,10 @@ public class CharacterSheetController {
                     + "the multipart request has the file part and the title (required) and game system (optional) fields. "
                     + "The real content of the file is checked, not only the declared type: the file must start with the PDF signature, "
                     + "the declared content type must be present and, like the extension, must match the content and the size must not exceed the configured limit. "
-                    + "A character can have a limited number of sheets (app.character-sheet.max-sheets-per-character, default 10).")
+                    + "A character can have a limited number of sheets, set by the plan of the user (app.plan.free.max-sheets-per-character, default 1, and app.plan.premium.max-sheets-per-character, default 10).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Sheet created"),
-            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, blank or too long title, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, too many sheets for the character, or character identifier that is not a UUID",
+            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, blank or too long title, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, too many sheets for the character, or character identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached)",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
@@ -151,7 +151,7 @@ public class CharacterSheetController {
                     + "The previous file is replaced and deleted.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "PDF replaced"),
-            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, or sheet identifier that is not a UUID",
+            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, file that is not a PDF, missing or mismatching content type, extension not matching the content, file too large, or sheet identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached)",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

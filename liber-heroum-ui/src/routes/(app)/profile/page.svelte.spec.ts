@@ -1,7 +1,6 @@
 import { page, userEvent } from 'vitest/browser';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { rememberPendingAction, takePendingAction } from '#lib/ui/pending-action.js';
 import '../../layout.css';
 
 const { logout, close, recent, reauthenticate, navigate } = vi.hoisted(() => ({
@@ -16,30 +15,13 @@ vi.mock('$app/navigation', () => ({ goto: navigate }));
 vi.mock('#lib/profile/account.js', () => ({ closeAccount: close }));
 
 vi.mock('$app/state', () => ({ page: { url: { pathname: '/profile' } } }));
-const { change, startEmail, finishEmail, resendEmail, removeAccount, session } = vi.hoisted(() => ({
-	session: { pending: null as string | null },
+const { change, removeAccount, confirmPassword } = vi.hoisted(() => ({
+	confirmPassword: vi.fn<(password: string) => Promise<void>>(),
 	change: vi.fn<(...args: unknown[]) => Promise<string | null>>(),
-	startEmail: vi.fn<(returnTo: string) => Promise<void>>(),
-	finishEmail: vi.fn<(shown: string) => Promise<unknown>>(),
-	resendEmail: vi.fn<() => Promise<string>>(),
 	removeAccount: vi.fn<(...args: unknown[]) => Promise<void>>()
 }));
 
-vi.mock('#lib/profile/email.js', () => ({
-	startEmailChange: startEmail,
-	finishEmailChange: finishEmail,
-	resendEmailChange: resendEmail
-}));
-
-const { requestPassword } = vi.hoisted(() => ({
-	requestPassword: vi.fn<(returnTo: string) => Promise<string>>()
-}));
-
-vi.mock('#lib/profile/password.js', async (importOriginal) => ({
-	...(await importOriginal<Record<string, unknown>>()),
-	requestPasswordChange: requestPassword
-}));
-
+vi.mock('#lib/access/gateway.js', () => ({ access: { confirmPassword } }));
 vi.mock('#lib/api/index.js', () => ({
 	getApi: () => ({
 		GET: (path: string) =>
@@ -62,13 +44,13 @@ vi.mock('#lib/auth/auth.svelte.js', () => ({
 			return {
 				nickname: 'lyra',
 				name: null,
-				email: 'lyra@esempio.it',
-				pendingEmail: session.pending
+				email: 'lyra@esempio.it'
 			};
 		}
 	}
 }));
 
+import { AccessError } from '#lib/access/problems.js';
 import { RecentLoginRequiredError } from '#lib/profile/api.js';
 import { profileAvatar } from '#lib/profile/avatar.svelte.js';
 import { lastPlace } from '#lib/ui/last-place.svelte.js';
@@ -80,7 +62,14 @@ const id = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
 
 function renderPage(premium = false): void {
 	render(Page, {
-		data: { profile: { email: 'lyra@esempio.it', premium }, id },
+		data: {
+			profile: {
+				premium,
+				storageUsedBytes: 13002342,
+				storageLimitBytes: 104857600
+			},
+			id
+		},
 		params: {}
 	} as never);
 }
@@ -97,15 +86,8 @@ describe('profile page', () => {
 		navigate.mockReset();
 		window.history.replaceState(null, '', '/');
 		lastPlace.record(new URL('/', window.location.origin));
-		session.pending = null;
-		startEmail.mockReset();
-		startEmail.mockResolvedValue();
-		finishEmail.mockReset();
-		resendEmail.mockReset();
-		resendEmail.mockResolvedValue('sent');
-		finishEmail.mockResolvedValue({ status: 'none' });
-		requestPassword.mockReset();
-		requestPassword.mockResolvedValue('sent');
+		confirmPassword.mockReset();
+		confirmPassword.mockResolvedValue();
 		removeAccount.mockReset();
 		removeAccount.mockResolvedValue();
 		change.mockReset();
@@ -148,6 +130,14 @@ describe('profile page', () => {
 		await expect.element(page.getByLabelText('Email')).toHaveTextContent('lyra@esempio.it');
 		await expect.element(page.getByLabelText('Piano')).toHaveTextContent('Gratuito');
 		await expect.element(page.getByLabelText('Identificativo')).toHaveTextContent(id);
+	});
+
+	it('shows how much storage the files of the account take', async () => {
+		renderPage();
+
+		await expect
+			.element(page.getByRole('progressbar', { name: '12,4 MB di 100 MB' }))
+			.toHaveAttribute('aria-valuenow', '13002342');
 	});
 
 	it('shows the premium plan', async () => {
@@ -277,170 +267,12 @@ describe('profile page', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('File troppo grande');
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 	});
-	it('sends the user to Keycloak to change the email, coming back to the profile', async () => {
-		renderPage();
-
-		await page.getByRole('button', { name: 'Cambia email' }).click();
-
-		await expect.poll(() => startEmail.mock.calls.length).toBe(1);
-		expect(startEmail.mock.calls[0]?.[0]).toMatch(/\/profile$/);
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-	});
-
-	it('writes to the user to change the password, which stays as it was until the link is opened', async () => {
+	it('opens the page to change the password', async () => {
 		renderPage();
 
 		await page.getByRole('button', { name: 'Cambia password' }).click();
 
-		await expect.poll(() => requestPassword.mock.calls.length).toBe(1);
-		expect(requestPassword.mock.calls[0]?.[0]).toMatch(/\/profile$/);
-		await expect
-			.element(page.getByText(/apri il link per scegliere la nuova password/))
-			.toBeVisible();
-		await expect
-			.element(page.getByRole('button', { name: /Rinvia email tra \d+ s/ }))
-			.toBeDisabled();
-	});
-
-	it('says so when the email could not be sent and lets the user try again', async () => {
-		requestPassword.mockResolvedValue('failed');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Cambia password' }).click();
-
-		await expect
-			.element(page.getByText('Non riesco a mandare l’email. Riprova tra poco.'))
-			.toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Cambia password' })).toBeEnabled();
-	});
-
-	it('asks to wait when the last email was sent less than a minute ago', async () => {
-		requestPassword.mockResolvedValue('too-soon');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Cambia password' }).click();
-
-		await expect
-			.element(page.getByText('Aspetta un minuto prima di chiederla di nuovo.'))
-			.toBeVisible();
-	});
-
-	it('says the password changed when Keycloak brings the user back after the link', async () => {
-		window.history.replaceState(null, '', '/profile?password=cambiata');
-		renderPage();
-
-		await expect.element(page.getByText('Password cambiata.')).toBeVisible();
-		expect(navigate).toHaveBeenCalled();
-	});
-
-	it('shows the new email when coming back from Keycloak with the change done', async () => {
-		finishEmail.mockResolvedValue({
-			status: 'changed',
-			email: 'nuova@esempio.it'
-		});
-		renderPage();
-
-		await expect.element(page.getByLabelText('Email')).toHaveTextContent('nuova@esempio.it');
-		await expect.element(page.getByText('Email cambiata.')).toBeVisible();
-		expect(finishEmail).toHaveBeenCalledWith('lyra@esempio.it');
-	});
-
-	it('asks to open the link when Keycloak waits for the confirmation', async () => {
-		finishEmail.mockResolvedValue({ status: 'pending' });
-		renderPage();
-
-		await expect.element(page.getByText(/apri il link per confermarlo/)).toBeVisible();
-		await expect.element(page.getByLabelText('Email')).toHaveTextContent('lyra@esempio.it');
-	});
-
-	it('shows why the change failed', async () => {
-		finishEmail.mockResolvedValue({
-			status: 'failed',
-			message: 'Keycloak non ha cambiato.'
-		});
-		renderPage();
-
-		await expect.element(page.getByText('Keycloak non ha cambiato.')).toBeVisible();
-	});
-
-	it('shows the new address with a warning while Keycloak waits for its confirmation', async () => {
-		session.pending = 'nuova@esempio.it';
-		renderPage();
-
-		await expect.element(page.getByLabelText('Email')).toHaveTextContent('nuova@esempio.it');
-		await expect.element(page.getByRole('status')).toHaveTextContent('Da verificare');
-		await expect.element(page.getByRole('status')).toHaveTextContent('lyra@esempio.it');
-		expect(document.querySelectorAll('svg.text-warn')).toHaveLength(1);
-	});
-
-	it('resends the confirmation mail without asking the address again', async () => {
-		session.pending = 'nuova@esempio.it';
-		renderPage();
-
-		await page.getByRole('button', { name: 'Rinvia email' }).click();
-
-		await expect.element(page.getByText(/Ti abbiamo scritto di nuovo/)).toBeVisible();
-		expect(resendEmail).toHaveBeenCalledOnce();
-		expect(startEmail).not.toHaveBeenCalled();
-	});
-
-	it('turns the resend button off and counts down after sending', async () => {
-		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-		onTestFinished(() => {
-			vi.useRealTimers();
-		});
-		session.pending = 'nuova@esempio.it';
-		renderPage();
-
-		await page.getByRole('button', { name: 'Rinvia email' }).click();
-		const button = page.getByRole('button', { name: /Rinvia email tra \d+ s/ });
-		await expect.element(button).toHaveTextContent('tra 60 s');
-		await vi.advanceTimersByTimeAsync(1000);
-
-		await expect.element(button).toBeDisabled();
-		await expect.element(button).toHaveTextContent('tra 59 s');
-	});
-
-	it('asks to wait when the mail was sent less than a minute ago', async () => {
-		session.pending = 'nuova@esempio.it';
-		resendEmail.mockResolvedValue('too-soon');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Rinvia email' }).click();
-
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Aspetta un minuto');
-	});
-
-	it('says so when the mail could not be resent', async () => {
-		session.pending = 'nuova@esempio.it';
-		resendEmail.mockResolvedValue('failed');
-		renderPage();
-
-		await page.getByRole('button', { name: 'Rinvia email' }).click();
-
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Non riesco a rinviare');
-	});
-
-	it('has no resend button when no change is waiting', async () => {
-		renderPage();
-
-		await expect
-			.element(page.getByRole('button', { name: 'Rinvia email' }))
-			.not.toBeInTheDocument();
-	});
-
-	it('shows no warning when no change is waiting', async () => {
-		renderPage();
-
-		await expect.element(page.getByText('Da verificare')).not.toBeInTheDocument();
-		expect(document.querySelectorAll('svg.text-warn')).toHaveLength(0);
-	});
-
-	it('says nothing when the user did not come back from the email page', async () => {
-		renderPage();
-
-		await expect.element(page.getByLabelText('Email')).toHaveTextContent('lyra@esempio.it');
-		await expect.element(page.getByText('Email cambiata.')).not.toBeInTheDocument();
+		await expect.poll(() => navigate.mock.calls).toEqual([['/cambia-password']]);
 	});
 
 	it('asks for confirmation before deleting the account and says it cannot be undone', async () => {
@@ -457,34 +289,51 @@ describe('profile page', () => {
 		expect(removeAccount).not.toHaveBeenCalled();
 	});
 
-	it('asks for the password again before the dialog when the login is not recent', async () => {
+	it('asks for the password only inside the dialog, even when the login is not recent', async () => {
 		recent.mockReturnValue(false);
 		renderPage();
 
 		await page.getByRole('button', { name: 'Elimina account' }).click();
 
-		await expect.poll(() => reauthenticate.mock.calls.length).toBe(1);
-		expect([reauthenticate.mock.calls[0]?.[0], takePendingAction('delete-account')]).toEqual([
-			`${window.location.origin}/profile`,
-			true
-		]);
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-	});
-
-	it('does not ask for the password twice when it was just typed', async () => {
-		renderPage();
-
-		await page.getByRole('button', { name: 'Elimina account' }).click();
-
-		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(page.getByLabelText('Password', { exact: true })).toBeVisible();
 		expect(reauthenticate).not.toHaveBeenCalled();
 	});
 
-	it('opens the dialog when coming back from the password page', async () => {
-		rememberPendingAction('delete-account');
+	it('enables the deletion only after a password is typed', async () => {
 		renderPage();
+		await page.getByRole('button', { name: 'Elimina account' }).click();
+		const confirm = page.getByRole('button', { name: 'Elimina per sempre' });
+		await expect.element(confirm).toBeDisabled();
 
-		await expect.element(page.getByRole('heading', { name: 'Eliminare l’account?' })).toBeVisible();
+		await page.getByLabelText('Password', { exact: true }).fill('g');
+
+		await expect.element(confirm).toBeEnabled();
+	});
+
+	it('deletes nothing with a wrong password', async () => {
+		confirmPassword.mockRejectedValue(new AccessError('password-wrong'));
+		renderPage();
+		await page.getByRole('button', { name: 'Elimina account' }).click();
+		await page.getByLabelText('Password', { exact: true }).fill('sbagliata');
+
+		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Password non valida.');
+		await expect
+			.element(page.getByLabelText('Password', { exact: true }))
+			.toHaveAttribute('aria-invalid', 'true');
+		expect(removeAccount).not.toHaveBeenCalled();
+	});
+
+	it('forgets the typed password when the dialog is closed', async () => {
+		renderPage();
+		await page.getByRole('button', { name: 'Elimina account' }).click();
+		await page.getByLabelText('Password', { exact: true }).fill('granpasso');
+		await page.getByRole('button', { name: 'Annulla' }).click();
+
+		await page.getByRole('button', { name: 'Elimina account' }).click();
+
+		await expect.element(page.getByLabelText('Password', { exact: true })).toHaveValue('');
 	});
 
 	it('does not open the dialog again on a reload', async () => {
@@ -531,31 +380,21 @@ describe('profile page', () => {
 	it('deletes the account and then closes the session once confirmed', async () => {
 		renderPage();
 		await page.getByRole('button', { name: 'Elimina account' }).click();
+		await page.getByLabelText('Password', { exact: true }).fill('granpasso');
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
 
 		await expect.poll(() => removeAccount.mock.calls.length).toBe(1);
 		await expect.poll(() => close.mock.calls.length).toBe(1);
+		expect(confirmPassword).toHaveBeenCalledWith('granpasso');
 		expect(logout).not.toHaveBeenCalled();
-	});
-
-	it('asks for the password again when the server wants a more recent login', async () => {
-		removeAccount.mockRejectedValue(new RecentLoginRequiredError());
-		renderPage();
-		await page.getByRole('button', { name: 'Elimina account' }).click();
-		recent.mockReturnValue(false);
-
-		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect.poll(() => reauthenticate.mock.calls.length).toBe(1);
-		expect(reauthenticate.mock.calls[0]?.[0]).toBe(`${window.location.origin}/profile`);
-		expect(close).not.toHaveBeenCalled();
 	});
 
 	it('does not loop when the server refuses even after a recent login', async () => {
 		removeAccount.mockRejectedValue(new RecentLoginRequiredError());
 		renderPage();
 		await page.getByRole('button', { name: 'Elimina account' }).click();
+		await page.getByLabelText('Password', { exact: true }).fill('granpasso');
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
 
@@ -572,6 +411,7 @@ describe('profile page', () => {
 		);
 		renderPage();
 		await page.getByRole('button', { name: 'Elimina account' }).click();
+		await page.getByLabelText('Password', { exact: true }).fill('granpasso');
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
 
@@ -584,10 +424,6 @@ describe('profile page', () => {
 });
 
 describe('profile page on tablets', () => {
-	beforeEach(() => {
-		session.pending = null;
-	});
-
 	function rect(element: Element): DOMRect {
 		return element.getBoundingClientRect();
 	}

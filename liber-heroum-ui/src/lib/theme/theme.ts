@@ -48,13 +48,12 @@ export function readStoredPreference(): ThemePreference {
 }
 
 export interface ThemeCookieOptions {
-	domain?: string | undefined;
 	secure: boolean;
 }
 
 export function buildThemeCookie(
 	preference: ThemePreference,
-	{ domain, secure }: ThemeCookieOptions
+	{ secure }: ThemeCookieOptions
 ): string {
 	const chosen = preference !== 'system';
 	const parts = [
@@ -63,18 +62,14 @@ export function buildThemeCookie(
 		'SameSite=Lax',
 		`Max-Age=${chosen ? THEME_COOKIE_MAX_AGE : 0}`
 	];
-	if (domain !== undefined) {
-		parts.push(`Domain=${domain}`);
-	}
 	if (secure) {
 		parts.push('Secure');
 	}
 	return parts.join('; ');
 }
 
-export function storePreference(preference: ThemePreference, domain?: string): void {
+export function storePreference(preference: ThemePreference): void {
 	document.cookie = buildThemeCookie(preference, {
-		domain,
 		secure: window.location.protocol === 'https:'
 	});
 }

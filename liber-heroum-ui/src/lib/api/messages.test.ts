@@ -75,13 +75,32 @@ describe('translateMessage sentences', () => {
 		['The diary is full (100 pages)', 'Il diario è pieno: 100 pagine su 100'],
 		[
 			'The character has too many sheets (10)',
-			'Questo personaggio ha già 10 schede, il massimo: elimina quella che non ti serve più per caricarne un’altra'
+			'Questo personaggio ha già 10 schede, il massimo del tuo piano: elimina quella che non ti serve più per caricarne un’altra'
+		],
+		[
+			'The character has too many sheets (1)',
+			'Questo personaggio ha già una scheda, il massimo del tuo piano: elimina quella che non ti serve più per caricarne un’altra'
+		],
+		[
+			'Storage limit reached (100 MB)',
+			'Hai finito lo spazio del tuo piano (100 MB): elimina qualche immagine o PDF per caricarne altri'
+		],
+		[
+			'Storage limit reached (5120 MB)',
+			'Hai finito lo spazio del tuo piano (5 GB): elimina qualche immagine o PDF per caricarne altri'
+		],
+		[
+			'The account has too many characters (3)',
+			'Hai già 3 personaggi, il massimo del piano gratuito: elimina quello che non ti serve più per crearne un altro'
+		],
+		[
+			'The character has too many diaries (3)',
+			'Questo personaggio ha già 3 diari, il massimo del piano gratuito: elimina quello che non ti serve più per rilegarne un altro'
 		],
 		[
 			'Another page was added at the same time, try again',
 			'Un’altra pagina è stata aggiunta nello stesso momento: riprova'
 		],
-		['The token has no email address', 'Il tuo account non ha un indirizzo email'],
 		['Invalid value for parameter: page', 'Il parametro page non è valido'],
 		[
 			'Invalid page content at content[0]: unknown node type',

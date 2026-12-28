@@ -29,11 +29,9 @@ Si compone di due progetti:
 
 | Directory | Contenuto |
 |---|---|
-| `/liber-heroum-api` | Il backend, con i container di sviluppo (database, Keycloak, storage, email) e l'estensione di Keycloak. |
-| `/liber-heroum-ui` | Il frontend, con il tema grafico di Keycloak. |
+| `/liber-heroum-api` | Il backend, con i container di sviluppo (database, storage, metriche). |
+| `/liber-heroum-ui` | Il frontend. |
 | `/documents` | La documentazione generale: l'architettura e i documenti di lavoro (idea del progetto, stato dei lavori, design delle schermate, informativa privacy, contratto dell'API). |
-
-> **Nota**: `liber-heroum-api` e `liber-heroum-ui` devono stare nella stessa cartella. Il `docker-compose` del backend monta il tema di Keycloak da `liber-heroum-ui/keycloak-theme`: se manca, la pagina di login ha il tema standard.
 
 ---
 
@@ -48,7 +46,7 @@ Il dettaglio è in [liber-heroum-api › Prerequisiti](liber-heroum-api/README.m
 
 ### Ordine di avvio
 
-Il frontend ha bisogno del backend e di Keycloak, il backend ha bisogno dei container: si parte da questi.
+Il frontend ha bisogno del backend, il backend dei container: si parte da questi. L'accesso è di Supabase, quindi serve internet.
 
 #### 1. Container
 
@@ -63,6 +61,7 @@ docker compose up -d
 Dalla cartella `liber-heroum-api`:
 
 ```bash
+set -a; source ~/.config/liber-heroum/supabase.env; set +a
 ./mvnw spring-boot:run
 ```
 
@@ -76,7 +75,7 @@ npm install
 npm run dev
 ```
 
-L'applicazione è raggiungibile su [http://localhost:5173](http://localhost:5173). Le credenziali degli utenti di prova sono in [liber-heroum-api › Configurazione Keycloak Realm](liber-heroum-api/README.md#configurazione-keycloak-realm), le porte in [liber-heroum-api › Mapping delle porte](liber-heroum-api/README.md#mapping-delle-porte).
+L'applicazione è raggiungibile su [http://localhost:5173](http://localhost:5173). Si entra con un account creato da **Registrati**; le chiavi sono in [liber-heroum-api › Configurazione Supabase](liber-heroum-api/README.md#configurazione-supabase), le porte in [liber-heroum-api › Mapping delle porte](liber-heroum-api/README.md#mapping-delle-porte).
 
 Per controllare che tutto sia acceso, fermare o riavviare i servizi vedi i runbook: [backend](liber-heroum-api/RUNBOOK.md#2-avvio-e-arresto) e [frontend](liber-heroum-ui/RUNBOOK.md#2-avvio-e-arresto).
 
@@ -88,7 +87,7 @@ Per controllare che tutto sia acceso, fermare o riavviare i servizi vedi i runbo
 |---|---|
 | [Architettura (arc42)](documents/liber-heroum-architettura-arc42.pdf) | Contesto, container, modello dei dati, decisioni e scenari principali (login, salvataggio di una pagina, caricamento di un'immagine, cancellazione dell'account). |
 | [README del backend](liber-heroum-api/README.md) | Configurazione, struttura, avvio, API e test del backend. |
-| [Runbook del backend](liber-heroum-api/RUNBOOK.md) | Procedure operative e problemi noti del backend, dei container e di Keycloak. |
+| [Runbook del backend](liber-heroum-api/RUNBOOK.md) | Procedure operative e problemi noti del backend e dei container. |
 | [README del frontend](liber-heroum-ui/README.md) | Configurazione, struttura, avvio e test del frontend. |
 | [Runbook del frontend](liber-heroum-ui/RUNBOOK.md) | Procedure operative e problemi noti del frontend. |
 | [Changelog](CHANGELOG.md) | Le modifiche rilevanti del progetto. |

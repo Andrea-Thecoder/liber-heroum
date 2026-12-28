@@ -39,12 +39,6 @@ async function signIn(): Promise<string> {
 	return id;
 }
 
-export async function syncAppUser(): Promise<string> {
-	const id = await signIn();
-	pending = Promise.resolve(id);
-	return id;
-}
-
 export function ensureAppUser(): Promise<string> {
 	pending ??= signIn().catch((cause: unknown) => {
 		pending = undefined;

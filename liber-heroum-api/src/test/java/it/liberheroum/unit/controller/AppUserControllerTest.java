@@ -62,12 +62,13 @@ class AppUserControllerTest {
 
     @Test
     void getAppUserBySubject_existingUserWithoutSettings_returnsDetailWithEmptySettingsObject() {
-        when(service.getAppUserBySubject()).thenReturn(new DetailAppUserDTO("frodo@shire.example", true, Map.of(), null));
+        when(service.getAppUserBySubject()).thenReturn(new DetailAppUserDTO(true, Map.of(), null, 12, 100));
 
         MvcTestResult result = mvc.get().uri("/me").exchange();
 
         assertThat(result).bodyJson().extractingPath("$").asMap()
-                .containsEntry("email", "frodo@shire.example").containsEntry("premium", true).containsEntry("settings", Map.of());
+                .containsEntry("premium", true).containsEntry("settings", Map.of())
+                .containsEntry("storageUsedBytes", 12).containsEntry("storageLimitBytes", 100);
     }
 
     @Test
@@ -118,7 +119,7 @@ class AppUserControllerTest {
     }
 
     @Test
-    void deleteAppUser_keycloakUnavailable_returnsBadGatewayWithMessage() {
+    void deleteAppUser_identityProviderUnavailable_returnsBadGatewayWithMessage() {
         doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The account could not be deleted on the authentication server, try again later"))
                 .when(service).deleteAppUser();
 

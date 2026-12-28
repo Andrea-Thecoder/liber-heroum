@@ -25,6 +25,7 @@ vi.mock('#lib/pdf/thumbnail.js', () => ({
 vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 
 import SheetsScreen from './SheetsScreen.svelte';
+import { accountPlan } from '#lib/plan/plan.svelte.js';
 
 const character = {
 	id: 'id-alira',
@@ -88,6 +89,7 @@ async function ready(): Promise<void> {
 }
 
 beforeEach(async () => {
+	accountPlan.premium = null;
 	api.GET.mockReset();
 	api.POST.mockReset();
 	api.PUT.mockReset();
@@ -98,7 +100,6 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-	vi.unstubAllEnvs();
 	vi.unstubAllGlobals();
 });
 
@@ -307,20 +308,43 @@ describe('new sheet dialog', () => {
 });
 
 describe('sheets limit', () => {
-	it('offers the new sheet button while the character is under the limit', async () => {
+	it('shows the limit of the free plan instead of the new sheet when it is reached', async () => {
+		accountPlan.premium = false;
+		await ready();
+
+		await expect
+			.element(
+				page.getByText('Il piano gratuito permette fino a una scheda per personaggio.', {
+					exact: false
+				})
+			)
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Nuova scheda' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps offering the new sheet to a premium user under the premium limit', async () => {
+		accountPlan.premium = true;
 		await ready();
 
 		await expect.element(page.getByRole('button', { name: 'Nuova scheda' }).first()).toBeVisible();
 		expect(page.getByText('Hai raggiunto il limite').elements()).toHaveLength(0);
 	});
 
-	it('takes the limit from the environment and says so when it is reached', async () => {
-		vi.stubEnv('VITE_MAX_SHEETS_PER_CHARACTER', '3');
+	it('shows in Italian the limit of the plan when the server refuses the upload', async () => {
+		api.POST.mockResolvedValue({
+			error: { status: 400, violations: [{ message: 'The character has too many sheets (1)' }] }
+		});
+		accountPlan.premium = true;
 		await ready();
+		await page.getByRole('button', { name: 'Nuova scheda' }).first().click();
 
-		await expect.element(page.getByText('Hai raggiunto il limite')).toBeVisible();
-		await expect.element(page.getByText(/al massimo 3 schede/)).toBeVisible();
-		expect(page.getByRole('button', { name: 'Nuova scheda' }).elements()).toHaveLength(0);
+		await page.getByLabelText('File del PDF').upload(pdf());
+		await page.getByRole('textbox', { name: 'Titolo *' }).fill('Scheda nuova');
+		await page.getByRole('button', { name: 'Archivia la scheda' }).click();
+
+		await expect
+			.element(page.getByRole('alert').filter({ hasText: 'il massimo del tuo piano' }))
+			.toBeVisible();
 	});
 });
 

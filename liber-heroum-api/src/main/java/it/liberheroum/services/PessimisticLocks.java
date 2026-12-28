@@ -23,7 +23,7 @@ public class PessimisticLocks {
     public AppUser lockAppUser(UUID id) {
         return database.find(AppUser.class)
                 .setLabel("lockAppUser")
-                .select("id")
+                .select("id, premium")
                 .forUpdate()
                 .where().idEq(id)
                 .findOne();

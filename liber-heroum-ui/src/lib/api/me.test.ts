@@ -7,7 +7,7 @@ const { api } = vi.hoisted(() => ({
 vi.mock('#lib/api/index.js', () => ({ getApi: () => api }));
 vi.mock('#lib/env.js', () => ({ getEnv: () => ({ VITE_API_BASE_URL: 'http://api.test/api' }) }));
 
-import { ensureAppUser, syncAppUser } from '#lib/api/me.js';
+import { ensureAppUser } from '#lib/api/me.js';
 
 async function freshEnsureAppUser(): Promise<() => Promise<string>> {
 	vi.resetModules();
@@ -24,30 +24,19 @@ describe('app user', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('syncs again with POST /me even after the user was ensured', async () => {
-		api.POST.mockResolvedValue({ data: { payload: 'id-1' } });
-		await ensureAppUser();
-		expect(api.POST).toHaveBeenCalledTimes(1);
-
-		await expect(syncAppUser()).resolves.toBe('id-1');
-
-		expect(api.POST).toHaveBeenCalledTimes(2);
-		expect(api.POST).toHaveBeenLastCalledWith('/me');
-	});
-
 	it('throws the server message when the sync fails', async () => {
 		api.POST.mockResolvedValue({
 			error: { title: 'Down', status: 400 },
 			response: { status: 400 }
 		});
 
-		await expect(syncAppUser()).rejects.toThrow('Down (errore 400)');
+		await expect(ensureAppUser()).rejects.toThrow('Down (errore 400)');
 	});
 
 	it('says which status the server answered when it sends no message', async () => {
 		api.POST.mockResolvedValue({ response: { status: 401 } });
 
-		await expect(syncAppUser()).rejects.toThrow(
+		await expect(ensureAppUser()).rejects.toThrow(
 			'Impossibile registrare l’utente sul server. (errore 401)'
 		);
 	});
@@ -57,7 +46,7 @@ describe('app user', () => {
 		const probe = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
 		vi.stubGlobal('fetch', probe);
 
-		await expect(syncAppUser()).rejects.toThrow(
+		await expect(ensureAppUser()).rejects.toThrow(
 			'Non riesco a raggiungere il server. Riprova tra poco.'
 		);
 		expect(probe).toHaveBeenCalledWith('http://api.test/api', {
@@ -74,7 +63,7 @@ describe('app user', () => {
 		);
 		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-		const failure = await syncAppUser().catch((cause: unknown) => cause);
+		const failure = await ensureAppUser().catch((cause: unknown) => cause);
 
 		expect(failure).toHaveProperty(
 			'message',
@@ -90,7 +79,7 @@ describe('app user', () => {
 		);
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-		await syncAppUser().catch(() => undefined);
+		await ensureAppUser().catch(() => undefined);
 
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('app.cors.allowed-origins'));
 	});
@@ -98,7 +87,7 @@ describe('app user', () => {
 	it('lets other failures through untouched', async () => {
 		api.POST.mockRejectedValue(new Error('Session expired'));
 
-		await expect(syncAppUser()).rejects.toThrow('Session expired');
+		await expect(ensureAppUser()).rejects.toThrow('Session expired');
 	});
 });
 

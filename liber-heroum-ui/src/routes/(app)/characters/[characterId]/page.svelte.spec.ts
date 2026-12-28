@@ -18,6 +18,7 @@ vi.mock('#lib/api/index.js', () => ({ getApi: () => api }));
 vi.mock('$app/state', () => ({ page: { url: { pathname: '/characters/id-alira' } } }));
 
 import { settle } from '#lib/test-support.js';
+import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
 import Page from './+page.svelte';
 
@@ -85,6 +86,7 @@ async function ready(): Promise<void> {
 }
 
 beforeEach(async () => {
+	accountPlan.premium = null;
 	api.GET.mockReset();
 	api.POST.mockReset();
 	api.PUT.mockReset();
@@ -342,6 +344,30 @@ describe('diaries page', () => {
 		await page.getByRole('button', { name: 'Riprova' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'Cronache del Nord' })).toBeVisible();
+	});
+});
+
+describe('plan limit', () => {
+	it('shows the limit of the free plan instead of the new diary when it is reached', async () => {
+		accountPlan.premium = false;
+		renderPage();
+
+		await expect
+			.element(
+				page.getByText('Il piano gratuito permette fino a 3 diari per personaggio.', {
+					exact: false
+				})
+			)
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Nuovo diario' }).elements()).toHaveLength(0);
+	});
+
+	it('keeps offering the new diary to a premium user', async () => {
+		accountPlan.premium = true;
+		renderPage();
+
+		await expect.element(page.getByRole('button', { name: 'Nuovo diario' }).first()).toBeVisible();
+		expect(page.getByText('Hai raggiunto il limite').elements()).toHaveLength(0);
 	});
 });
 

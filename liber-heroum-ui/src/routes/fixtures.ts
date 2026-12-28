@@ -1,31 +1,37 @@
-import { test as base } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
-const KEYCLOAK = 'http://localhost:8180/**';
+const LOGIN_SERVICE = '**/auth/v1/**';
 
-export const test = base.extend<{ keycloak: undefined }>({
-	keycloak: [
+export async function signIn(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		const user = {
+			id: 'u1',
+			aud: 'authenticated',
+			email: 'aragorn@esempio.it',
+			app_metadata: {},
+			user_metadata: {},
+			created_at: '2026-12-23T00:00:00Z'
+		};
+		sessionStorage.setItem(
+			'liber-heroum:session',
+			JSON.stringify({
+				access_token: 'h.e30.s',
+				refresh_token: 'r',
+				token_type: 'bearer',
+				expires_in: 3600,
+				expires_at: Math.floor(Date.now() / 1000) + 3600,
+				user
+			})
+		);
+	});
+}
+
+export const test = base.extend<{ loginService: undefined }>({
+	loginService: [
 		async ({ context }, use) => {
-			await context.route(KEYCLOAK, (route) => {
-				const url = new URL(route.request().url());
-				if (url.pathname.endsWith('/3p-cookies/step1.html')) {
-					return route.fulfill({
-						status: 200,
-						contentType: 'text/html',
-						body: "<script>parent.postMessage('supported', '*')</script>"
-					});
-				}
-				if (url.searchParams.get('prompt') === 'none') {
-					const redirect = url.searchParams.get('redirect_uri') ?? '';
-					const state = url.searchParams.get('state') ?? '';
-					return route.fulfill({
-						status: 302,
-						headers: { location: `${redirect}#error=login_required&state=${state}` }
-					});
-				}
-				return route.fulfill({ status: 200, contentType: 'text/html', body: 'keycloak' });
-			});
+			await context.route(LOGIN_SERVICE, (route) => route.abort());
 			await use(undefined);
 		},
 		{ auto: true }

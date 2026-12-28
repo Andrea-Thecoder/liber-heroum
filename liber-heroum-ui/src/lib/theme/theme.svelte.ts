@@ -1,4 +1,3 @@
-import { getThemeCookieDomain } from '#lib/env.js';
 import {
 	applyPreference,
 	nextPreference,
@@ -20,7 +19,7 @@ class ThemeState {
 
 	select(preference: ThemePreference): void {
 		this.preference = preference;
-		storePreference(preference, getThemeCookieDomain());
+		storePreference(preference);
 		applyPreference(preference);
 	}
 }

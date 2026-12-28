@@ -5,6 +5,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.jayway.jsonpath.JsonPath;
 import it.liberheroum.integration.support.AbstractIntegrationTest;
+import it.liberheroum.integration.support.ConcurrentCalls;
 import it.liberheroum.integration.support.BlockingTransaction;
 import it.liberheroum.integration.support.TestJwt;
 import it.liberheroum.integration.support.WithMockJwt;
@@ -196,7 +197,7 @@ class GameCharacterIT extends AbstractIntegrationTest {
     @ParameterizedTest
     @CsvSource({"name,%,100% Orc", "name,_,snake_case", "campaignName,%,Aragorn", "campaignName,_,Legolas"})
     void findAllGameCharacters_wildcardInFilter_matchesOnlyTheLiteralCharacter(String filter, String value, String expected) {
-        createAppUser();
+        createPremiumAppUser();
         createCharacterWith("100% Orc", "PLAYER", "plain");
         createCharacterWith("snake_case", "PLAYER", "plain");
         createCharacterWith("Aragorn", "PLAYER", "100% Chaos");
@@ -287,12 +288,49 @@ class GameCharacterIT extends AbstractIntegrationTest {
 
     @Test
     void findAllGameCharacters_fiveCharactersWithSameName_walkingPagesReturnsEachOnce() {
-        createAppUser();
+        createPremiumAppUser();
         List<UUID> created = IntStream.range(0, 5).mapToObj(i -> createGameCharacter("Twin")).toList();
 
         List<String> seen = idsAcrossPages(3, 2);
 
         assertThat(seen).containsExactlyInAnyOrderElementsOf(created.stream().map(UUID::toString).toList());
+    }
+
+    private MvcTestResult postCharacter(String name, String kind) {
+        return mvc.post().uri("/characters").with(currentUser()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"" + name + "\",\"kind\":\"" + kind + "\"}").exchange();
+    }
+
+    @Test
+    void createGameCharacter_freeUserWithThreeCharactersAndMasters_returnsBadRequestAndCreatesNothing() {
+        createAppUser();
+        createGameCharacter("Aragorn");
+        createGameCharacter("Legolas");
+        postCharacter("The master", "GAME_MASTER");
+
+        MvcTestResult result = postCharacter("Gimli", "PLAYER");
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.violations[0].message")
+                .isEqualTo("The account has too many characters (3)");
+        assertThat(countRows("game_character")).isEqualTo(3);
+    }
+
+    @Test
+    void createGameCharacter_premiumUserOverTheFreeLimit_returnsCreated() {
+        createPremiumAppUser();
+        IntStream.rangeClosed(1, 3).forEach(number -> createGameCharacter("Hero " + number));
+
+        assertThat(postCharacter("Gimli", "PLAYER")).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void createGameCharacter_parallelCreationsNearTheLimit_neverExceedTheLimit() {
+        createAppUser();
+        createGameCharacter("Aragorn");
+
+        ConcurrentCalls.fireAtOnce(4, index -> postCharacter("Racer " + index, "PLAYER"));
+
+        assertThat(countRows("game_character")).isEqualTo(3);
     }
 
     @Test

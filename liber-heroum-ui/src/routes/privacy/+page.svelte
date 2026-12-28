@@ -12,8 +12,8 @@
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import { getPrivacyContact } from '#lib/env.js';
 
-	const UPDATED_ISO = '2026-11-19';
-	const UPDATED_LABEL = '19 novembre 2026';
+	const UPDATED_ISO = '2026-12-28';
+	const UPDATED_LABEL = '28 dicembre 2026';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -45,12 +45,12 @@
 		{
 			term: 'Il tuo account',
 			detail:
-				'Indirizzo email, nome utente, nome e cognome e la password, che non conosco: ne conservo solo un’impronta cifrata. Servono a registrarti, a farti entrare, a verificare l’email e a recuperare la password. Li gestisce Keycloak, il sistema di accesso che uso.'
+				'Indirizzo email, nome utente, nome e cognome e la password, che non conosco: ne conservo solo un’impronta cifrata. Servono a registrarti, a farti entrare, a verificare l’email e a recuperare la password. Li gestisce Supabase, il servizio di accesso che uso: l’email non viene copiata nel database dell’app.'
 		},
 		{
 			term: 'Il tuo profilo nell’app',
 			detail:
-				'Un codice che identifica il tuo account, l’email, l’immagine del profilo se la carichi e le impostazioni che scegli (tema, carattere e dimensione del testo e simili). Servono a riconoscerti e a ritrovare l’app come l’hai lasciata.'
+				'Un codice che identifica il tuo account, l’immagine del profilo se la carichi e le impostazioni che scegli (tema, carattere e dimensione del testo e simili). Servono a riconoscerti e a ritrovare l’app come l’hai lasciata.'
 		},
 		{
 			term: 'Personaggi, diari e pagine',
@@ -75,7 +75,7 @@
 		{
 			term: 'Email di servizio',
 			detail:
-				'Ti scrivo solo per cose che riguardano il tuo account: verifica dell’indirizzo, cambio email e recupero della password. Niente newsletter e niente pubblicità.'
+				'Ti scrivo solo per cose che riguardano il tuo account: verifica dell’indirizzo e recupero della password. Niente newsletter e niente pubblicità.'
 		}
 	];
 
@@ -83,12 +83,11 @@
 		{
 			term: 'Sessione di accesso',
 			detail:
-				'Keycloak tiene un cookie di sessione per riconoscerti quando torni, senza chiederti di nuovo la password. Con «Ricordami» dura più a lungo. Il token con cui l’app parla con il server resta solo nella memoria della pagina: non lo salvo da nessun’altra parte.'
+				'Per riconoscerti senza chiederti di nuovo la password, l’app salva nel tuo browser la sessione: i codici di accesso e i dati del tuo account (email, nome utente, nome e cognome), mai la password. Con «Ricordami» resta anche dopo aver chiuso il browser (localStorage), altrimenti sparisce quando chiudi la scheda (sessionStorage). Si cancella quando esci con «Esci».'
 		},
 		{
 			term: 'Tema chiaro o scuro',
-			detail:
-				'Il cookie lh-theme ricorda il tema che preferisci. Non contiene dati personali e lo leggono anche le pagine di accesso.'
+			detail: 'Il cookie lh-theme ricorda il tema che preferisci. Non contiene dati personali.'
 		},
 		{
 			term: 'Bozze delle pagine',
@@ -112,7 +111,7 @@
 
 	const rights = [
 		'accedere ai tuoi dati e averne una copia: dal profilo, in «Il tuo account», con «Scarica i miei dati» ricevi un file ZIP con le storie e i diari in PDF, le schede, le immagini e i pagamenti in un foglio di calcolo (CSV); per sicurezza ti chiedo di nuovo la password;',
-		'correggerli: l’email la cambi dal profilo, il resto direttamente nell’app;',
+		'correggerli: per l’email scrivimi, il resto lo cambi direttamente nell’app;',
 		'farli cancellare: dal profilo, con «Elimina account»;',
 		'chiedere di limitare il trattamento;',
 		'riceverli in un formato leggibile da un computer (portabilità): nello stesso file ZIP la cartella «per-altri-programmi» contiene i testi e i dati in formato JSON, che altri servizi possono importare. Il file non contiene le impostazioni, i segnalibri e i tag delle pagine, né i feedback, che non sono legati all’account: se ti servono, scrivimi;',
@@ -121,7 +120,7 @@
 
 	const security = [
 		'La connessione al servizio è cifrata (HTTPS).',
-		'La password non la conosco: Keycloak ne conserva solo un’impronta.',
+		'La password non la conosco: Supabase ne conserva solo un’impronta.',
 		'Ogni richiesta controlla che personaggi, schede, diari, pagine e tag siano tuoi.',
 		'Le immagini e le schede in PDF stanno in uno spazio privato e si vedono solo con link temporanei.'
 	];
@@ -215,6 +214,10 @@
 				servizio mi appoggio a fornitori di infrastruttura (server, archiviazione dei file e invio
 				delle email): trattano i dati soltanto per conto mio, secondo le mie istruzioni e con un
 				contratto che li vincola alla riservatezza (art. 28 GDPR).
+			</p>
+			<p class="m-0">
+				L’accesso all’account è gestito da Supabase; le email di servizio partono da una casella
+				Gmail, quindi il tuo indirizzo e il testo del messaggio passano anche da Google.
 			</p>
 			<p class="m-0">
 				Scelgo server nell’Unione europea. Se un fornitore dovesse trasferire dati fuori dallo

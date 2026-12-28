@@ -3,6 +3,7 @@ package it.liberheroum.services;
 import io.ebean.Database;
 import io.ebean.DuplicateKeyException;
 import it.liberheroum.config.AppUserConfig;
+import it.liberheroum.config.PlanLimitsConfig;
 import it.liberheroum.dto.app_user.DetailAppUserDTO;
 import it.liberheroum.dto.app_user.UpdateSettingsAppUserDTO;
 import it.liberheroum.validation.StorableText;
@@ -15,7 +16,6 @@ import it.liberheroum.security.JwtInspector;
 import it.liberheroum.security.RecentAuthentication;
 import jakarta.persistence.PersistenceException;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,7 +25,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,28 +42,28 @@ public class AppUserService {
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
     private final ResourceAccessGuard accessGuard;
+    private final PlanLimits planLimits;
+    private final StorageUsage storageUsage;
+    private final PlanLimitsConfig planLimitsConfig;
 
     public UUID createAppUser() {
         String subject = jwtInspector.getSubject();
-        String email = jwtInspector.getEmail();
-        if (StringUtils.isBlank(email)) {
-            throw new ServiceException("The token has no email address");
-        }
-        AppUser user = findAppUserBySubject(subject)
-                .map(existing -> updateAppUserEmail(existing, email))
-                .orElseGet(() -> insertAppUser(subject, email));
-        return user.getId();
+        return findAppUserBySubject(subject).orElseGet(() -> insertAppUser(subject)).getId();
     }
 
     public DetailAppUserDTO getAppUserBySubject() {
         AppUser user = accessGuard.getCurrentAppUser();
-        return DetailAppUserDTO.from(user, documentService.getDocumentUrl(user.getAvatarDocument()));
+        return DetailAppUserDTO.from(user, documentService.getDocumentUrl(user.getAvatarDocument()),
+                storageUsage.usedBytes(user.getId()), planLimitsConfig.limitsFor(user.isPremium()).getMaxStorage().toBytes());
     }
 
     public String updateAppUserAvatar(MultipartFile file) {
         AppUser user = accessGuard.getCurrentAppUser();
-        Document avatar = documentSlots.replace(user, user.getAvatarDocument(), user::setAvatarDocument,
-                () -> documentService.createImageDocument(file));
+        Document previous = user.getAvatarDocument();
+        Document avatar = documentSlots.replace(user, previous, user::setAvatarDocument, () -> {
+            planLimits.checkCanStore(user.getId(), file.getSize(), previous);
+            return documentService.createImageDocument(file);
+        });
         return documentService.getDocumentUrl(avatar);
     }
 
@@ -131,10 +130,9 @@ public class AppUserService {
         };
     }
 
-    private AppUser insertAppUser(String subject, String email) {
+    private AppUser insertAppUser(String subject) {
         AppUser user = new AppUser();
         user.setSubject(subject);
-        user.setEmail(email);
         try {
             database.save(user);
             return user;
@@ -142,14 +140,6 @@ public class AppUserService {
             return findAppUserBySubject(subject)
                     .orElseThrow(() -> new ServiceException("User not found"));
         }
-    }
-
-    private AppUser updateAppUserEmail(AppUser user, String email) {
-        if (!Objects.equals(user.getEmail(), email)) {
-            user.setEmail(email);
-            database.save(user);
-        }
-        return user;
     }
 
     private Optional<AppUser> findAppUserBySubject(String subject) {

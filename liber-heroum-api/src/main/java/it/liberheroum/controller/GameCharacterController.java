@@ -78,10 +78,11 @@ public class GameCharacterController {
 
     @Operation(
             summary = "Create a character",
-            description = "Creates a new character owned by the logged-in user. Only the name is required.")
+            description = "Creates a new character owned by the logged-in user. Only the name is required. "
+                    + "Characters and masters together are limited by the plan of the user (app.plan.free.max-characters, default 3; unlimited for premium).")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Character created"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank name or malformed color)",
+            @ApiResponse(responseCode = "400", description = "Invalid request body (for example blank name or malformed color), or the plan limit of characters is reached",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
@@ -157,7 +158,7 @@ public class GameCharacterController {
                     + "The previous avatar, if any, is replaced and its file is deleted.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Avatar set"),
-            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID",
+            @ApiResponse(responseCode = "400", description = "Missing file part, malformed multipart request, empty file, unsupported file type, missing or mismatching content type, extension not matching the content, file too large, or character identifier that is not a UUID, or not enough storage left in the plan of the user (Storage limit reached)",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),

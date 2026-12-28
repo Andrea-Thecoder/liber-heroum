@@ -5,7 +5,6 @@ const { auth, ensureAppUser, run, remember, recall } = vi.hoisted(() => ({
 		status: 'authenticated',
 		user: null as { roles: string[] } | null,
 		init: () => Promise.resolve(),
-		login: vi.fn(() => Promise.resolve()),
 		logout: vi.fn<(options: { keepDrafts?: boolean }) => Promise<void>>(() => Promise.resolve())
 	},
 	ensureAppUser: vi.fn(() => Promise.resolve('id')),
@@ -24,7 +23,10 @@ import { extractRoles } from '#lib/auth/roles.js';
 import { settle } from '#lib/test-support.js';
 import { load } from './+layout.js';
 
-const runLoad = (): Promise<unknown> => (load as unknown as () => Promise<unknown>)();
+const runLoad = (): Promise<unknown> =>
+	(load as unknown as (event: { url: URL }) => Promise<unknown>)({
+		url: new URL('http://app.test/diaries/d1')
+	});
 
 const PENDING = Symbol('pending');
 
@@ -36,7 +38,6 @@ describe('app layout load', () => {
 	beforeEach(() => {
 		auth.status = 'authenticated';
 		auth.user = { roles: ['user'] };
-		auth.login.mockClear();
 		auth.logout.mockReset();
 		auth.logout.mockResolvedValue();
 		ensureAppUser.mockReset();
@@ -85,7 +86,7 @@ describe('app layout load', () => {
 
 	it('shows the error page, without a message left behind, if the sign out itself fails', async () => {
 		ensureAppUser.mockRejectedValue(new Error('Il server non risponde.'));
-		auth.logout.mockRejectedValue(new Error('Keycloak not initialised'));
+		auth.logout.mockRejectedValue(new Error('storage not available'));
 
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 502,
@@ -102,13 +103,14 @@ describe('app layout load', () => {
 		expect(remember).not.toHaveBeenCalled();
 	});
 
-	it('sends an anonymous visitor to the login and never lets the load finish', async () => {
+	it('sends an anonymous visitor to the login, to come back to the same page', async () => {
 		auth.status = 'anonymous';
 		auth.user = null;
 
-		await expect(settled()).resolves.toBe(PENDING);
-
-		expect(auth.login).toHaveBeenCalledOnce();
+		await expect(runLoad()).rejects.toMatchObject({
+			status: 307,
+			location: '/accedi?ritorno=%2Fdiaries%2Fd1'
+		});
 		expect(ensureAppUser).not.toHaveBeenCalled();
 	});
 
@@ -116,9 +118,10 @@ describe('app layout load', () => {
 		auth.status = 'loading';
 		auth.user = null;
 
-		await expect(settled()).resolves.toBe(PENDING);
-
-		expect(auth.login).toHaveBeenCalledOnce();
+		await expect(runLoad()).rejects.toMatchObject({
+			status: 307,
+			location: '/accedi?ritorno=%2Fdiaries%2Fd1'
+		});
 	});
 
 	it('lets an administrator in even without the user role', async () => {

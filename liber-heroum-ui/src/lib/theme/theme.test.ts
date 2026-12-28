@@ -50,9 +50,9 @@ describe('buildThemeCookie', () => {
 		);
 	});
 
-	it('adds the domain and Secure only when asked', () => {
-		expect(buildThemeCookie('pergamena', { domain: 'example.com', secure: true })).toBe(
-			'lh-theme=pergamena; Path=/; SameSite=Lax; Max-Age=31536000; Domain=example.com; Secure'
+	it('adds Secure only when asked', () => {
+		expect(buildThemeCookie('pergamena', { secure: true })).toBe(
+			'lh-theme=pergamena; Path=/; SameSite=Lax; Max-Age=31536000; Secure'
 		);
 	});
 });

@@ -8,10 +8,10 @@
 			"per": "per sempre",
 			"text": "Tutto ciò che serve per scrivere le cronache del tuo personaggio.",
 			"points": [
-				"Fino a 3 personaggi e 3 diari",
+				"Fino a {freeMaxCharacters|personaggio|personaggi}, {freeMaxDiaries|diario|diari} ciascuno",
 				"Fino a 100 pagine per diario",
-				"1 scheda PDF per personaggio",
-				"100 MB per immagini e PDF"
+				"{freeMaxSheets|scheda PDF|schede PDF} per personaggio",
+				"{freeStorage} per immagini e PDF"
 			],
 			"soon": false
 		},
@@ -25,8 +25,8 @@
 			"points": [
 				"Tutto ciò che c’è nel gratuito",
 				"Personaggi e diari illimitati",
-				"10 schede PDF per personaggio",
-				"5 GB per immagini e PDF"
+				"{premiumMaxSheets|scheda PDF|schede PDF} per personaggio",
+				"{premiumStorage} per immagini e PDF"
 			],
 			"soon": true
 		}
@@ -37,12 +37,12 @@
 			"rows": [
 				{
 					"label": "Personaggi per account*",
-					"free": "Fino a 3",
+					"free": "Fino a {freeMaxCharacters}",
 					"premium": "Illimitati"
 				},
 				{
-					"label": "Diari per account",
-					"free": "Fino a 3",
+					"label": "Diari per personaggio",
+					"free": "Fino a {freeMaxDiaries}",
 					"premium": "Illimitati"
 				},
 				{
@@ -67,8 +67,8 @@
 			"rows": [
 				{
 					"label": "Schede PDF per personaggio",
-					"free": "1",
-					"premium": "10"
+					"free": "{freeMaxSheets}",
+					"premium": "{premiumMaxSheets}"
 				},
 				{
 					"label": "Compilare il PDF dentro l’app",
@@ -77,8 +77,8 @@
 				},
 				{
 					"label": "Spazio per immagini e PDF",
-					"free": "100 MB",
-					"premium": "5 GB"
+					"free": "{freeStorage}",
+					"premium": "{premiumStorage}"
 				}
 			]
 		},

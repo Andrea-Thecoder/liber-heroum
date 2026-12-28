@@ -15,7 +15,7 @@ describe('extractRoles', () => {
 });
 
 describe('decideAccess', () => {
-	it('waits while Keycloak is initialising', () => {
+	it('waits while the session is loading', () => {
 		expect(decideAccess('loading', [])).toBe('wait');
 	});
 

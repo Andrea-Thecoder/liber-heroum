@@ -61,9 +61,8 @@ public abstract class AbstractIntegrationTest {
         registry.add("app.storage.access-key", () -> TestContainers.STORAGE_ACCESS_KEY);
         registry.add("app.storage.secret-key", () -> TestContainers.STORAGE_SECRET_KEY);
         registry.add("app.storage.bucket", () -> TestContainers.BUCKET);
-        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", TestContainers::issuerUri);
-        registry.add("app.keycloak-admin.server-url", TestContainers.KEYCLOAK::getAuthServerUrl);
-        registry.add("app.keycloak-admin.realm", () -> TestContainers.REALM);
+        registry.add("app.supabase.url", TestContainers.SUPABASE::url);
+        registry.add("app.supabase.secret-key", () -> SupabaseStub.SECRET_KEY);
     }
 
     @AfterEach
@@ -124,6 +123,12 @@ public abstract class AbstractIntegrationTest {
 
     protected UUID createGameCharacter(String name) {
         return createGameCharacter(name, CURRENT_USER);
+    }
+
+    protected UUID createPremiumAppUser() {
+        UUID id = createAppUser();
+        jdbc.update("update app_user set is_premium = true where id = ?", id);
+        return id;
     }
 
     protected UUID createDiary(UUID characterId, String title) {

@@ -3,14 +3,12 @@ package it.liberheroum.services;
 import io.ebean.Database;
 import io.ebean.ExpressionList;
 import io.ebean.Transaction;
-import it.liberheroum.config.CharacterSheetConfig;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.character_sheet.BaseCharacterSheetDTO;
 import it.liberheroum.dto.character_sheet.DetailCharacterSheetDTO;
 import it.liberheroum.dto.character_sheet.InsertCharacterSheetDTO;
 import it.liberheroum.dto.character_sheet.UpdateCharacterSheetDTO;
 import it.liberheroum.dto.search.CharacterSheetSearchRequest;
-import it.liberheroum.exception.ServiceException;
 import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.CharacterSheet;
 import it.liberheroum.model.Document;
@@ -32,10 +30,10 @@ public class CharacterSheetService {
 
     private final Database database;
     private final DocumentService documentService;
-    private final CharacterSheetConfig config;
     private final ResourceAccessGuard accessGuard;
     private final DocumentSlots documentSlots;
     private final PessimisticLocks pessimisticLocks;
+    private final PlanLimits planLimits;
 
     public PagedResultDTO<BaseCharacterSheetDTO> findAllCharacterSheetsByCharacter(UUID characterId,
                                                                                     CharacterSheetSearchRequest request) {
@@ -61,14 +59,9 @@ public class CharacterSheetService {
         apply(sheet, request.title(), request.system());
         Document document = null;
         try (Transaction transaction = database.beginTransaction()) {
+            planLimits.checkCanCreateCharacterSheet(character.getOwner().getId(), character.getId());
+            planLimits.checkCanStore(character.getOwner().getId(), file.getSize(), null);
             pessimisticLocks.lockGameCharacter(character.getId());
-            int count = database.find(CharacterSheet.class)
-                    .setLabel("createCharacterSheet")
-                    .where().eq("character.id", character.getId())
-                    .findCount();
-            if (count >= config.getMaxSheetsPerCharacter()) {
-                throw new ServiceException("The character has too many sheets (" + config.getMaxSheetsPerCharacter() + ")");
-            }
             document = documentService.createPdfDocument(file);
             sheet.setDocument(document);
             database.save(sheet);
@@ -95,8 +88,11 @@ public class CharacterSheetService {
 
     public DetailCharacterSheetDTO updateCharacterSheetFile(UUID id, MultipartFile file) {
         CharacterSheet sheet = accessGuard.getCharacterSheetWithDocumentByIdAndOwner(id);
-        documentSlots.replace(sheet, sheet.getDocument(), sheet::setDocument,
-                () -> documentService.createPdfDocument(file));
+        Document previous = sheet.getDocument();
+        documentSlots.replace(sheet, previous, sheet::setDocument, () -> {
+            planLimits.checkCanStore(sheet.getCharacter().getOwner().getId(), file.getSize(), previous);
+            return documentService.createPdfDocument(file);
+        });
         return toDetailCharacterSheetDTO(sheet);
     }
 
