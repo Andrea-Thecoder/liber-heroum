@@ -248,16 +248,45 @@ Gli utenti stanno nel volume `postgres-keycloak-data`. In sviluppo non si salva:
 
 ## 5. Produzione
 
-Ancora da definire. Prima di andare online:
+### Dove gira
 
-- [ ] Dove gira il servizio e con quale budget
+| Parte | Servizio |
+|---|---|
+| Backend | Railway, dal `Dockerfile` di questa cartella (`railway.json`) |
+| File (immagini e PDF) | Bucket di Railway, uno solo per file degli utenti e feedback |
+| Database e accesso | Supabase |
+
+L'immagine parte con i profili `supabase,prod`. Se manca una variabile il backend non si avvia.
+
+### Variabili d'ambiente
+
+| Variabile | Valore |
+|---|---|
+| `SUPABASE_URL` | Indirizzo del progetto Supabase |
+| `SUPABASE_SECRET_KEY` | Chiave `sb_secret_…` |
+| `DB_HOST` | Host del *session pooler* di Supabase (`….pooler.supabase.com`), senza porta |
+| `DB_USERNAME` | `postgres.<ref del progetto>` |
+| `DB_PASSWORD` | Password del database |
+| `FRONTEND_ORIGIN` | Origine esatta del sito, senza `/` finale |
+| `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | Valori `ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY` del bucket |
+
+- Il database si raggiunge solo con TLS e controllo del certificato (`docker/supabase-ca.crt`, pubblico, scade il 26 aprile 2031).
+- Le tabelle stanno nello schema `liber_heroum`, mai in `public`: Supabase pubblica `public` con la sua Data API.
+- Railway controlla `/api/v1/liber-heroum-api/readyz`. L'Actuator resta sulla porta `8081`, non pubblicata; Swagger è spento.
+
+### Provare l'immagine
+
+```bash
+docker build -t liber-heroum-api .
+```
+
+### Prima di andare online
+
 - [ ] Numeri attesi: utenti, spazio per utente, disponibilità richiesta e frequenza dei backup
-- [ ] Invio reale delle email di Keycloak
 - [ ] Protezione dai tentativi ripetuti di accesso e regole sulle password
-- [ ] Realm separato di produzione, senza login diretto con password; valutare un client confidenziale
-- [ ] CORS limitato all'origine esatta del frontend (`app.cors.allowed-origins`)
+- [x] CORS limitato all'origine esatta del frontend (`app.cors.allowed-origins`)
 - [ ] Intestazioni `X-Content-Type-Options: nosniff` e `Cache-Control: no-store` sulle risposte con dati personali
-- [ ] Chiavi e password fuori dal repository
+- [x] Chiavi e password fuori dal repository
 - [ ] Antivirus sui file caricati
 - [ ] Limite di invii per indirizzo su `POST /feedback` nel reverse proxy (es. 5 all'ora): il backend non ne ha uno suo
 - [ ] Porta di Actuator (`8081`) mai pubblicata su internet né inoltrata dal reverse proxy: Prometheus la legge dalla rete interna. Con Docker non va messa in `ports:` (Docker scavalca il firewall `ufw`); valutare `management.server.address` sull'interfaccia interna. Password vera di Grafana e Grafana dietro login.

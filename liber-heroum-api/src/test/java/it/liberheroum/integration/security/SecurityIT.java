@@ -159,6 +159,13 @@ class SecurityIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void readyz_noToken_returnsOnlyTheStatus() {
+        MvcTestResult result = mvc.get().uri("/readyz").exchange();
+
+        assertThat(result).hasStatusOk().bodyJson().isStrictlyEqualTo("{\"status\":\"UP\"}");
+    }
+
+    @Test
     void findAllGameCharacters_noToken_returnsUnauthorized() {
         assertThat(mvc.get().uri("/characters")).hasStatus(HttpStatus.UNAUTHORIZED);
     }

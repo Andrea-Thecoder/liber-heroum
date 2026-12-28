@@ -38,6 +38,7 @@ public class StorageConfig {
     @NotBlank
     private String region = "us-east-1";
     private boolean createBuckets = true;
+    private boolean virtualHostStyle = false;
     @NotNull
     @DurationMin(seconds = 1)
     @DurationMax(days = 7)
@@ -74,10 +75,14 @@ public class StorageConfig {
 
     @Bean
     public MinioClient minioClient() {
-        return MinioClient.builder()
+        MinioClient client = MinioClient.builder()
                 .endpoint(endpoint)
                 .credentials(accessKey, secretKey)
                 .region(region)
                 .build();
+        if (virtualHostStyle) {
+            client.enableVirtualStyleEndpoint();
+        }
+        return client;
     }
 }
