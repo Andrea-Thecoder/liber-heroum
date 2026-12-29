@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as MeModule from '#lib/api/me.js';
 
 const { auth, ensureAppUser, run, remember, recall } = vi.hoisted(() => ({
 	auth: {
@@ -14,12 +15,16 @@ const { auth, ensureAppUser, run, remember, recall } = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/auth/auth.svelte.js', () => ({ auth }));
-vi.mock('#lib/api/me.js', () => ({ ensureAppUser }));
+vi.mock('#lib/api/me.js', async (original) => ({
+	...(await original<typeof MeModule>()),
+	ensureAppUser
+}));
 vi.mock('#lib/settings/account.js', () => ({ accountSync: { run } }));
 vi.mock('#lib/ui/flash-error.js', () => ({ rememberError: remember, recallError: recall }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 
 import { extractRoles } from '#lib/auth/roles.js';
+import { AccountGoneError } from '#lib/api/me.js';
 import { settle } from '#lib/test-support.js';
 import { load } from './+layout.js';
 
@@ -62,6 +67,15 @@ describe('app layout load', () => {
 		expect(remember).toHaveBeenCalledWith('Il server non risponde. Sei stato disconnesso.');
 		expect(auth.logout).toHaveBeenCalledWith({ keepDrafts: true });
 		expect(run).not.toHaveBeenCalled();
+	});
+
+	it('signs the user out and removes the drafts when the account has been deleted', async () => {
+		ensureAppUser.mockRejectedValue(new AccountGoneError());
+
+		await expect(settled()).resolves.toBe(PENDING);
+
+		expect(remember).toHaveBeenCalledWith('Questo account non esiste più. Sei stato disconnesso.');
+		expect(auth.logout).toHaveBeenCalledWith({ keepDrafts: false });
 	});
 
 	it('keeps the code of the server error in the message', async () => {

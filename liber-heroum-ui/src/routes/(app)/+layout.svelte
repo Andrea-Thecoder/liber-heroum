@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppFooter from '#lib/components/app/AppFooter.svelte';
 	import AppHeader from '#lib/components/app/AppHeader.svelte';
+	import { watchAccount } from '#lib/auth/account-watch.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import { lastPlace } from '#lib/ui/last-place.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -14,6 +16,8 @@
 		'/(app)/characters/[characterId]/background'
 	];
 	const openDiary = $derived(bareRoutes.includes(page.route.id));
+
+	onMount(() => watchAccount());
 
 	afterNavigate(({ to }) => {
 		if (to !== null) {

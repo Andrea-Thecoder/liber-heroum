@@ -23,6 +23,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 ### Corretto
 
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
+- Eliminando l'account gli altri dispositivi restavano dentro e al ricaricamento il backend creava un profilo vuoto. Ora il profilo si crea solo se l'account esiste ancora su Supabase, e gli altri dispositivi escono da soli alla prima richiesta che non trova più i dati o quando si torna sulla scheda.
 
 ### Modificato
 

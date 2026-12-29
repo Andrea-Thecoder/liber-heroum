@@ -31,6 +31,36 @@ describe('createApiClient', () => {
 	});
 });
 
+describe('createApiClient when something is not found', () => {
+	function clientAnswering(
+		status: number,
+		onNotFound: () => void
+	): ReturnType<typeof createApiClient> {
+		return createApiClient({
+			baseUrl: 'http://api.test/base',
+			getToken: () => Promise.resolve('abc'),
+			fetch: vi.fn<typeof globalThis.fetch>(() => Promise.resolve(new Response('{}', { status }))),
+			onNotFound
+		});
+	}
+
+	it('tells it to who is listening', async () => {
+		const onNotFound = vi.fn();
+
+		await clientAnswering(404, onNotFound).GET('/me');
+
+		expect(onNotFound).toHaveBeenCalledOnce();
+	});
+
+	it('says nothing for any other answer', async () => {
+		const onNotFound = vi.fn();
+
+		await clientAnswering(400, onNotFound).GET('/me');
+
+		expect(onNotFound).not.toHaveBeenCalled();
+	});
+});
+
 describe('createApiClient when the network fails', () => {
 	function clientFailingWith(cause: Error): ReturnType<typeof createApiClient> {
 		return createApiClient({

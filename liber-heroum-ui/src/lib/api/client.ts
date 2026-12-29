@@ -8,6 +8,8 @@ export type ExceptionResponse = components['schemas']['ExceptionResponse'];
 export const NETWORK_MESSAGE =
 	'Non riesco a raggiungere il server: controlla la connessione e riprova.';
 
+const NOT_FOUND = 404;
+
 export class NetworkError extends TypeError {
 	constructor(cause: unknown) {
 		super(NETWORK_MESSAGE, { cause });
@@ -19,6 +21,7 @@ export interface ApiClientOptions {
 	baseUrl: string;
 	getToken: () => Promise<string>;
 	fetch?: typeof globalThis.fetch;
+	onNotFound?: () => void;
 }
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
@@ -40,6 +43,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 		async onRequest({ request }) {
 			request.headers.set('Authorization', `Bearer ${await options.getToken()}`);
 			return request;
+		},
+		onResponse({ response }) {
+			if (response.status === NOT_FOUND) {
+				options.onNotFound?.();
+			}
 		}
 	};
 	client.use(bearerAuth);

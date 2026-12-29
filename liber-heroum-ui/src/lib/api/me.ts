@@ -2,6 +2,15 @@ import { getEnv } from '#lib/env.js';
 import { describeApiError } from '#lib/api/client.js';
 import { getApi } from '#lib/api/index.js';
 
+const ACCOUNT_GONE = 'The account no longer exists';
+
+export class AccountGoneError extends Error {
+	constructor() {
+		super('Questo account non esiste più.');
+		this.name = 'AccountGoneError';
+	}
+}
+
 let pending: Promise<string> | undefined;
 
 async function serverIsThere(): Promise<boolean> {
@@ -33,6 +42,9 @@ async function signIn(): Promise<string> {
 		});
 	const id = data?.payload;
 	if (id === undefined) {
+		if (error?.violations?.some((violation) => violation.message === ACCOUNT_GONE) === true) {
+			throw new AccountGoneError();
+		}
 		const message = describeApiError(error, 'Impossibile registrare l’utente sul server.');
 		throw new Error(`${message} (errore ${String(response.status)})`);
 	}
@@ -45,4 +57,13 @@ export function ensureAppUser(): Promise<string> {
 		throw cause;
 	});
 	return pending;
+}
+
+export async function accountIsGone(): Promise<boolean> {
+	try {
+		await signIn();
+		return false;
+	} catch (cause) {
+		return cause instanceof AccountGoneError;
+	}
 }
