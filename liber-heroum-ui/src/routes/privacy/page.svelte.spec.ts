@@ -68,6 +68,20 @@ describe('privacy page', () => {
 			.toBeVisible();
 	});
 
+	it('says where the data are stored and that they pass through the United States', async () => {
+		render(Page);
+
+		await expect
+			.element(page.getByText('I server sono a Francoforte', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('si trova in California, negli Stati Uniti', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('in uno spazio ad Amsterdam', { exact: false }))
+			.toBeVisible();
+	});
+
 	it('opens with a short summary before the full text', () => {
 		render(Page);
 
