@@ -43,11 +43,18 @@ public class AppUserController {
             summary = "Sign in the logged-in user",
             description = "To be called once after every login. Creates the user in the backend the first time, "
                     + "and returns the identifier of the user. "
-                    + "It is idempotent: calling it again returns the same identifier.")
+                    + "It is idempotent: calling it again returns the same identifier. "
+                    + "Before creating the user it checks that the account still exists on the authentication server: "
+                    + "the token of a deleted account answers 401 and creates nothing.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "The identifier of the logged-in user"),
-            @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token, or the account no longer exists",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ExceptionResponse.class))),
             @ApiResponse(responseCode = "409", description = "The user was modified at the same time by another request, try again",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ExceptionResponse.class))),
+            @ApiResponse(responseCode = "502", description = "The authentication server did not say whether the account exists: nothing is created, try again later",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = ExceptionResponse.class)))
     })

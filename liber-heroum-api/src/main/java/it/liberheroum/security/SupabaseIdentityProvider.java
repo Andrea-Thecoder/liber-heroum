@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -29,6 +30,7 @@ public class SupabaseIdentityProvider implements RoleClaimsReader, AuthTimeReade
     private static final String AUTHENTICATED = "authenticated";
     private static final String TOKEN_REFRESH = "token_refresh";
     private static final String USER_NOT_FOUND = "user_not_found";
+    private static final String USER_PATH = "/admin/users/{id}";
 
     private final RestClient supabaseAuthClient;
     private final SupabaseConfig config;
@@ -61,6 +63,21 @@ public class SupabaseIdentityProvider implements RoleClaimsReader, AuthTimeReade
     }
 
     @Override
+    public boolean userExists(String subject) {
+        try {
+            supabaseAuthClient.get().uri(USER_PATH, subject).retrieve().toBodilessEntity();
+            return true;
+        } catch (HttpClientErrorException.NotFound e) {
+            if (isUserNotFound(e)) {
+                return false;
+            }
+            throw userNotVerified(subject, e);
+        } catch (RestClientException e) {
+            throw userNotVerified(subject, e);
+        }
+    }
+
+    @Override
     public void deleteUser(String subject) {
         RetryPolicy policy = RetryPolicy.builder()
                 .maxRetries(config.getDeleteRetries())
@@ -81,12 +98,22 @@ public class SupabaseIdentityProvider implements RoleClaimsReader, AuthTimeReade
 
     private void tryDeleteUser(String subject) {
         try {
-            supabaseAuthClient.delete().uri("/admin/users/{id}", subject).retrieve().toBodilessEntity();
+            supabaseAuthClient.delete().uri(USER_PATH, subject).retrieve().toBodilessEntity();
         } catch (HttpClientErrorException.NotFound e) {
-            if (!e.getResponseBodyAsString().contains(USER_NOT_FOUND)) {
+            if (!isUserNotFound(e)) {
                 throw e;
             }
         }
+    }
+
+    private static boolean isUserNotFound(HttpClientErrorException.NotFound e) {
+        return e.getResponseBodyAsString().contains(USER_NOT_FOUND);
+    }
+
+    private static ResponseStatusException userNotVerified(String subject, RestClientException cause) {
+        log.error("Supabase did not say whether user {} exists", subject, cause);
+        return new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "The account could not be verified on the authentication server, try again later");
     }
 
     private static Optional<Instant> readLoginTime(Object method) {

@@ -67,6 +67,7 @@ public abstract class AbstractIntegrationTest {
 
     @AfterEach
     void cleanUp() throws Exception {
+        TestContainers.SUPABASE.reset();
         jdbc.execute("truncate table shedlock, payment, feedback_document, feedback, character_sheet, character_background, diary_page_tag, diary_page, diary, game_character, app_user, document cascade");
         for (String bucket : List.of(TestContainers.BUCKET, FEEDBACK_BUCKET)) {
             for (String key : storedObjectKeys(bucket)) {

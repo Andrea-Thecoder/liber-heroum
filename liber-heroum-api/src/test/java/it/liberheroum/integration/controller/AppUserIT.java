@@ -312,13 +312,15 @@ class AppUserIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void createAppUser_afterDeleteWithSameToken_recreatesUserWithNewId() {
-        UUID firstId = createAppUser();
+    void createAppUser_afterDeleteWithSameToken_returnsUnauthorizedAndCreatesNothing() {
+        createAppUser();
         mvc.delete().uri("/me").exchange();
 
-        UUID secondId = createAppUser();
+        MvcTestResult result = mvc.post().uri("/me").exchange();
 
-        assertThat(secondId).isNotEqualTo(firstId);
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.violations[0].message").isEqualTo("The account no longer exists");
+        assertThat(countRows("app_user")).isZero();
     }
 
     @Test

@@ -106,6 +106,7 @@ class AppUserServiceTest {
                 new PessimisticLocks(database), new ResourceAccessGuard(database, jwtInspector), planLimits, storageUsage,
                 new PlanLimitsConfig());
         lenient().when(jwtInspector.getSubject()).thenReturn(SUBJECT);
+        lenient().when(identityProviderAdmin.userExists(SUBJECT)).thenReturn(true);
         users = stubFindLeniently(database, AppUser.class);
     }
 

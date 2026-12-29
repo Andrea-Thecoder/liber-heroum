@@ -130,7 +130,11 @@ public class AppUserService {
         };
     }
 
+    // The token of a deleted account stays valid until it expires: without this check it would create the user again.
     private AppUser insertAppUser(String subject) {
+        if (!identityProviderAdmin.userExists(subject)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "The account no longer exists");
+        }
         AppUser user = new AppUser();
         user.setSubject(subject);
         try {

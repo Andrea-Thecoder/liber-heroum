@@ -31,6 +31,7 @@ public final class SupabaseStub {
     private static final String USERS_PATH = AUTH_PATH + "/admin/users/";
 
     private final Set<String> users = ConcurrentHashMap.newKeySet();
+    private final Set<String> deletedUsers = ConcurrentHashMap.newKeySet();
     private final ECKey signingKey;
     private final HttpServer server;
 
@@ -45,7 +46,7 @@ public final class SupabaseStub {
                 "{\"issuer\":\"" + issuer() + "\",\"jwks_uri\":\"" + issuer() + "/.well-known/jwks.json\"}"));
         server.createContext(AUTH_PATH + "/.well-known/jwks.json", exchange -> reply(exchange, 200,
                 new JWKSet(signingKey.toPublicJWK()).toString()));
-        server.createContext(USERS_PATH, this::deleteUser);
+        server.createContext(USERS_PATH, this::answerUsers);
         server.start();
     }
 
@@ -59,8 +60,18 @@ public final class SupabaseStub {
         return subject;
     }
 
+    public void registerAgain(String subject) {
+        deletedUsers.remove(subject);
+        users.add(subject);
+    }
+
     public boolean hasUser(String subject) {
         return users.contains(subject);
+    }
+
+    public void reset() {
+        users.clear();
+        deletedUsers.clear();
     }
 
     public String userToken() {
@@ -127,11 +138,22 @@ public final class SupabaseStub {
         return url() + AUTH_PATH;
     }
 
-    private void deleteUser(HttpExchange exchange) throws IOException {
+    // The users of @WithMockJwt are not registered here: they exist until they are deleted.
+    private void answerUsers(HttpExchange exchange) throws IOException {
         String subject = exchange.getRequestURI().getPath().substring(USERS_PATH.length());
-        if (!"DELETE".equals(exchange.getRequestMethod()) || !SECRET_KEY.equals(exchange.getRequestHeaders().getFirst("apikey"))) {
+        if (!SECRET_KEY.equals(exchange.getRequestHeaders().getFirst("apikey"))) {
             reply(exchange, 401, "{}");
-        } else if (users.remove(subject)) {
+            return;
+        }
+        boolean found = switch (exchange.getRequestMethod()) {
+            case "GET" -> !deletedUsers.contains(subject);
+            case "DELETE" -> {
+                deletedUsers.add(subject);
+                yield users.remove(subject);
+            }
+            default -> throw new IllegalStateException("Unexpected method " + exchange.getRequestMethod());
+        };
+        if (found) {
             reply(exchange, 200, "{}");
         } else {
             reply(exchange, 404, "{\"code\":404,\"error_code\":\"user_not_found\"}");

@@ -19,10 +19,12 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -32,6 +34,7 @@ class SupabaseIdentityProviderTest {
 
     private static final String SUBJECT = "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b";
     private static final long LOGIN = 1793117403L;
+    private static final Reply FOUND = new Reply(200, "{}");
     private static final Reply DELETED = new Reply(200, "{}");
     private static final Reply FAILED = new Reply(500, "{}");
     private static final Reply USER_NOT_FOUND = new Reply(404, "{\"code\":404,\"error_code\":\"user_not_found\"}");
@@ -82,6 +85,40 @@ class SupabaseIdentityProviderTest {
 
     private static Jwt tokenWithMethods(Object methods) {
         return token().claim("amr", methods).build();
+    }
+
+    @Test
+    void userExists_accountExists_returnsTrue() {
+        replies.add(FOUND);
+
+        boolean exists = provider.userExists(SUBJECT);
+
+        assertThat(exists).isTrue();
+        assertThat(requests).containsExactly("GET /auth/v1/admin/users/" + SUBJECT + " test-key");
+    }
+
+    @Test
+    void userExists_accountDeleted_returnsFalse() {
+        replies.add(USER_NOT_FOUND);
+
+        boolean exists = provider.userExists(SUBJECT);
+
+        assertThat(exists).isFalse();
+    }
+
+    private static Stream<Reply> answersThatSayNothingAboutTheUser() {
+        return Stream.of(FAILED, WRONG_ADDRESS);
+    }
+
+    @ParameterizedTest
+    @MethodSource("answersThatSayNothingAboutTheUser")
+    void userExists_unclearAnswer_throwsBadGateway(Reply reply) {
+        replies.add(reply);
+
+        Throwable thrown = catchThrowable(() -> provider.userExists(SUBJECT));
+
+        assertThat(thrown).isInstanceOfSatisfying(ResponseStatusException.class,
+                e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY));
     }
 
     @Test
