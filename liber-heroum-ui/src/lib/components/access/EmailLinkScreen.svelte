@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { access, type AccessGateway } from '#lib/access/gateway.js';
-	import { EXPIRED_LINK } from '#lib/access/problems.js';
+	import { SPENT_EMAIL_LINK } from '#lib/access/problems.js';
 	import { Submission } from '#lib/access/submission.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
-	import { formClasses } from './access.js';
 	import AccessCard from './AccessCard.svelte';
 	import AccessMessage from './AccessMessage.svelte';
 
@@ -17,20 +17,22 @@
 	const submission = new Submission();
 	let confirmed = $state(false);
 
-	async function submit(event: SubmitEvent): Promise<void> {
-		await submission.run(
-			event,
-			() => ({}),
-			async () => {
-				await gateway.verifyEmail(token);
-				confirmed = true;
-			}
-		);
+	async function confirm(): Promise<void> {
+		await submission.send(async () => {
+			await gateway.verifyEmail(token);
+			confirmed = true;
+		});
 	}
+
+	onMount(() => {
+		if (token !== '') {
+			void confirm();
+		}
+	});
 </script>
 
 {#if token === '' || submission.expired}
-	<AccessMessage title="Siamo spiacenti…" text={EXPIRED_LINK} to="/" action="Torna alla home" />
+	<AccessMessage title="Link non valido" text={SPENT_EMAIL_LINK} to="/accedi" action="Accedi" />
 {:else if confirmed}
 	<AccessMessage
 		title="Indirizzo email verificato"
@@ -41,9 +43,10 @@
 	/>
 {:else}
 	<AccessCard title="Verifica dell’indirizzo email" message={submission.failure}>
-		<form aria-label="Conferma dell’email" onsubmit={submit} class={formClasses}>
-			<p class="m-0 text-center">Conferma la validità del tuo indirizzo email.</p>
-			<Button type="submit" disabled={submission.sending} class="w-full">Continua</Button>
-		</form>
+		{#if submission.failure === null}
+			<p role="status" class="m-0 text-center">Sto confermando il tuo indirizzo email…</p>
+		{:else}
+			<Button onclick={confirm} class="w-full">Riprova</Button>
+		{/if}
 	</AccessCard>
 {/if}

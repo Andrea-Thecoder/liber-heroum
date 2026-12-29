@@ -7,8 +7,10 @@ import {
 	checkLogin,
 	checkNewPassword,
 	checkPasswordChange,
-	checkRegistration,
+	checkRegistrationData,
 	MISSING_PASSWORD,
+	PASSWORD_TOO_LONG,
+	PASSWORD_WEAK,
 	PASSWORDS_DIFFER,
 	REQUIRED_FIELD,
 	TOO_LONG
@@ -19,8 +21,7 @@ const registration = {
 	username: 'aragorn',
 	email: 'aragorn@esempio.it',
 	firstName: 'Aragorn',
-	lastName: 'Elessar',
-	password: 'granpasso'
+	lastName: 'Elessar'
 };
 
 describe('checkLogin', () => {
@@ -60,9 +61,29 @@ describe('checkEmail', () => {
 
 describe('checkNewPassword', () => {
 	it.each([
-		{ password: 'uno', confirm: 'uno', expected: {} },
+		{ password: 'Granpasso1!', confirm: 'Granpasso1!', expected: {} },
+		{ password: `Aa1!${'a'.repeat(68)}`, confirm: `Aa1!${'a'.repeat(68)}`, expected: {} },
+		{
+			password: 'granpasso',
+			confirm: 'granpasso',
+			expected: { password: PASSWORD_WEAK }
+		},
+		{
+			password: `Aa1!${'a'.repeat(69)}`,
+			confirm: `Aa1!${'a'.repeat(69)}`,
+			expected: { password: PASSWORD_TOO_LONG }
+		},
+		{
+			password: `Aa1!${'è'.repeat(35)}`,
+			confirm: `Aa1!${'è'.repeat(35)}`,
+			expected: { password: PASSWORD_TOO_LONG }
+		},
 		{ password: '', confirm: '', expected: { password: MISSING_PASSWORD } },
-		{ password: 'uno', confirm: 'due', expected: { passwordConfirm: PASSWORDS_DIFFER } }
+		{
+			password: 'Mellon-Mellon1',
+			confirm: 'mellon',
+			expected: { passwordConfirm: PASSWORDS_DIFFER }
+		}
 	])(
 		'checkNewPassword_"$password"And"$confirm"_returnsExpectedErrors',
 		({ password, confirm, expected }) => {
@@ -71,27 +92,26 @@ describe('checkNewPassword', () => {
 	);
 });
 
-describe('checkRegistration', () => {
-	it('checkRegistration_everythingValid_returnsNoErrors', () => {
-		expect(checkRegistration(registration, 'granpasso')).toEqual({});
+describe('checkRegistrationData', () => {
+	it('checkRegistrationData_everythingValid_returnsNoErrors', () => {
+		expect(checkRegistrationData(registration)).toEqual({});
 	});
 
-	it('checkRegistration_everythingEmpty_returnsAnErrorForEachField', () => {
-		const empty = { username: '', email: '', firstName: '', lastName: '', password: '' };
+	it('checkRegistrationData_everythingEmpty_returnsAnErrorForEachField', () => {
+		const empty = { username: '', email: '', firstName: '', lastName: '' };
 
-		expect(checkRegistration(empty, '')).toEqual({
+		expect(checkRegistrationData(empty)).toEqual({
 			username: REQUIRED_FIELD,
 			email: REQUIRED_FIELD,
 			firstName: REQUIRED_FIELD,
-			lastName: REQUIRED_FIELD,
-			password: MISSING_PASSWORD
+			lastName: REQUIRED_FIELD
 		});
 	});
 
 	it.each(['ab', 'a'.repeat(256)])(
-		'checkRegistration_usernameLengthOutOfRange_returnsError',
+		'checkRegistrationData_usernameLengthOutOfRange_returnsError',
 		(username) => {
-			expect(checkRegistration({ ...registration, username }, 'granpasso')).toEqual({
+			expect(checkRegistrationData({ ...registration, username })).toEqual({
 				username: BAD_USERNAME_LENGTH
 			});
 		}
@@ -100,7 +120,9 @@ describe('checkRegistration', () => {
 
 describe('checkPasswordChange', () => {
 	it('checkPasswordChange_currentMissingAndNewDifferent_returnsBothErrors', () => {
-		expect(checkPasswordChange({ currentPassword: '', password: 'uno' }, 'due')).toEqual({
+		expect(
+			checkPasswordChange({ currentPassword: '', password: 'Mellon-Mellon1' }, 'mellon')
+		).toEqual({
 			currentPassword: MISSING_PASSWORD,
 			passwordConfirm: PASSWORDS_DIFFER
 		});

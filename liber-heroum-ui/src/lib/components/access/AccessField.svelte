@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import type { FullAutoFill } from 'svelte/elements';
 	import Icon from '#lib/components/ui/Icon.svelte';
 
@@ -10,6 +10,7 @@
 		autocomplete: FullAutoFill;
 		required?: boolean;
 		focused?: boolean;
+		hint?: Snippet;
 		error?: string | undefined;
 		invalid?: boolean;
 	}
@@ -21,12 +22,17 @@
 		autocomplete,
 		required = false,
 		focused = false,
+		hint,
 		error,
 		invalid = error !== undefined
 	}: Props = $props();
 
 	const id = $props.id();
 	const errorId = `${id}-error`;
+	const hintId = `${id}-hint`;
+	const descriptions = $derived(
+		[hint !== undefined && hintId, error !== undefined && errorId].filter(Boolean).join(' ')
+	);
 
 	let input = $state<HTMLInputElement | null>(null);
 	let revealed = $state(false);
@@ -54,7 +60,7 @@
 			autocapitalize="none"
 			spellcheck="false"
 			aria-invalid={invalid}
-			aria-describedby={error === undefined ? undefined : errorId}
+			aria-describedby={descriptions || undefined}
 			class={[
 				'min-h-[48px] w-full rounded-[4px] border border-(color:--page-rule) bg-(--page) px-3.5 font-body text-[20px] text-page-ink focus-visible:border-(color:--page-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(color:--link) aria-invalid:border-(color:--danger)',
 				type === 'password' && 'pe-[52px]'
@@ -84,6 +90,9 @@
 			</button>
 		{/if}
 	</div>
+	{#if hint !== undefined}
+		<div id={hintId}>{@render hint()}</div>
+	{/if}
 	{#if error !== undefined}
 		<span id={errorId} aria-live="polite" class="text-[17px] leading-snug text-danger">{error}</span
 		>

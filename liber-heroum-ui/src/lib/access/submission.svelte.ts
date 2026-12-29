@@ -20,19 +20,29 @@ export class Submission {
 		this.failure = null;
 		this.errors = check();
 		if (Object.keys(this.errors).length === 0) {
-			this.sending = true;
-			try {
-				await action();
-			} catch (cause) {
-				this.report(cause);
-			} finally {
-				this.sending = false;
-			}
+			await this.send(action);
 		}
 		await tick();
 		if (form instanceof HTMLFormElement) {
 			form.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
 		}
+	}
+
+	async send(action: () => Promise<void>): Promise<void> {
+		this.failure = null;
+		this.sending = true;
+		try {
+			await action();
+		} catch (cause) {
+			this.report(cause);
+		} finally {
+			this.sending = false;
+		}
+	}
+
+	clear(): void {
+		this.errors = {};
+		this.failure = null;
 	}
 
 	private report(cause: unknown): void {

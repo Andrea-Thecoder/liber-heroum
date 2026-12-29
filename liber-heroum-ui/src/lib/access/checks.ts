@@ -1,12 +1,16 @@
-import type { Credentials, PasswordChange, Registration } from './gateway.js';
+import type { Credentials, PasswordChange, RegistrationData } from './gateway.js';
+import { respectsPasswordRules } from './password-rules.js';
 import { WRONG_CREDENTIALS, type FieldErrors } from './problems.js';
 
 const USERNAME_MIN = 3;
 const TEXT_MAX = 255;
+const PASSWORD_MAX_BYTES = 72;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const REQUIRED_FIELD = 'Compilare questo campo.';
 export const MISSING_PASSWORD = 'Inserisci la password.';
+export const PASSWORD_WEAK = 'La password non rispetta ancora tutte le regole.';
+export const PASSWORD_TOO_LONG = 'La password è troppo lunga: scegline una più corta.';
 export const PASSWORDS_DIFFER = 'Le password non coincidono.';
 export const BAD_EMAIL = 'Indirizzo email non valido.';
 export const BAD_USERNAME_LENGTH = `La lunghezza dev’essere compresa tra ${String(USERNAME_MIN)} e ${String(TEXT_MAX)} caratteri.`;
@@ -51,23 +55,32 @@ export function checkEmail(email: string): FieldErrors {
 	return onlyProblems({ email: emailProblem(email) });
 }
 
-export function checkNewPassword(password: string, passwordConfirm: string): FieldErrors {
+function newPasswordProblem(password: string): string | undefined {
 	if (password === '') {
-		return { password: MISSING_PASSWORD };
+		return MISSING_PASSWORD;
+	}
+	if (!respectsPasswordRules(password)) {
+		return PASSWORD_WEAK;
+	}
+	return new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES
+		? PASSWORD_TOO_LONG
+		: undefined;
+}
+
+export function checkNewPassword(password: string, passwordConfirm: string): FieldErrors {
+	const problem = newPasswordProblem(password);
+	if (problem !== undefined) {
+		return { password: problem };
 	}
 	return password === passwordConfirm ? {} : { passwordConfirm: PASSWORDS_DIFFER };
 }
 
-export function checkRegistration(
-	registration: Registration,
-	passwordConfirm: string
-): FieldErrors {
+export function checkRegistrationData(data: RegistrationData): FieldErrors {
 	return onlyProblems({
-		username: usernameProblem(registration.username),
-		email: emailProblem(registration.email),
-		firstName: textProblem(registration.firstName),
-		lastName: textProblem(registration.lastName),
-		...checkNewPassword(registration.password, passwordConfirm)
+		username: usernameProblem(data.username),
+		email: emailProblem(data.email),
+		firstName: textProblem(data.firstName),
+		lastName: textProblem(data.lastName)
 	});
 }
 

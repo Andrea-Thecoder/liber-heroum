@@ -3,7 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../../../routes/layout.css';
 import type { AccessGateway } from '#lib/access/gateway.js';
-import { AccessError, EXPIRED_LINK, NO_ANSWER, WRONG_CREDENTIALS } from '#lib/access/problems.js';
+import { PASSWORD_WEAK } from '#lib/access/checks.js';
+import {
+	AccessError,
+	EXPIRED_LINK,
+	NO_ANSWER,
+	SPENT_EMAIL_LINK,
+	WRONG_CREDENTIALS
+} from '#lib/access/problems.js';
 
 const { goto, openFresh } = vi.hoisted(() => ({
 	goto: vi.fn(() => Promise.resolve()),
@@ -127,13 +134,18 @@ describe('LoginScreen', () => {
 });
 
 describe('RegisterScreen', () => {
-	async function fillAll(): Promise<void> {
+	async function fillData(): Promise<void> {
 		await page.getByLabelText(/^Nome utente/).fill('aragorn');
 		await page.getByLabelText(/^Email/).fill('aragorn@esempio.it');
 		await page.getByLabelText(/^Nome(?! utente)/).fill('Aragorn');
 		await page.getByLabelText(/^Cognome/).fill('Elessar');
-		await page.getByLabelText(/^Password/).fill('granpasso');
-		await page.getByLabelText(/^Conferma password/).fill('granpasso');
+	}
+
+	async function fillAll(): Promise<void> {
+		await fillData();
+		await button('Continua').click();
+		await page.getByLabelText(/^Password/).fill('Granpasso1!');
+		await page.getByLabelText(/^Conferma password/).fill('Granpasso1!');
 	}
 
 	it('submit_validData_registersAndAsksToVerifyTheEmail', async () => {
@@ -149,11 +161,11 @@ describe('RegisterScreen', () => {
 			email: 'aragorn@esempio.it',
 			firstName: 'Aragorn',
 			lastName: 'Elessar',
-			password: 'granpasso'
+			password: 'Granpasso1!'
 		});
 	});
 
-	it('submit_emailTaken_showsTheErrorOnItsField', async () => {
+	it('submit_emailTaken_goesBackToTheEmailWithTheError', async () => {
 		const register = (): Promise<never> => Promise.reject(new AccessError('email-taken'));
 		render(RegisterScreen, { gateway: gatewayWith({ register }) });
 
@@ -163,16 +175,40 @@ describe('RegisterScreen', () => {
 		await expect
 			.element(page.getByLabelText(/^Email/))
 			.toHaveAccessibleDescription('Email già esistente.');
+		await expect.element(page.getByLabelText(/^Email/)).toHaveFocus();
+		await expect.element(page.getByLabelText(/^Email/)).toHaveValue('aragorn@esempio.it');
 	});
 
 	it('submit_emptyForm_sendsNothing', async () => {
 		const register = vi.fn<AccessGateway['register']>(() => Promise.resolve());
 		render(RegisterScreen, { gateway: gatewayWith({ register }) });
+		await fillData();
+		await button('Continua').click();
 
 		await button('Registrati').click();
 
 		await expect.element(page.getByText('Inserisci la password.')).toBeVisible();
 		expect(register).not.toHaveBeenCalled();
+	});
+
+	it('continue_missingData_staysOnTheFirstStep', async () => {
+		render(RegisterScreen, { gateway: gatewayWith({}) });
+
+		await button('Continua').click();
+
+		await expect.element(page.getByLabelText(/^Nome utente/)).toHaveFocus();
+		await expect.element(page.getByRole('status')).toHaveTextContent('Passo 1 di 2');
+	});
+
+	it('back_fromThePassword_keepsWhatWasWritten', async () => {
+		render(RegisterScreen, { gateway: gatewayWith({}) });
+		await fillAll();
+
+		await button('Indietro').click();
+
+		await expect.element(page.getByLabelText(/^Email/)).toHaveValue('aragorn@esempio.it');
+		await button('Continua').click();
+		await expect.element(page.getByLabelText(/^Password/)).toHaveValue('Granpasso1!');
 	});
 });
 
@@ -211,26 +247,63 @@ describe('ResetPasswordScreen', () => {
 		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve());
 		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
 
-		await field('Nuova password').fill('nuova');
-		await field('Conferma password').fill('nuova');
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon-Mellon1');
 		await button('Continua').click();
 
 		await expect.poll(() => goto.mock.calls).toEqual([['/accedi?avviso=password-cambiata']]);
-		expect(resetPassword).toHaveBeenCalledWith('abc', 'nuova');
+		expect(resetPassword).toHaveBeenCalledWith('abc', 'Mellon-Mellon1');
 	});
 
 	it('submit_expiredLink_offersANewOne', async () => {
 		const resetPassword = (): Promise<never> => Promise.reject(new AccessError('link-expired'));
 		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
 
-		await field('Nuova password').fill('nuova');
-		await field('Conferma password').fill('nuova');
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon-Mellon1');
 		await button('Continua').click();
 
 		await expect.element(page.getByText(EXPIRED_LINK)).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Chiedi un nuovo link' }))
 			.toHaveAttribute('href', '/password-dimenticata');
+	});
+
+	it('submit_weakPassword_showsTheErrorAndSendsNothing', async () => {
+		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve());
+		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
+
+		await field('Nuova password').fill('corta');
+		await field('Conferma password').fill('corta');
+		await button('Continua').click();
+
+		await expect.element(page.getByText(PASSWORD_WEAK)).toBeVisible();
+		expect(resetPassword).not.toHaveBeenCalled();
+	});
+
+	it('type_password_ticksTheRulesWhileWriting', async () => {
+		render(ResetPasswordScreen, { token: 'abc' });
+		const rules = page.getByRole('list', { name: 'Regole della password' });
+
+		await field('Nuova password').fill('Drago1');
+
+		await expect.element(rules).toHaveTextContent(/caratteri: manca/);
+		await expect.element(rules).toHaveTextContent(/minuscola: fatto/);
+		await expect.element(rules).toHaveTextContent(/maiuscola: fatto/);
+		await expect.element(rules).toHaveTextContent(/numero: fatto/);
+		await expect.element(rules).toHaveTextContent(/simbolo.*: manca/);
+	});
+
+	it('type_confirmation_ticksOnlyWhenThePasswordsMatch', async () => {
+		render(ResetPasswordScreen, { token: 'abc' });
+		const match = page.getByRole('list', { name: 'Conferma della password' });
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon');
+		await expect.element(match).toHaveTextContent('Le due password coincidono: manca');
+
+		await field('Conferma password').fill('Mellon-Mellon1');
+
+		await expect.element(match).toHaveTextContent('Le due password coincidono: fatto');
 	});
 
 	it('render_withoutToken_showsTheExpiredLink', async () => {
@@ -246,33 +319,51 @@ describe('ChangePasswordScreen', () => {
 		render(ChangePasswordScreen, { gateway: gatewayWith({ changePassword }) });
 
 		await field('Password attuale').fill('vecchia');
-		await field('Nuova password').fill('nuova');
-		await field('Conferma password').fill('nuova');
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon-Mellon1');
 		await button('Continua').click();
 
 		await expect.element(title()).toHaveTextContent('Password aggiornata');
 		expect(changePassword).toHaveBeenCalledWith({
 			currentPassword: 'vecchia',
-			password: 'nuova',
+			password: 'Mellon-Mellon1',
 			logoutOthers: true
 		});
 	});
 });
 
 describe('EmailLinkScreen', () => {
-	it('open_verifyLink_confirmsOnlyAfterTheClick', async () => {
+	it('open_validLink_confirmsWithoutAnyClick', async () => {
 		const verifyEmail = vi.fn<AccessGateway['verifyEmail']>(() => Promise.resolve());
-		render(EmailLinkScreen, {
-			token: 'abc',
-			gateway: gatewayWith({ verifyEmail })
-		});
-		await expect.element(title()).toHaveTextContent('Verifica dell’indirizzo email');
-		expect(verifyEmail).not.toHaveBeenCalled();
 
-		await button('Continua').click();
+		render(EmailLinkScreen, { token: 'abc', gateway: gatewayWith({ verifyEmail }) });
 
 		await expect.element(title()).toHaveTextContent('Indirizzo email verificato');
-		expect(verifyEmail).toHaveBeenCalledWith('abc');
+		expect(verifyEmail).toHaveBeenCalledExactlyOnceWith('abc');
+	});
+
+	it('open_linkAlreadyUsed_offersTheLogin', async () => {
+		const verifyEmail = (): Promise<never> => Promise.reject(new AccessError('link-expired'));
+
+		render(EmailLinkScreen, { token: 'abc', gateway: gatewayWith({ verifyEmail }) });
+
+		await expect.element(page.getByText(SPENT_EMAIL_LINK)).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Accedi' }))
+			.toHaveAttribute('href', '/accedi');
+	});
+
+	it('retry_afterServiceDown_confirms', async () => {
+		const verifyEmail = vi
+			.fn<AccessGateway['verifyEmail']>()
+			.mockRejectedValueOnce(new Error('down'))
+			.mockResolvedValueOnce();
+		render(EmailLinkScreen, { token: 'abc', gateway: gatewayWith({ verifyEmail }) });
+		await expect.element(page.getByRole('alert')).toHaveTextContent(NO_ANSWER);
+
+		await button('Riprova').click();
+
+		await expect.element(title()).toHaveTextContent('Indirizzo email verificato');
 	});
 });
 

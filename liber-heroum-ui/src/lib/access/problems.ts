@@ -30,6 +30,8 @@ interface Problem {
 
 export const WRONG_CREDENTIALS = 'Email o password non valide.';
 export const EXPIRED_LINK = 'Il link che hai cliccato è scaduto e non è più valido.';
+export const SPENT_EMAIL_LINK =
+	'Questo link è scaduto o è già stato usato. Se hai già confermato la tua email, accedi.';
 export const NO_ANSWER = 'Qualcosa non risponde. Riprova tra poco.';
 
 const PROBLEMS: Record<AccessReason, Problem> = {

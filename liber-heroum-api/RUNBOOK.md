@@ -238,6 +238,7 @@ L'immagine parte con il profilo `prod`. Se manca una variabile il backend non si
 - Il database si raggiunge solo con TLS e controllo del certificato (`docker/supabase-ca.crt`, pubblico, scade il 26 aprile 2031).
 - Le tabelle stanno nello schema `liber_heroum`, mai in `public`: Supabase pubblica `public` con la sua Data API.
 - Impostazioni del servizio, da pannello (Railway ha abbandonato i file `railway.json`): **Root Directory** `/liber-heroum-api`, **Healthcheck Path** `/api/v1/liber-heroum-api/readyz`. L'Actuator resta sulla porta `8081`, non pubblicata; Swagger è spento.
+- Supabase, da pannello: **Authentication → Sign In / Providers → Email → Minimum password length** a `11` e **Password requirements** con minuscole, maiuscole, numeri e simboli, come nel frontend (`access/password-rules.ts`); **Secure password change** e **Require current password when updating** accesi, **Enable magic links and email OTP** spento. Se cambia uno si cambia anche l'altro.
 - Bucket, da pannello: **Settings → Browser access (CORS)** con una regola per ogni origine del sito (esatta, senza `/` finale), poi **Deploy**. Senza la regola le immagini si vedono ma le schede PDF non si aprono ("Non riesco a leggere il PDF"). Se cambia l'indirizzo del sito si aggiornano la regola e `FRONTEND_ORIGIN`.
 
 ### Provare l'immagine
