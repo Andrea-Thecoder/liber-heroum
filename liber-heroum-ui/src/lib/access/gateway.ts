@@ -6,11 +6,14 @@ export interface Credentials {
 	remember: boolean;
 }
 
-export interface Registration {
+export interface RegistrationData {
 	username: string;
 	email: string;
 	firstName: string;
 	lastName: string;
+}
+
+export interface Registration extends RegistrationData {
 	password: string;
 }
 
