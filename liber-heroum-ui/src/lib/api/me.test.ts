@@ -7,7 +7,16 @@ const { api } = vi.hoisted(() => ({
 vi.mock('#lib/api/index.js', () => ({ getApi: () => api }));
 vi.mock('#lib/env.js', () => ({ getEnv: () => ({ VITE_API_BASE_URL: 'http://api.test/api' }) }));
 
-import { ensureAppUser } from '#lib/api/me.js';
+import { accountIsGone, AccountGoneError, ensureAppUser } from '#lib/api/me.js';
+
+const DELETED_ACCOUNT = {
+	error: {
+		title: 'UNAUTHORIZED',
+		status: 401,
+		violations: [{ message: 'The account no longer exists' }]
+	},
+	response: { status: 401 }
+};
 
 async function freshEnsureAppUser(): Promise<() => Promise<string>> {
 	vi.resetModules();
@@ -84,6 +93,12 @@ describe('app user', () => {
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining('app.cors.allowed-origins'));
 	});
 
+	it('says that the account does not exist any more when the server refuses it', async () => {
+		api.POST.mockResolvedValue(DELETED_ACCOUNT);
+
+		await expect(ensureAppUser()).rejects.toBeInstanceOf(AccountGoneError);
+	});
+
 	it('lets other failures through untouched', async () => {
 		api.POST.mockRejectedValue(new Error('Session expired'));
 
@@ -124,5 +139,29 @@ describe('ensureAppUser', () => {
 
 		expect(id).toBe('id-2');
 		expect(api.POST).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('accountIsGone', () => {
+	beforeEach(() => {
+		api.POST.mockReset();
+	});
+
+	it('is true when the server says that the account no longer exists', async () => {
+		api.POST.mockResolvedValue(DELETED_ACCOUNT);
+
+		await expect(accountIsGone()).resolves.toBe(true);
+	});
+
+	it('is false when the account is there', async () => {
+		api.POST.mockResolvedValue({ data: { payload: 'id-1' } });
+
+		await expect(accountIsGone()).resolves.toBe(false);
+	});
+
+	it('is false when the server fails for another reason', async () => {
+		api.POST.mockResolvedValue({ response: { status: 502 } });
+
+		await expect(accountIsGone()).resolves.toBe(false);
 	});
 });

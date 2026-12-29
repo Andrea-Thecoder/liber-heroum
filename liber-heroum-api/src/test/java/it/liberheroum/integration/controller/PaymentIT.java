@@ -5,6 +5,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 import com.jayway.jsonpath.JsonPath;
 import it.liberheroum.integration.support.AbstractIntegrationTest;
+import it.liberheroum.integration.support.TestContainers;
 import it.liberheroum.integration.support.TestJwt;
 import it.liberheroum.model.AppUser;
 import it.liberheroum.model.Payment;
@@ -235,8 +236,11 @@ class PaymentIT extends AbstractIntegrationTest {
     void findAllPayments_accountDeletedAndCreatedAgain_doesNotReturnOldPayments() {
         savePayment(createCurrentUser(), "Old account", PaymentStatus.SUCCEEDED, 2990, YESTERDAY);
         mvc.delete().uri("/me").with(USER).exchange();
+        TestContainers.SUPABASE.registerAgain(TestJwt.USER_SUBJECT);
         createCurrentUser();
 
-        assertThat(listDescriptions("")).isEmpty();
+        List<String> descriptions = listDescriptions("");
+
+        assertThat(descriptions).isEmpty();
     }
 }

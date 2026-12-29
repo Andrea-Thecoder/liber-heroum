@@ -85,6 +85,8 @@ const SENTENCES: Readonly<Record<string, string>> = {
 	'Recent authentication required': 'Per continuare devi accedere di nuovo',
 	'A more recent authentication is required': 'Per continuare devi accedere di nuovo',
 	'Access denied': 'Non hai il permesso di farlo',
+	'The account could not be verified on the authentication server, try again later':
+		'Non riesco a verificare il tuo account in questo momento: riprova tra poco',
 	'The account could not be deleted on the authentication server, try again later':
 		'Non riesco a chiudere il tuo accesso in questo momento e non ho cancellato niente: riprova tra poco.',
 	'An unexpected error occurred': 'Si è verificato un errore imprevisto: riprova più tardi'

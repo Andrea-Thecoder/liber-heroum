@@ -70,6 +70,10 @@ describe('translateMessage sentences', () => {
 			'The account could not be deleted on the authentication server, try again later',
 			'Non riesco a chiudere il tuo accesso in questo momento e non ho cancellato niente: riprova tra poco.'
 		],
+		[
+			'The account could not be verified on the authentication server, try again later',
+			'Non riesco a verificare il tuo account in questo momento: riprova tra poco'
+		],
 		['Feedback not found', 'Messaggio non trovato'],
 		['Not Found', 'Questa pagina non esiste.'],
 		['The diary is full (100 pages)', 'Il diario è pieno: 100 pagine su 100'],

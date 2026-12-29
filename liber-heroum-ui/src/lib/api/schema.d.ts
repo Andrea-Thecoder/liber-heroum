@@ -291,7 +291,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in the logged-in user
-         * @description To be called once after every login. Creates the user in the backend the first time, and returns the identifier of the user. It is idempotent: calling it again returns the same identifier.
+         * @description To be called once after every login. Creates the user in the backend the first time, and returns the identifier of the user. It is idempotent: calling it again returns the same identifier. Before creating the user it checks that the account still exists on the authentication server: the token of a deleted account answers 401 and creates nothing.
          */
         post: operations["createAppUser"];
         /**
@@ -3538,15 +3538,26 @@ export interface operations {
                     "application/json": components["schemas"]["SimpleResultDTOUUID"];
                 };
             };
-            /** @description Missing, expired or invalid token */
+            /** @description Missing, expired or invalid token, or the account no longer exists */
             401: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
             };
             /** @description The user was modified at the same time by another request, try again */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description The authentication server did not say whether the account exists: nothing is created, try again later */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
