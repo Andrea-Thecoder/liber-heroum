@@ -128,6 +128,12 @@ describe('resetPassword', () => {
 
 		expect(client.verifyOtp).toHaveBeenCalledOnce();
 	});
+
+	it('resetPassword_devicesNotSignedOut_saysThePasswordChangedAnyway', async () => {
+		client.signOut.mockResolvedValue(failure('unexpected_failure'));
+
+		await expect(gateway.resetPassword('t4', 'nuova')).resolves.toBe('changed-devices-connected');
+	});
 });
 
 describe('changePassword', () => {
@@ -155,5 +161,48 @@ describe('changePassword', () => {
 		await gateway.changePassword({ ...change, logoutOthers: false });
 
 		expect(client.signOut).not.toHaveBeenCalled();
+	});
+
+	it('changePassword_othersNotSignedOut_saysThePasswordChangedAnyway', async () => {
+		client.signOut.mockResolvedValue(failure('unexpected_failure'));
+
+		await expect(gateway.changePassword(change)).resolves.toBe('changed-devices-connected');
+	});
+});
+
+describe('refusals of the service', () => {
+	it.each([
+		{
+			action: 'register',
+			method: client.signUp,
+			code: 'weak_password',
+			reason: 'password-rejected',
+			run: () => gateway.register(registration)
+		},
+		{
+			action: 'resendVerification',
+			method: client.resend,
+			code: 'over_email_send_rate_limit',
+			reason: 'too-soon',
+			run: () => gateway.resendVerification('aragorn@esempio.it')
+		},
+		{
+			action: 'verifyEmail',
+			method: client.verifyOtp,
+			code: 'otp_expired',
+			reason: 'link-expired',
+			run: () => gateway.verifyEmail('t5')
+		},
+		{
+			action: 'requestPasswordReset',
+			method: client.resetPasswordForEmail,
+			code: 'over_request_rate_limit',
+			reason: 'too-many',
+			run: () => gateway.requestPasswordReset('aragorn@esempio.it')
+		}
+	])('$action_refused_rejectsWith_$reason', async ({ method, code, reason, run }) => {
+		method.mockResolvedValue(failure(code));
+
+		await expect(run()).rejects.toMatchObject({ reason });
 	});
 });

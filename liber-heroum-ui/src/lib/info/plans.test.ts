@@ -68,26 +68,31 @@ function withRow(row: unknown): unknown {
 describe('parsePlans', () => {
 	it('reads true as an included feature', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: true, premium: true }));
+
 		expect(parsed.groups[0]?.rows[0]?.free).toEqual({ kind: 'yes' });
 	});
 
 	it('reads false as a feature that is not included', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: false, premium: true }));
+
 		expect(parsed.groups[0]?.rows[0]?.free).toEqual({ kind: 'no' });
 	});
 
 	it('reads a string as the limit written in the cell', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: '3', premium: 'Molte' }));
+
 		expect(parsed.groups[0]?.rows[0]?.premium).toEqual({ kind: 'text', text: 'Molte' });
 	});
 
 	it('treats a row as available now when soon is missing', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: true, premium: true }));
+
 		expect(parsed.groups[0]?.rows[0]?.soon).toBe(false);
 	});
 
 	it('keeps soon when the row says it', () => {
 		const parsed = parsePlans(withRow({ label: 'x', free: true, premium: true, soon: true }));
+
 		expect(parsed.groups[0]?.rows[0]?.soon).toBe(true);
 	});
 
@@ -155,6 +160,7 @@ describe('parsePlans', () => {
 			...(withRow({ label: 'x', free: true, premium: true }) as object),
 			note: '* Nota'
 		});
+
 		expect(parsed.note).toBe('* Nota');
 	});
 
@@ -178,11 +184,13 @@ describe('plans.json', () => {
 		const cells = PLAN_GROUPS.flatMap((group) =>
 			group.rows.flatMap((row) => [row.free, row.premium])
 		);
+
 		expect(cells.map((cell) => typeof cell.kind)).not.toContain('undefined');
 	});
 
 	it('explains the asterisk used in the table', () => {
 		const labels = PLAN_GROUPS.flatMap((group) => group.rows.map((row) => row.label));
+
 		expect(labels).toContain('Personaggi per account*');
 		expect(PLAN_NOTE).toBe(
 			'* Per personaggi si intende una combinazione di personaggi e/o master.'

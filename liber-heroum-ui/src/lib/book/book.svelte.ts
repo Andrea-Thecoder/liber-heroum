@@ -78,6 +78,11 @@ export interface TurnSnapshot {
 	to: Slot[];
 }
 
+interface DraftMove {
+	draft: Draft;
+	page: number;
+}
+
 export interface SaveFailure {
 	page: number;
 	message: string;
@@ -258,6 +263,7 @@ export class DiaryBook {
 	private applyDrafts(): void {
 		const restored: number[] = [];
 		const strays: Draft[] = [];
+		const moves: DraftMove[] = [];
 		for (const [page, draft] of [...this.leftovers]) {
 			if (this.dirty.has(page)) {
 				this.leftovers.delete(page);
@@ -268,11 +274,19 @@ export class DiaryBook {
 				draft.pageId !== null && here?.id !== draft.pageId ? this.loadedMove(draft) : undefined;
 			if (moved !== undefined) {
 				this.leftovers.delete(page);
-				this.dropDraft(draft);
+				moves.push({ draft, page: moved });
 				continue;
 			}
 			const verdict = judgeDraft(draft, here, this.total);
 			if (verdict === 'wait') {
+				continue;
+			}
+			if (verdict === 'conflict') {
+				if (this.conflict === null && this.visible.includes(page)) {
+					this.leftovers.delete(page);
+					this.reopen(draft);
+					this.conflict = { page };
+				}
 				continue;
 			}
 			this.leftovers.delete(page);
@@ -284,12 +298,7 @@ export class DiaryBook {
 				strays.push(draft);
 				continue;
 			}
-			this.pages.set(page, {
-				id: draft.pageId,
-				content: draft.content,
-				version: draft.baseVersion
-			});
-			this.dirty.add(page);
+			this.reopen(draft);
 			restored.push(page);
 		}
 		if (restored.length > 0) {
@@ -300,12 +309,40 @@ export class DiaryBook {
 		if (strays.length > 0) {
 			void this.recover(strays);
 		}
+		this.follow(moves);
 	}
 
-	private loadedMove(draft: Draft): { page: number; state: PageState } | undefined {
+	private follow(moves: DraftMove[]): void {
+		if (moves.length === 0) {
+			return;
+		}
+		for (const { draft } of moves) {
+			this.dropDraft(draft);
+		}
+		for (const { draft, page } of moves) {
+			if (!this.dirty.has(page)) {
+				const moved = { ...draft, page };
+				this.leftovers.set(page, moved);
+				this.options.drafts.put(moved).catch(() => undefined);
+			}
+		}
+		this.applyDrafts();
+	}
+
+	private reopen(draft: Draft): void {
+		this.pages.set(draft.page, {
+			id: draft.pageId,
+			content: draft.content,
+			version: draft.baseVersion
+		});
+		this.dirty.add(draft.page);
+		this.editors.get(draft.page)?.editor.commands.setContent(draft.content, { emitUpdate: false });
+	}
+
+	private loadedMove(draft: Draft): number | undefined {
 		for (const [page, state] of this.pages) {
 			if (state.id !== null && state.id === draft.pageId && page !== draft.page) {
-				return { page, state };
+				return page;
 			}
 		}
 		return undefined;
@@ -333,6 +370,7 @@ export class DiaryBook {
 			return;
 		}
 		this.total = scan.total;
+		const moves: DraftMove[] = [];
 		for (const draft of strays) {
 			const found = draft.pageId === null ? undefined : scan.found.get(draft.pageId);
 			if (found === undefined) {
@@ -347,8 +385,9 @@ export class DiaryBook {
 				});
 				this.lastSaved.set(found.pageNumber, found.content);
 			}
-			this.dropDraft(draft);
+			moves.push({ draft, page: found.pageNumber });
 		}
+		this.follow(moves);
 		this.schedule();
 	}
 
@@ -721,6 +760,8 @@ export class DiaryBook {
 				if (current.content === content) {
 					this.dirty.delete(page);
 					this.forget(page);
+				} else {
+					this.writeDraft(page);
 				}
 			}
 			if (state.id === null) {
@@ -789,7 +830,9 @@ export class DiaryBook {
 		this.conflict = null;
 		if (choice === 'mine' && mine !== undefined) {
 			this.pages.set(page, { id: mine.id, content: mine.content, version: fresh.version });
-			return this.flush();
+			const saved = await this.flush();
+			this.applyDrafts();
+			return saved;
 		}
 		this.pages.set(page, { id: fresh.id, content: fresh.content, version: fresh.version });
 		this.dirty.delete(page);
@@ -800,6 +843,7 @@ export class DiaryBook {
 		if (this.dirty.size > 0) {
 			this.schedule();
 		}
+		this.applyDrafts();
 		return true;
 	}
 
@@ -1162,6 +1206,7 @@ export class DiaryBook {
 		}
 		this.focus = focus;
 		this.activePage = null;
+		this.applyDrafts();
 		this.options.onview(spreadOf(focus));
 	}
 
@@ -1181,6 +1226,7 @@ export class DiaryBook {
 				}
 				this.focus = target;
 				this.activePage = null;
+				this.applyDrafts();
 				if (target !== focus) {
 					this.options.onview(spreadOf(target));
 				}

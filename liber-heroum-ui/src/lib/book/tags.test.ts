@@ -74,6 +74,7 @@ describe('post-it look', () => {
 
 	it('keeps the tilt within a couple of degrees', () => {
 		const limit = Math.floor(POSTIT_TILTS / 2);
+
 		expect(Math.abs(postitTilt('combat'))).toBeLessThanOrEqual(limit);
 		expect(Math.abs(postitTilt('pnj'))).toBeLessThanOrEqual(limit);
 	});
@@ -82,6 +83,7 @@ describe('post-it look', () => {
 		const colours = new Set(
 			['combat', 'pnj', 'Erebor', 'indizi', 'mappa', 'taverna'].map(postitColor)
 		);
+
 		expect(colours.size).toBeGreaterThan(1);
 	});
 });
@@ -112,7 +114,9 @@ describe('pagesLabel', () => {
 describe('updatePageTag', () => {
 	it('sends the tag of the page and returns the tag that was saved', async () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ data: { tag: 'Erebor' } });
+
 		const saved = await updatePageTag(fakeApi({ PUT }), 'p1', 'erebor');
+
 		expect(PUT).toHaveBeenCalledWith('/pages/{id}/tag', {
 			params: { path: { id: 'p1' } },
 			body: { tag: 'erebor' }
@@ -122,18 +126,22 @@ describe('updatePageTag', () => {
 
 	it('removes the tag with null', async () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ data: { tag: null } });
+
 		expect(await updatePageTag(fakeApi({ PUT }), 'p1', null)).toBeNull();
 		expect(PUT.mock.calls[0]?.[1]).toEqual({ params: { path: { id: 'p1' } }, body: { tag: null } });
 	});
 
 	it('returns null when the answer has no tag', async () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ data: {} });
+
 		expect(await updatePageTag(fakeApi({ PUT }), 'p1', null)).toBeNull();
 	});
 
 	it('says the page is gone on a 404', async () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status: 404 } });
+
 		const failure = updatePageTag(fakeApi({ PUT }), 'p1', 'a');
+
 		await expect(failure).rejects.toBeInstanceOf(MissingPageError);
 		await expect(failure).rejects.toThrow(MISSING_PAGE_MESSAGE);
 	});
@@ -147,14 +155,18 @@ describe('updatePageTag', () => {
 			},
 			response: { status: 400 }
 		});
+
 		const failure = updatePageTag(fakeApi({ PUT }), 'p1', 'a');
+
 		await expect(failure).rejects.toBeInstanceOf(RejectedTagError);
 		await expect(failure).rejects.toThrow('Un diario può avere al massimo 10 tag diversi');
 	});
 
 	it('throws a plain error for any other failure', async () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status: 500 } });
+
 		const failure = updatePageTag(fakeApi({ PUT }), 'p1', 'a');
+
 		await expect(failure).rejects.toThrow(Error);
 		await expect(failure).rejects.not.toBeInstanceOf(RejectedTagError);
 		await expect(failure).rejects.not.toBeInstanceOf(MissingPageError);
@@ -171,11 +183,13 @@ describe('fetchDiaryTags', () => {
 				page: 1
 			}
 		});
+
 		const result = await fetchDiaryTags(fakeApi({ GET }), 'd1', {
 			name: '  com ',
 			page: 1,
 			size: 8
 		});
+
 		expect(GET).toHaveBeenCalledWith('/diaries/{diaryId}/tags', {
 			params: { path: { diaryId: 'd1' }, query: { page: 1, size: 8, name: 'com' } }
 		});
@@ -192,7 +206,9 @@ describe('fetchDiaryTags', () => {
 
 	it('leaves out an empty filter', async () => {
 		const GET = vi.fn<Call>().mockResolvedValue({ data: { list: [] } });
+
 		await fetchDiaryTags(fakeApi({ GET }), 'd1', { name: ' ', page: 2, size: 50 });
+
 		expect(GET).toHaveBeenCalledWith('/diaries/{diaryId}/tags', {
 			params: { path: { diaryId: 'd1' }, query: { page: 2, size: 50 } }
 		});
@@ -200,6 +216,7 @@ describe('fetchDiaryTags', () => {
 
 	it('throws a readable error when the call fails', async () => {
 		const GET = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status: 500 } });
+
 		await expect(
 			fetchDiaryTags(fakeApi({ GET }), 'd1', { name: '', page: 1, size: 50 })
 		).rejects.toThrow();

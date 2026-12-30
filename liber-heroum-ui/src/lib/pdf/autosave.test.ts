@@ -54,6 +54,19 @@ describe('AutoSaver', () => {
 		expect(run).toHaveBeenCalledOnce();
 	});
 
+	it('gives the next change the whole pause after a save', () => {
+		delay = 10000;
+		saver.touch();
+		vi.advanceTimersByTime(10000);
+		vi.advanceTimersByTime(AUTOSAVE_MAX_WAIT);
+		run.mockClear();
+
+		saver.touch();
+		vi.advanceTimersByTime(9999);
+
+		expect(run).not.toHaveBeenCalled();
+	});
+
 	it('never goes below the pause when the pause is longer than the limit', () => {
 		delay = 30000;
 		saver.touch();

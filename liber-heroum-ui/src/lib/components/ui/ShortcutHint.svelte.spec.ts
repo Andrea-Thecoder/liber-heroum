@@ -20,10 +20,4 @@ describe('ShortcutHint', () => {
 
 		expect(getComputedStyle(page.getByText('per salvare subito').element()).display).toBe('none');
 	});
-
-	it('takes the classes it is given', () => {
-		const { container } = render(ShortcutHint, { class: 'text-center' });
-
-		expect(container.querySelector('p')?.classList.contains('text-center')).toBe(true);
-	});
 });

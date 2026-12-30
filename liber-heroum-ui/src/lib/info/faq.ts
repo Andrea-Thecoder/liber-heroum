@@ -1,3 +1,5 @@
+import { MAX_SHEET_LABEL } from '#lib/sheets/format.js';
+
 export interface FaqItem {
 	question: string;
 	answer: string;
@@ -17,22 +19,22 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Che cos’è Liber Heroum?',
 				answer:
-					'È un diario per chi gioca di ruolo. Crei un personaggio (o un profilo Master), gli rilegi uno o più diari e scrivi le sue cronache pagina dopo pagina, su due pagine affiancate come in un libro vero.'
+					'È un diario per chi gioca di ruolo. Crei il tuo personaggio, gli rileghi un diario e racconti quello che gli succede, sessione dopo sessione. Si scrive su due pagine affiancate, che poi sfogli come quelle di un libro.'
 			},
 			{
 				question: 'Devo pagare?',
 				answer:
-					'No. Il piano gratuito include tutto ciò che serve per scrivere. Un piano Premium è in preparazione: trovi il confronto nella pagina Piani.'
+					'No, il piano gratuito basta per scrivere e non scade. Sto preparando anche un piano Premium per chi ha bisogno di più spazio: nella pagina Piani trovi il confronto.'
 			},
 			{
 				question: 'Posso usarlo da telefono e da tablet?',
 				answer:
-					'Sì. Su telefono vedi una pagina alla volta, su tablet due pagine in scala. Non serve installare nulla.'
+					'Sì, dal browser e senza installare nulla. Sul telefono vedi una pagina alla volta, sugli schermi più grandi due affiancate.'
 			},
 			{
 				question: 'Posso usarlo se faccio il master?',
 				answer:
-					'Sì. Alla creazione scegli se è un personaggio o un Master: i diari funzionano nello stesso modo, e il tipo non si cambia dopo.'
+					'Certo. Quando crei un nuovo profilo scegli tra personaggio e master, e i diari funzionano allo stesso modo. Pensaci un attimo prima di confermare, perché dopo il tipo non si può cambiare.'
 			}
 		]
 	},
@@ -43,22 +45,22 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Quante pagine può avere un diario?',
 				answer:
-					'Fino a cento. Le pagine nascono da sole quando riempi quella corrente: non c’è un pulsante «aggiungi».'
+					'Fino a cento. Non devi aggiungerle tu: quando una pagina è piena, si apre la successiva.'
 			},
 			{
 				question: 'Come si formatta il testo?',
 				answer:
-					'Con la barra sopra il libro: titoli, grassetto, corsivo, sottolineato, elenchi, citazioni, allineamento e linea di separazione.'
+					'Con la barra sopra il libro. Ci trovi titoli, grassetto, corsivo, sottolineato, colore del testo, elenchi, citazioni, allineamento e linea di separazione.'
 			},
 			{
-				question: 'Posso scrivere senza connessione?',
+				question: 'Cosa succede se cade la connessione mentre scrivo?',
 				answer:
-					'Per un po’ sì: se la connessione cade, il testo resta in una copia sul dispositivo e l’app riprova da sola a salvarlo. Non è una sincronizzazione completa: appena puoi, riconnettiti.'
+					'Puoi continuare a scrivere sulla pagina aperta: l’app riprova a salvare da sola e lo fa appena torna la rete. Fino a quel momento non chiudere e non ricaricare il diario, altrimenti rischi di perdere le ultime modifiche. Quando leggi «Salvato» sei al sicuro.'
 			},
 			{
 				question: 'Cosa succede se apro lo stesso diario su due dispositivi?',
 				answer:
-					'Se la stessa pagina è stata modificata altrove, l’app te lo dice prima di sovrascrivere e ti lascia scegliere quale versione tenere.'
+					'Puoi farlo. Se però la stessa pagina è stata modificata anche altrove, l’app si ferma prima di salvare e ti chiede quale versione tenere. L’altra viene sostituita, quindi dai un’occhiata prima di scegliere.'
 			}
 		]
 	},
@@ -68,17 +70,17 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 		items: [
 			{
 				question: 'Posso caricare la scheda del mio personaggio?',
-				answer:
-					'Sì, in formato PDF, dalla pagina del personaggio, scheda «Schede del personaggio». Puoi tenerne più di una.'
+				answer: `Sì, in PDF e fino a ${MAX_SHEET_LABEL}. Apri il personaggio e vai in «Schede del personaggio». Quante puoi tenerne dipende dal piano: i numeri sono nella pagina Piani.`
 			},
 			{
 				question: 'Posso compilare la scheda dentro l’app?',
 				answer:
-					'Sì, se il PDF ha i campi compilabili standard. Le scansioni e i vecchi moduli non sono supportati.'
+					'Sì, se il PDF ha dei campi compilabili. Le scansioni e alcuni moduli di vecchio tipo non li hanno, o usano un formato che l’app non legge: in quel caso la scheda non si può compilare.'
 			},
 			{
 				question: 'Che file posso caricare come immagine?',
-				answer: 'PNG, JPEG o WebP, per l’avatar e per le copertine.'
+				answer:
+					'PNG, JPEG o WebP. Vale per l’immagine del profilo, per quella dei personaggi e per le copertine dei diari.'
 			}
 		]
 	},
@@ -88,21 +90,22 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 		items: [
 			{
 				question: 'I miei diari sono privati?',
-				answer: 'Sì. Per ora li vedi solo tu: la condivisione con altri non c’è ancora.'
+				answer:
+					'Sì, nell’app li vedi solo tu. Oggi non c’è modo di condividerli con altri giocatori.'
 			},
 			{
 				question: 'Posso esportare i miei dati?',
 				answer:
-					'Per ora su richiesta, scrivendomi. Un’esportazione automatica è nella lista dei lavori.'
+					'Sì, quando vuoi. Nel profilo premi «Scarica i miei dati» e ricevi un file ZIP con storie e diari in PDF, le schede, le immagini e i pagamenti. Per sicurezza potrei chiederti di nuovo la password.'
 			},
 			{
 				question: 'Come cambio l’email?',
-				answer: 'Dall’app non si può. Se non puoi più usare il tuo indirizzo, scrivimi.'
+				answer: 'Per ora dall’app non si può. Scrivimi dalla pagina Contatti e ci penso io.'
 			},
 			{
 				question: 'Come elimino l’account?',
 				answer:
-					'Dal profilo, in fondo alla pagina. Eliminando l’account spariscono tutti i dati: personaggi, schede, diari, pagine, tag e file. Non si torna indietro.'
+					'Dal profilo, in fondo alla pagina. Vengono cancellati per sempre personaggi, storie, diari, schede e immagini, e non posso recuperarli nemmeno io. Se vuoi conservare qualcosa, scarica prima una copia dei tuoi dati.'
 			}
 		]
 	},
@@ -113,12 +116,17 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Cosa cambierà con Premium?',
 				answer:
-					'Più spazio per file e funzioni extra. Le voci sono ancora in definizione: vedi la tabella nella pagina Piani.'
+					'Avrai più spazio per immagini e PDF, più schede per personaggio e nessun limite al numero di personaggi e diari. Prezzo e funzioni extra sono ancora da definire: la pagina Piani riporta quello che è previsto oggi.'
 			},
 			{
 				question: 'Cosa resta gratis?',
 				answer:
-					'Scrivere, rilegare diari e caricare le tue schede: è il cuore dell’app. Cosa cambierà con Premium è ancora da definire.'
+					'Scrivere i diari, usare i tag e caricare e compilare le schede. Ci sono dei limiti sul numero di personaggi, diari e schede e sullo spazio per i file: li trovi tutti nella pagina Piani.'
+			},
+			{
+				question: 'Cosa succede se raggiungo un limite?',
+				answer:
+					'Quello che hai già creato resta al suo posto e puoi continuare a scriverci. Per aggiungere altro devi prima eliminare qualcosa che non ti serve più.'
 			}
 		]
 	}

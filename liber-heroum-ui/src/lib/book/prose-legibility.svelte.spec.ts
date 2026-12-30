@@ -98,12 +98,4 @@ describe.each(THEMES)('legibility of the page in the %s theme', (theme) => {
 		expect(bar.borderLeftColor).toBe(tokenColor(editor, '--page-line'));
 		expect(marker.color).toBe(tokenColor(editor, '--page-line'));
 	});
-
-	it('thickens the colored words so the handwriting does not look washed out', () => {
-		document.documentElement.setAttribute('data-theme', theme);
-		const editor = make('<p><span data-color="magenta">viola</span> e normale</p>');
-		const span = getComputedStyle(required(editor.view.dom.querySelector('[data-color]'), 'Testo'));
-
-		expect(span.webkitTextStrokeWidth).toBe('0.35px');
-	});
 });

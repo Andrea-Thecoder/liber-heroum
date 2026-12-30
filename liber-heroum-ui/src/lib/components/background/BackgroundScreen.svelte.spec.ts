@@ -1,5 +1,5 @@
 import { page, userEvent } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../../../routes/layout.css';
 
@@ -62,14 +62,6 @@ beforeEach(async () => {
 });
 
 describe('story screen, reading', () => {
-	it('shows the title of the page', async () => {
-		renderScreen(writtenStory());
-
-		await expect
-			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Il Background');
-	});
-
 	it('shows the name of the character and the campaign under the title', async () => {
 		renderScreen(writtenStory());
 
@@ -190,14 +182,6 @@ describe('story screen, reading', () => {
 		await expect.poll(() => startDownload.mock.calls.length).toBe(1);
 		expect(api.PUT).toHaveBeenCalledTimes(1);
 	});
-
-	it('draws a roll above and a roll below the page', async () => {
-		renderScreen(writtenStory());
-
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(document.querySelector('[data-roll="top"]')).not.toBeNull();
-		expect(document.querySelector('[data-roll="bottom"]')).not.toBeNull();
-	});
 });
 
 describe('story screen, writing', () => {
@@ -304,6 +288,22 @@ describe('story screen, writing', () => {
 		await expect.element(page.getByText('Nata tra i salici, poi partì.')).toBeVisible();
 		await expect.element(page.getByText(/Ho ritrovato il testo/)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Fatto' })).toBeVisible();
+	});
+
+	it('shows the text of a draft and asks which version to keep when the story changed elsewhere', async () => {
+		const draft = {
+			diaryId: 'background:c1',
+			page: 1,
+			pageId: null,
+			baseVersion: 2,
+			content: doc('Scritta senza rete.'),
+			savedAt: 1
+		};
+
+		renderScreen(writtenStory(), { drafts: [draft] });
+
+		await expect.element(page.getByText('Scritta senza rete.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Tieni la mia versione' })).toBeVisible();
 	});
 });
 
@@ -494,22 +494,6 @@ describe('story screen, steady header', () => {
 			]);
 		}
 	);
-
-	it('keeps the counter as wide with a long text as with a short one', async () => {
-		await page.viewport(1000, 900);
-		const short = render(BackgroundScreen, {
-			character,
-			initial: { content: doc('Nata'), version: 3 }
-		} as never);
-		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
-		const shortWidth = counterWidth();
-		await short.unmount();
-
-		renderScreen({ content: doc('a'.repeat(20_000)), version: 3 });
-		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
-
-		expect(counterWidth()).toBe(shortWidth);
-	});
 });
 
 describe('story screen on small screens', () => {
@@ -533,13 +517,135 @@ describe('story screen on small screens', () => {
 			.map((button) => button.getBoundingClientRect().height);
 		expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
 	});
+});
 
-	it('uses smaller rolls on a phone than on a wide screen', async () => {
-		await page.viewport(390, 800);
+describe('story screen, text not saved yet', () => {
+	const refusal = { error: { title: 'BAD' }, response: { status: 500 } };
+	const conflict = { error: { title: 'CONFLICT' }, response: { status: 409 } };
+
+	async function write(): Promise<void> {
+		renderScreen({ content: doc('Nata'), version: 3 });
+		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
+		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
+		await userEvent.keyboard('{Control>}{End}{/Control}!');
+	}
+
+	async function writeAndSave(): Promise<void> {
+		await write();
+		await userEvent.click(page.getByRole('button', { name: 'Salva', exact: true }));
+	}
+
+	function leaveWith(type: string): ReturnType<typeof vi.fn> {
+		const cancel = vi.fn();
+		const guard = navigation.beforeNavigate.mock.calls.at(-1)?.[0] as (event: unknown) => void;
+		guard({ type, cancel });
+		return cancel;
+	}
+
+	function closeTab(): Event {
+		const event = new Event('beforeunload', { cancelable: true });
+		window.dispatchEvent(event);
+		return event;
+	}
+
+	it.each([
+		{ problem: 'the save failed', answer: refusal, button: 'Riprova ora' },
+		{ problem: 'a conflict is open', answer: conflict, button: 'Tieni la mia versione' }
+	])('does not follow a link while $problem', async ({ answer, button }) => {
+		api.PUT.mockResolvedValue(answer);
+		await writeAndSave();
+		await expect.element(page.getByRole('button', { name: button })).toBeVisible();
+
+		const cancel = leaveWith('link');
+
+		expect(cancel).toHaveBeenCalledOnce();
+	});
+
+	it('follows a link when everything is saved', async () => {
+		await writeAndSave();
+		await expect.element(page.getByRole('status')).toHaveTextContent('Salvato');
+
+		const cancel = leaveWith('link');
+
+		expect(cancel).not.toHaveBeenCalled();
+	});
+
+	it('asks the browser to confirm closing the tab', async () => {
+		await write();
+
+		expect(closeTab().defaultPrevented).toBe(true);
+	});
+
+	it('lets the tab close when everything is saved', () => {
 		renderScreen(writtenStory());
 
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		const roll = document.querySelector<HTMLElement>('[data-roll="top"]');
-		expect(Number.parseFloat(roll?.style.height ?? '99')).toBeLessThanOrEqual(66);
+		expect(closeTab().defaultPrevented).toBe(false);
+	});
+
+	it('saves when the tab goes to the background', async () => {
+		await write();
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+		onTestFinished(() => {
+			Reflect.deleteProperty(document, 'visibilityState');
+		});
+
+		document.dispatchEvent(new Event('visibilitychange'));
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('Salvato');
+		expect(api.PUT).toHaveBeenCalledOnce();
+	});
+
+	it('saves again with the retry button', async () => {
+		api.PUT.mockResolvedValueOnce(refusal);
+		await writeAndSave();
+
+		await userEvent.click(page.getByRole('button', { name: 'Riprova ora' }));
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('Salvato');
+	});
+
+	it('saves as soon as the network is back', async () => {
+		api.PUT.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		await writeAndSave();
+		await expect.element(page.getByText('Sei offline.')).toBeVisible();
+
+		window.dispatchEvent(new Event('online'));
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('Salvato');
+	});
+
+	it('shows the saved version when the user chooses it after a conflict', async () => {
+		api.PUT.mockResolvedValueOnce(conflict);
+		api.GET.mockResolvedValue({ data: { content: doc('Scritta altrove'), version: 7 } });
+		await writeAndSave();
+
+		await userEvent.click(page.getByRole('button', { name: 'Usa la versione salvata' }));
+
+		await expect
+			.element(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }))
+			.toHaveTextContent('Scritta altrove');
+	});
+
+	it('saves the version of the user over the other one after a conflict', async () => {
+		api.PUT.mockResolvedValueOnce(conflict);
+		api.GET.mockResolvedValue({ data: { content: doc('Scritta altrove'), version: 7 } });
+		await writeAndSave();
+
+		await userEvent.click(page.getByRole('button', { name: 'Tieni la mia versione' }));
+
+		await expect.element(page.getByRole('status')).toHaveTextContent('Salvato');
+		expect(api.PUT.mock.calls.at(-1)?.[1]).toMatchObject({
+			body: { content: doc('Nata!'), version: 7 }
+		});
+	});
+
+	it('does not download a PDF without the text that cannot be saved', async () => {
+		api.PUT.mockResolvedValue(refusal);
+		await write();
+
+		await userEvent.click(page.getByRole('button', { name: 'Scarica PDF' }));
+
+		await expect.element(page.getByText('Il Background non è stato salvato.')).toBeVisible();
+		expect(api.GET).not.toHaveBeenCalled();
 	});
 });

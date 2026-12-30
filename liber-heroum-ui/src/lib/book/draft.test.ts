@@ -16,22 +16,38 @@ function draft(overrides: Partial<Draft> = {}): Draft {
 }
 
 describe('judgeDraft', () => {
-	it('drops a copy that differs from the same page on the server', () => {
-		expect(judgeDraft(draft(), { id: 'p3', content: doc('salvato') }, 10)).toBe('drop');
+	it('brings back a copy that differs from the page it started from', () => {
+		const server = { id: 'p3', content: doc('salvato'), version: 3 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('apply');
 	});
 
 	it('drops a copy that equals the page on the server', () => {
-		expect(judgeDraft(draft(), { id: 'p3', content: doc('bozza') }, 10)).toBe('drop');
+		expect(judgeDraft(draft(), { id: 'p3', content: doc('bozza'), version: 3 }, 10)).toBe('drop');
+	});
+
+	it('asks which text to keep when the page changed on the server after the copy', () => {
+		const server = { id: 'p3', content: doc('salvato'), version: 4 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('conflict');
+	});
+
+	it('drops an older copy with the same text of the server', () => {
+		const server = { id: 'p3', content: doc('bozza'), version: 4 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('drop');
 	});
 
 	it('searches for a copy whose page id is another page now', () => {
-		expect(judgeDraft(draft(), { id: 'altra', content: doc('salvato') }, 10)).toBe('search');
+		expect(judgeDraft(draft(), { id: 'altra', content: doc('salvato'), version: 3 }, 10)).toBe(
+			'search'
+		);
 	});
 
 	it('drops the copy of a new page whose number was taken', () => {
-		expect(judgeDraft(draft({ pageId: null }), { id: 'altra', content: doc('salvato') }, 10)).toBe(
-			'drop'
-		);
+		expect(
+			judgeDraft(draft({ pageId: null }), { id: 'altra', content: doc('salvato'), version: 3 }, 10)
+		).toBe('drop');
 	});
 
 	it('waits for a page of the diary that is not loaded yet', () => {
@@ -44,6 +60,7 @@ describe('judgeDraft', () => {
 
 	it('applies the text of a page that was never created only for the next page', () => {
 		const created = draft({ page: 11, pageId: null });
+
 		expect(judgeDraft(created, undefined, 10)).toBe('apply');
 		expect(judgeDraft({ ...created, page: 12 }, undefined, 10)).toBe('drop');
 		expect(judgeDraft({ ...created, page: 10 }, undefined, 10)).toBe('drop');
@@ -62,7 +79,9 @@ describe('memory draft store', () => {
 		await store.put(draft({ page: 1 }));
 		await store.put(draft({ page: 2 }));
 		await store.put(draft({ diaryId: 'd2', page: 1 }));
+
 		const found = await store.list('d1');
+
 		expect(found.map((item) => item.page)).toEqual([1, 2]);
 	});
 
@@ -70,7 +89,9 @@ describe('memory draft store', () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft({ content: doc('prima') }));
 		await store.put(draft({ content: doc('dopo') }));
+
 		const found = await store.list('d1');
+
 		expect(found).toHaveLength(1);
 		expect(found[0]?.content).toEqual(doc('dopo'));
 	});
@@ -78,7 +99,9 @@ describe('memory draft store', () => {
 	it('removes a copy', async () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft());
+
 		await store.remove('d1', 3);
+
 		expect(await store.list('d1')).toEqual([]);
 	});
 });
@@ -87,7 +110,9 @@ describe('loadDrafts', () => {
 	it('gives back the copies of the diary', async () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft({ page: 1 }));
+
 		await store.put(draft({ diaryId: 'd2' }));
+
 		expect((await loadDrafts('d1', store)).map((item) => item.page)).toEqual([1]);
 	});
 
@@ -97,6 +122,7 @@ describe('loadDrafts', () => {
 			put: () => Promise.reject(new Error('Archivio non disponibile')),
 			remove: () => Promise.reject(new Error('Archivio non disponibile'))
 		};
+
 		expect(await loadDrafts('d1', broken)).toEqual([]);
 	});
 });

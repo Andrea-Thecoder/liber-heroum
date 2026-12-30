@@ -27,7 +27,7 @@
 	<Container class="py-[clamp(56px,9vw,112px)]">
 		<Eyebrow class="mb-4 text-s4-label">Per chi è</Eyebrow>
 		<SectionHeading id="perchi-title" tone="dark-band" class="max-w-[14em]">
-			Per l'avventuriero e per il master.
+			Per l’avventuriero e per il master.
 		</SectionHeading>
 
 		<div class="mt-[52px] flex flex-wrap gap-[26px]">

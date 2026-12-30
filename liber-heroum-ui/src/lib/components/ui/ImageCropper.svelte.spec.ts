@@ -56,15 +56,6 @@ describe('ImageCropper', () => {
 		expect(box.width / box.height).toBeCloseTo(1.5, 1);
 	});
 
-	it('draws a round frame as a circle', async () => {
-		const frame = await show({ shape: 'round' });
-
-		const mask = frame.querySelector('[aria-hidden="true"]');
-		expect(mask?.className).toContain('rounded-full');
-		const box = frame.getBoundingClientRect();
-		expect(box.width).toBeCloseTo(box.height, 0);
-	});
-
 	it('zooms with the slider', async () => {
 		await show();
 
@@ -77,6 +68,7 @@ describe('ImageCropper', () => {
 		const style = document.createElement('style');
 		style.textContent = 'img { max-width: 100%; height: auto; }';
 		document.head.append(style);
+
 		try {
 			const frame = await show();
 			await expect

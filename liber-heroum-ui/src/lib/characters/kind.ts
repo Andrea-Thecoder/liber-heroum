@@ -8,7 +8,7 @@ export const KIND_OPTIONS = [
 	{
 		value: 'PLAYER',
 		title: 'Personaggio',
-		hint: "L'eroe che interpreti al tavolo, con i suoi diari."
+		hint: 'L’eroe che interpreti al tavolo, con i suoi diari.'
 	},
 	{
 		value: 'GAME_MASTER',

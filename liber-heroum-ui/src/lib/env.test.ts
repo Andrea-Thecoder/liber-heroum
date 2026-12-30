@@ -21,7 +21,9 @@ describe('parseEnv', () => {
 
 	it('rejects a missing variable with a readable message', () => {
 		const incomplete: Record<string, string> = { ...valid };
+
 		delete incomplete['VITE_API_BASE_URL'];
+
 		expect(() => parseEnv(incomplete)).toThrow(/VITE_API_BASE_URL/);
 	});
 

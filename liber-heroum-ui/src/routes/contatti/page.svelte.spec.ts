@@ -15,12 +15,6 @@ describe('contacts page', () => {
 		vi.unstubAllEnvs();
 	});
 
-	it('shows the title', async () => {
-		render(Page);
-
-		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Parliamone.');
-	});
-
 	it('says the address will come when no contact is set up', async () => {
 		render(Page);
 
@@ -32,23 +26,16 @@ describe('contacts page', () => {
 		expect(page.getByRole('button', { name: 'Copia l’indirizzo' }).elements()).toHaveLength(0);
 	});
 
-	it('shows the address as a mail link with a button to copy it', async () => {
-		vi.stubEnv('VITE_PRIVACY_CONTROLLER_NAME', 'Andrea Leone');
-		vi.stubEnv('VITE_PRIVACY_CONTACT_EMAIL', 'ciao@esempio.it');
-		render(Page);
-
-		await expect
-			.element(page.getByRole('link', { name: 'ciao@esempio.it' }))
-			.toHaveAttribute('href', 'mailto:ciao@esempio.it');
-		await expect.element(page.getByRole('button', { name: 'Copia l’indirizzo' })).toBeVisible();
-	});
-
-	it('shows who runs the service when the contact is set up', async () => {
+	it('shows who runs the service and the address, with a button to copy it', async () => {
 		vi.stubEnv('VITE_PRIVACY_CONTROLLER_NAME', 'Andrea Leone');
 		vi.stubEnv('VITE_PRIVACY_CONTACT_EMAIL', 'ciao@esempio.it');
 		render(Page);
 
 		await expect.element(page.getByText('Andrea Leone')).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'ciao@esempio.it' }))
+			.toHaveAttribute('href', 'mailto:ciao@esempio.it');
+		await expect.element(page.getByRole('button', { name: 'Copia l’indirizzo' })).toBeVisible();
 	});
 
 	it('invites to use the feedback form for an idea or a problem', async () => {

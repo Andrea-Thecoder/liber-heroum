@@ -78,8 +78,10 @@ describe('spread maths', () => {
 
 	it('grows the book edges in proportion to the written pages', () => {
 		expect(thickness(1, 0)).toEqual({ before: 0, after: 0 });
+
 		const early = thickness(1, 100);
 		const late = thickness(99, 100);
+
 		expect(early.before).toBe(0);
 		expect(early.after).toBe(6);
 		expect(late.before).toBe(6);

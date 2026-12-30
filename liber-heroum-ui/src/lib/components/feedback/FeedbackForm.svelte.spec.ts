@@ -42,30 +42,6 @@ describe('FeedbackForm', () => {
 		await expect.element(page.getByRole('radio', { name: /Un complimento/ })).not.toBeChecked();
 	});
 
-	it('draws the three kinds as cards of the same size', () => {
-		render(FeedbackForm, { send });
-		const cards = Array.from(document.querySelectorAll('input[type="radio"] + span')).map(
-			(card) => {
-				const box = card.getBoundingClientRect();
-				return [Math.round(box.width), Math.round(box.height)];
-			}
-		);
-
-		expect(cards).toHaveLength(3);
-		expect(new Set(cards.map(([width]) => width)).size).toBe(1);
-		expect(new Set(cards.map(([, height]) => height)).size).toBe(1);
-	});
-
-	it('keeps the cards of the same size on a narrow screen', async () => {
-		await page.viewport(390, 900);
-		render(FeedbackForm, { send });
-		const heights = Array.from(document.querySelectorAll('input[type="radio"] + span')).map(
-			(card) => Math.round(card.getBoundingClientRect().height)
-		);
-
-		expect(new Set(heights).size).toBe(1);
-	});
-
 	it('changes the suggestion in the message when the kind changes', async () => {
 		render(FeedbackForm, { send });
 

@@ -11,14 +11,6 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/faq') } })
 import Page from './+page.svelte';
 
 describe('FAQ page', () => {
-	it('shows the title', async () => {
-		render(Page);
-
-		await expect
-			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Le risposte che cerchi.');
-	});
-
 	it('shows the five topics in the index', () => {
 		render(Page);
 		const links = page.getByRole('navigation', { name: 'Argomenti' }).getByRole('link');

@@ -56,6 +56,10 @@ function answer(value: Session | null, error: AuthError | null = null): Answer {
 	return { data: { session: value }, error };
 }
 
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
 beforeEach(() => {
 	client.getSession.mockReset().mockResolvedValue(answer(session()));
 	client.signOut.mockReset().mockResolvedValue({ error: null });

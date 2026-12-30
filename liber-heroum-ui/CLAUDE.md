@@ -106,6 +106,8 @@ L'app si usa soprattutto dal telefono: ogni schermata nasce per il telefono e po
 - Nei test niente `if`, `for`, `while` o ternari nel corpo: si usano `it.each`, `required()` e gli helper (`src/lib/test-support.ts`, `src/lib/book/test-support.ts` con `doc`, `spreadData`, `serveBook`, `draftFixture`, `diaryFixture`, `characterFixture`; solo per i test, mai importati dal codice dell'app) e niente attese in tempo reale (`settle()`, timer finti, `expect.poll`).
 - Test accanto al codice: `*.test.ts` (logica, ambiente Node), `*.svelte.spec.ts` (componenti, nel browser), `*.e2e.ts` (Playwright, sulla build).
 - Le pagine dell'area protetta non si raggiungono negli e2e (serve un login vero): si provano con `*.svelte.spec.ts` che mockano `#lib/api/index.js`, anche per i controlli di larghezza (`page.viewport`) e di bersagli da 44 px.
+- Nomi dei test del frontend: frasi brevi in inglese che dicono il comportamento (`'keeps the text when saving fails'`), eccezione alla regola `metodo_condizione_risultato` del backend. I pochi file già scritti in quella forma restano così.
+- La CI lancia `npm run verify` e poi gli e2e (`npx playwright test`).
 - Ogni funzione nuova ha almeno un test. Ogni regola di accesso (ruoli, rotte protette) ne ha uno dedicato.
 - La sicurezza dei dati sta nel backend (ogni query verifica l'appartenenza). Il frontend non si fida mai di sé stesso per nascondere dati.
 

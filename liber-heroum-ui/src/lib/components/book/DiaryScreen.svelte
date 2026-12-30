@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getApi } from '#lib/api/index.js';
 	import { DiaryBook } from '#lib/book/book.svelte.js';
 	import type { Bookmark } from '#lib/book/bookmark.js';
-	import { createDraftStore, type Draft } from '#lib/book/draft.js';
+	import { createDraftStore, holdDrafts, type Draft } from '#lib/book/draft.js';
 	import type { SpreadData } from '#lib/book/pages.js';
 	import { SINGLE_BREAKPOINT } from '#lib/book/layout.js';
 	import { DiaryTagList } from '#lib/book/tags.svelte.js';
@@ -71,9 +71,10 @@
 				}
 			})
 	);
+	onMount(() => holdDrafts(diary.id ?? ''));
 	untrack(() => {
-		book.restore(drafts);
 		book.setSingle(!wide.matches);
+		book.restore(drafts);
 	});
 
 	const tagList = untrack(() => new DiaryTagList(getApi(), diary.id ?? ''));
@@ -304,7 +305,7 @@
 		{#if book.conflict !== null}
 			<BookMessage tone="error">
 				La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
-				un'altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
 				{#snippet action()}
 					<div class="flex flex-wrap gap-3">
 						<Button

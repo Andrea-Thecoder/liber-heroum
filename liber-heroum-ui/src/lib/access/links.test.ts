@@ -5,9 +5,14 @@ describe('loginNotice', () => {
 	it.each([
 		{
 			query: '?avviso=email-inviata',
-			expected: 'Riceverai a breve una email con maggiori istruzioni.'
+			expected: 'Riceverai a breve un’email con maggiori istruzioni.'
 		},
 		{ query: '?avviso=password-cambiata', expected: 'La tua password è stata aggiornata.' },
+		{
+			query: '?avviso=password-cambiata-dispositivi',
+			expected:
+				'La tua password è stata aggiornata, ma non siamo riusciti a scollegare gli altri dispositivi.'
+		},
 		{ query: '?avviso=testo-di-un-altro', expected: null },
 		{ query: '', expected: null }
 	])('loginNotice_"$query"_returnsOnlyKnownMessages', ({ query, expected }) => {

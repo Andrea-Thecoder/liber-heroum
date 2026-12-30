@@ -2,6 +2,7 @@ import { expect, test } from './fixtures.js';
 
 test('landing page shows the hero and the login button', async ({ page }) => {
 	await page.goto('/');
+
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Ogni eroe merita il suo diario.' })
 	).toBeVisible();
@@ -14,6 +15,7 @@ test.describe('theme', () => {
 
 		test('uses the parchment theme', async ({ page }) => {
 			await page.goto('/');
+
 			await expect(page.locator('html')).toHaveAttribute('data-theme', 'pergamena');
 		});
 	});
@@ -23,6 +25,7 @@ test.describe('theme', () => {
 
 		test('uses the purple theme', async ({ page }) => {
 			await page.goto('/');
+
 			await expect(page.locator('html')).toHaveAttribute('data-theme', 'viola');
 		});
 	});
@@ -64,9 +67,11 @@ test.describe('mobile', () => {
 
 	test('does not scroll horizontally', async ({ page }) => {
 		await page.goto('/');
+
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 		);
+
 		expect(overflow).toBe(0);
 	});
 });

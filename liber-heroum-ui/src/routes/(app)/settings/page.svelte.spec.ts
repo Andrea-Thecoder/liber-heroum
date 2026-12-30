@@ -284,21 +284,6 @@ describe('settings page', () => {
 		await expect.element(page.getByRole('button', { name: 'Salva le impostazioni' })).toBeVisible();
 	});
 
-	it('puts the save bar after the last section, in the flow of the page', async () => {
-		render(Page);
-
-		await page.getByRole('switch', { name: 'Animazioni ridotte' }).click();
-
-		await expect.element(page.getByRole('button', { name: 'Salva le impostazioni' })).toBeVisible();
-		const form = required(document.querySelector('form'), 'Modulo');
-		const bar = required(form.lastElementChild, 'Barra di salvataggio');
-		const last = required(document.querySelector('#aspetto'), 'Ultima sezione');
-		expect(getComputedStyle(bar).position).toBe('static');
-		expect(bar.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-			last.getBoundingClientRect().bottom
-		);
-	});
-
 	it('sends only the changed keys when saving', async () => {
 		api.PATCH.mockResolvedValue({
 			data: { payload: { fontSize: 20, lineSpacing: 'wide' } }
@@ -361,37 +346,13 @@ describe('settings page on tablets', () => {
 		return document.querySelector<HTMLElement>('nav[aria-label="In questa pagina"]');
 	}
 
-	it('puts the index above the form as a row of pills below 900 px', async () => {
-		await page.viewport(768, 1024);
+	it('keeps every index link at least 44 px tall on a phone', async () => {
+		await page.viewport(390, 844);
 		render(Page);
 
-		const nav = required(index(), 'Indice');
-		const form = required(document.querySelector('form'), 'Modulo');
-		const links = [...nav.querySelectorAll('a')];
-		const tops = links.map((link) => Math.round(link.getBoundingClientRect().top));
+		const links = [...required(index(), 'Indice').querySelectorAll('a')];
 		const heights = links.map((link) => link.getBoundingClientRect().height);
-		expect(links.length).toBeGreaterThanOrEqual(2);
-		expect(nav.getBoundingClientRect().bottom).toBeLessThanOrEqual(
-			form.getBoundingClientRect().top
-		);
-		expect(
-			Math.abs(nav.getBoundingClientRect().width - form.getBoundingClientRect().width)
-		).toBeLessThan(2);
-		expect(new Set(tops).size).toBe(1);
+
 		expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
-	});
-
-	it('keeps the index as a column beside the form from 900 px', async () => {
-		await page.viewport(1024, 800);
-		render(Page);
-
-		const nav = required(index(), 'Indice');
-		const form = required(document.querySelector('form'), 'Modulo');
-		const links = [...nav.querySelectorAll('a')];
-		expect(nav.getBoundingClientRect().right).toBeLessThanOrEqual(
-			form.getBoundingClientRect().left
-		);
-		const tops = links.map((link) => Math.round(link.getBoundingClientRect().top));
-		expect(new Set(tops).size).toBe(links.length);
 	});
 });

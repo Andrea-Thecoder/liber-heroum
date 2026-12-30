@@ -61,6 +61,7 @@ afterEach(() => {
 describe('initial state', () => {
 	it('shows the pages of the first spread', () => {
 		const { book } = setup(23);
+
 		expect(book.visible).toEqual([1, 2]);
 		expect(book.label).toBe('Pagine 1 e 2 di 23');
 		expect(book.state).toBe('saved');
@@ -70,11 +71,13 @@ describe('initial state', () => {
 
 	it('starts from the left page of the requested spread', () => {
 		const { book } = setup(23, {}, 4);
+
 		expect(book.visible).toEqual([7, 8]);
 	});
 
 	it('treats an empty diary as one editable page and one placeholder', () => {
 		const { book } = setup(0);
+
 		expect(book.label).toBe('Nessuna pagina ancora');
 		expect(book.editable(1)).toBe(true);
 		expect(book.editable(2)).toBe(false);
@@ -83,6 +86,7 @@ describe('initial state', () => {
 
 	it('keeps the blank sheet after an odd last page closed to writing', () => {
 		const { book } = setup(23, {}, 12);
+
 		expect(book.visible).toEqual([23, 24]);
 		expect(book.editable(23)).toBe(true);
 		expect(book.editable(24)).toBe(false);
@@ -92,6 +96,7 @@ describe('initial state', () => {
 
 	it('is full at 100 pages', () => {
 		const { book } = setup(100, {}, 50);
+
 		expect(book.full).toBe(true);
 		expect(book.editable(100)).toBe(true);
 		expect(book.editable(101)).toBe(false);
@@ -102,12 +107,18 @@ describe('saving', () => {
 	it('puts the page after a pause in writing and not before', async () => {
 		const { book, PUT } = setup(4);
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: doc('nuovo') } });
+
 		book.update(1, doc('nuovo'));
+
 		expect(book.state).toBe('pending');
+
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY - 10);
+
 		expect(book.state).toBe('pending');
 		expect(PUT).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(20);
+
 		expect(PUT).toHaveBeenCalledWith('/pages/{id}', {
 			params: { path: { id: 'p1' } },
 			body: { content: doc('nuovo'), version: 3 }
@@ -120,21 +131,34 @@ describe('saving', () => {
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('a'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 0.8);
+
 		book.update(1, doc('ab'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 0.8);
+
 		expect(PUT).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 0.3);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not save by itself when automatic saving is off but saves on demand', async () => {
+	it('does not save by itself when automatic saving is off', async () => {
+		const { book, PUT } = setup(4, { autoSave: () => false });
+		book.update(1, doc('nuovo'));
+
+		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 3);
+
+		expect(PUT).not.toHaveBeenCalled();
+		expect(book.state).toBe('unsaved');
+	});
+
+	it('saves on demand when automatic saving is off', async () => {
 		const { book, PUT } = setup(4, { autoSave: () => false });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('nuovo'));
-		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 3);
-		expect(PUT).not.toHaveBeenCalled();
-		expect(book.state).toBe('unsaved');
+
 		await book.flush();
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 		expect(book.state).toBe('saved');
 	});
@@ -142,11 +166,15 @@ describe('saving', () => {
 	it('creates a page only when it has text', async () => {
 		const { book, POST } = setup(0);
 		book.update(1, emptyDoc());
+
 		await book.flush();
+
 		expect(POST).not.toHaveBeenCalled();
+
 		POST.mockResolvedValue({ data: { id: 'n1', pageNumber: 1, content: doc('inizio') } });
 		book.update(1, doc('inizio'));
 		await book.flush();
+
 		expect(POST).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
 			params: { path: { diaryId: 'd1' } },
 			body: { content: doc('inizio') }
@@ -163,7 +191,9 @@ describe('saving', () => {
 		book.update(1, doc('inizio'));
 		await book.flush();
 		book.update(1, doc('inizio e seguito'));
+
 		await book.flush();
+
 		expect(POST).toHaveBeenCalledTimes(1);
 		expect(PUT).toHaveBeenCalledWith(
 			'/pages/{id}',
@@ -171,21 +201,32 @@ describe('saving', () => {
 		);
 	});
 
-	it('keeps the text and reports the failure, then saves on retry', async () => {
+	it('keeps the text and reports the failure', async () => {
 		const { book, PUT } = setup(4);
 		PUT.mockResolvedValueOnce({
 			error: { title: 'Server non raggiungibile' },
 			response: { status: 500 }
 		});
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(book.failure).toEqual({ page: 1, message: 'Server non raggiungibile' });
 		expect(book.state).toBe('unsaved');
 		expect(book.content(1)).toEqual(doc('importante'));
 		expect(book.unsaved).toBe(true);
+	});
+
+	it('saves on a manual retry after a failure', async () => {
+		const { book, PUT } = setup(4);
+		PUT.mockResolvedValueOnce({ error: { title: 'Errore' }, response: { status: 500 } });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+		book.update(1, doc('importante'));
+		await book.flush();
+
 		book.retry();
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(book.failure).toBeNull();
 		expect(book.state).toBe('saved');
 	});
@@ -195,9 +236,13 @@ describe('saving', () => {
 		PUT.mockResolvedValueOnce({ error: { title: 'Rete assente' }, response: { status: 500 } });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(book.failure).not.toBeNull();
+
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY + 50);
+
 		expect(book.failure).toBeNull();
 		expect(PUT).toHaveBeenCalledTimes(2);
 	});
@@ -207,8 +252,10 @@ describe('saving', () => {
 		PUT.mockResolvedValue({ error: { title: 'Rete assente' }, response: { status: 500 } });
 		book.update(1, doc('importante'));
 		await book.flush();
+
 		book.dispose();
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY * 3);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
@@ -227,25 +274,28 @@ describe('saving', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		book.update(1, doc('uno due'));
 		release({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		await first;
+
 		expect(PUT).toHaveBeenCalledTimes(2);
 		expect(book.state).toBe('saved');
 	});
 
 	it('creates pages in ascending order', async () => {
 		const { book, POST } = setup(2);
-		const order: string[] = [];
+		const created: JSONContent[] = [];
 		POST.mockImplementation((_path: unknown, init: unknown) => {
-			const body = (init as { body: { content: JSONContent } }).body;
-			order.push(JSON.stringify(body.content).includes('terza') ? 'terza' : 'quarta');
+			created.push((init as { body: { content: JSONContent } }).body.content);
 			return Promise.resolve({
-				data: { id: `n${String(order.length)}`, pageNumber: 2 + order.length, content: {} }
+				data: { id: `n${String(created.length)}`, pageNumber: 2 + created.length, content: {} }
 			});
 		});
 		book.update(4, doc('quarta'));
 		book.update(3, doc('terza'));
+
 		await book.flush();
-		expect(order).toEqual(['terza', 'quarta']);
+
+		expect(created).toEqual([doc('terza'), doc('quarta')]);
 	});
 });
 
@@ -254,7 +304,9 @@ describe('turning', () => {
 		const { book, GET, PUT, onview } = setup(23);
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('modificata'));
+
 		const turned = await book.turn('forward');
+
 		expect(turned).toBe(true);
 		expect(PUT).toHaveBeenCalledTimes(1);
 		expect(GET).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
@@ -269,7 +321,9 @@ describe('turning', () => {
 	it('does not turn when the save fails', async () => {
 		const { book, PUT, GET } = setup(23);
 		PUT.mockResolvedValue({ error: { title: 'Rete assente' }, response: { status: 500 } });
+
 		book.update(1, doc('modificata'));
+
 		expect(await book.turn('forward')).toBe(false);
 		expect(book.visible).toEqual([1, 2]);
 		expect(GET).not.toHaveBeenCalled();
@@ -279,36 +333,53 @@ describe('turning', () => {
 	it('does not reload pages it already has when going back', async () => {
 		const { book, GET } = setup(23);
 		await book.turn('forward');
+
 		await book.turn('backward');
+
 		expect(GET).toHaveBeenCalledTimes(1);
 		expect(book.visible).toEqual([1, 2]);
 	});
 
 	it('does not go before the first or after the last page', async () => {
 		const { book } = setup(4);
+
 		expect(await book.turn('backward')).toBe(false);
+
 		await book.turn('forward');
+
 		expect(await book.turn('forward')).toBe(false);
 	});
 
 	it('goes to a page of another spread and focuses a visible one', async () => {
 		const { book } = setup(23);
+
 		await book.goTo(14);
+
 		expect(book.visible).toEqual([13, 14]);
+
 		await book.goTo(500);
+
 		expect(book.visible).toEqual([23, 24]);
+
 		await book.goTo(1);
+
 		expect(book.visible).toEqual([1, 2]);
 	});
 
 	it('shows a single page in the narrow layout and moves one page at a time', async () => {
 		const { book } = setup(23);
+
 		book.setSingle(true);
+
 		expect(book.visible).toEqual([1]);
+
 		await book.turn('forward');
+
 		expect(book.visible).toEqual([2]);
 		expect(book.label).toBe('Pagina 2 di 23');
+
 		await book.turn('forward');
+
 		expect(book.visible).toEqual([3]);
 		expect(book.spread).toBe(2);
 	});
@@ -318,15 +389,19 @@ describe('turning', () => {
 		book.setSingle(true);
 		await book.turn('forward', 8);
 		GET.mockClear();
+
 		book.setSingle(false);
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(book.visible).toEqual([7, 8]);
 		expect(book.editable(7)).toBe(true);
 	});
 
 	it('takes the view from the address without announcing it again', async () => {
 		const { book, onview } = setup(23);
+
 		await book.show(5);
+
 		expect(book.visible).toEqual([9, 10]);
 		expect(onview).not.toHaveBeenCalled();
 	});
@@ -336,12 +411,16 @@ describe('animation', () => {
 	it('waits for the end of the turn before moving the view', async () => {
 		const { book } = setup(23, { animate: () => true });
 		const turned = book.turn('forward');
+
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(book.turning?.direction).toBe('forward');
 		expect(book.turning?.to.map((slot) => slot.page)).toEqual([3, 4]);
 		expect(book.visible).toEqual([1, 2]);
+
 		book.completeTurn();
 		await turned;
+
 		expect(book.turning).toBeNull();
 		expect(book.visible).toEqual([3, 4]);
 	});
@@ -350,7 +429,9 @@ describe('animation', () => {
 		const { book } = setup(23, { animate: () => true });
 		const turned = book.turn('forward');
 		await vi.advanceTimersByTimeAsync(1500);
+
 		await turned;
+
 		expect(book.visible).toEqual([3, 4]);
 	});
 });
@@ -361,12 +442,16 @@ describe('overflow into the next page', () => {
 	it('creates the next page when the diary ends and follows it with the view', async () => {
 		const { book, POST } = setup(4, {}, 2);
 		POST.mockResolvedValue({ data: { id: 'n5', pageNumber: 5, content: rest } });
+
 		await book.spill(4, rest, 3);
+
 		expect(book.visible).toEqual([5, 6]);
 		expect(book.content(5)).toEqual(rest);
 		expect(book.pending.get(5)).toEqual({ cursor: 3 });
 		expect(POST).not.toHaveBeenCalled();
+
 		await book.flush();
+
 		expect(POST).toHaveBeenCalledTimes(1);
 		expect(book.notice.message).toBeNull();
 		expect(book.total).toBe(5);
@@ -382,16 +467,22 @@ describe('overflow into the next page', () => {
 			focusEnd: vi.fn<() => void>(),
 			insert: vi.fn<(pieces: string[]) => void>()
 		});
+
 		await book.spill(3, rest, null);
+
 		expect(prepend).toHaveBeenCalledWith(rest, null);
 	});
 
 	it('merges the text before the existing content of a page that is not visible', async () => {
 		const { book, PUT } = setup(23);
 		PUT.mockResolvedValue({ data: { id: 'p3', pageNumber: 3, content: {} } });
+
 		await book.spill(2, rest, 5);
+
 		expect(book.visible).toEqual([3, 4]);
+
 		const merged = book.content(3);
+
 		expect(merged.content?.[0]).toEqual(rest.content?.[0]);
 		expect(merged.content?.length).toBe(2);
 		expect(book.notice.message).toBeNull();
@@ -480,7 +571,9 @@ describe('overflow into the next page', () => {
 
 	it('never goes past the hundredth page', async () => {
 		const { book, POST } = setup(100, {}, 50);
+
 		await book.spill(100, rest, null);
+
 		expect(POST).not.toHaveBeenCalled();
 		expect(book.visible).toEqual([99, 100]);
 	});
@@ -491,7 +584,9 @@ describe('overflow into the next page', () => {
 		book.update(1, doc('inizio'));
 		await book.flush();
 		POST.mockResolvedValue({ data: { id: 'n2', pageNumber: 2, content: rest } });
+
 		await book.spill(1, rest, null);
+
 		expect(book.editable(2)).toBe(true);
 		expect(book.content(2)).toEqual(rest);
 	});
@@ -540,8 +635,10 @@ describe('typing while the page turns', () => {
 		const { book } = setup(2);
 		const moving = book.spill(2, doc('avanzo'), null);
 		await vi.advanceTimersByTimeAsync(0);
+
 		await moving;
 		await vi.advanceTimersByTimeAsync(3500);
+
 		expect(book.capture('a')).toBe(false);
 	});
 });
@@ -582,6 +679,7 @@ describe('going back to the previous page', () => {
 
 	it('does nothing from the first page', async () => {
 		const { book } = setup(4);
+
 		expect(await book.previousPage(1)).toBe(false);
 	});
 
@@ -616,7 +714,9 @@ describe('going back to the previous page', () => {
 			insert: vi.fn<(pieces: string[]) => void>()
 		};
 		book.register(1, first);
+
 		await book.previousPage(2);
+
 		expect(first.insert).not.toHaveBeenCalled();
 		expect(book.capture('a')).toBe(false);
 	});
@@ -640,11 +740,17 @@ describe('toolbar editor', () => {
 			insert: vi.fn<(pieces: string[]) => void>()
 		};
 		book.register(1, first);
+
 		book.register(2, second);
+
 		expect(book.toolbarEditor).toBe(first.editor);
+
 		book.activate(2);
+
 		expect(book.toolbarEditor).toBe(second.editor);
+
 		book.unregister(2, second);
+
 		expect(book.toolbarEditor).toBe(first.editor);
 	});
 });
@@ -670,9 +776,13 @@ describe('waiting limits', () => {
 	it('saves after the maximum wait even if the writer never pauses', async () => {
 		const { book, PUT } = setup(4);
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		await keepTyping(book, 0, 18);
+
 		expect(PUT).not.toHaveBeenCalled();
+
 		await keepTyping(book, 18, 26);
+
 		expect(PUT).toHaveBeenCalled();
 		expect(SAVE_MAX_WAIT).toBeGreaterThan(SAVE_DELAY);
 	});
@@ -680,31 +790,43 @@ describe('waiting limits', () => {
 	it('waits for the pause chosen by the writer and not for the default one', async () => {
 		const { book, PUT } = setup(4, { saveDelay: () => 1000 });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('nuovo'));
 		await vi.advanceTimersByTimeAsync(990);
+
 		expect(PUT).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(20);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
 	it('waits longer when the writer chose a longer pause', async () => {
 		const { book, PUT } = setup(4, { saveDelay: () => 8000 });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('nuovo'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(PUT).not.toHaveBeenCalled();
+
 		await vi.advanceTimersByTimeAsync(8000 - SAVE_DELAY);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
 	it('saves at the end of the chosen pause even when it is longer than the maximum wait', async () => {
 		const { book, PUT } = setup(4, { saveDelay: () => 30000 });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('a'));
 		await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT + 5000);
+
 		expect(PUT).not.toHaveBeenCalled();
+
 		book.update(1, doc('ab'));
 		await vi.advanceTimersByTimeAsync(5100);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
@@ -712,34 +834,46 @@ describe('waiting limits', () => {
 		let seconds = 1;
 		const { book, PUT } = setup(4, { saveDelay: () => seconds * 1000 });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('uno'));
 		await vi.advanceTimersByTimeAsync(1010);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
+
 		seconds = 5;
 		book.update(1, doc('uno due'));
 		await vi.advanceTimersByTimeAsync(4990);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
+
 		await vi.advanceTimersByTimeAsync(20);
+
 		expect(PUT).toHaveBeenCalledTimes(2);
 	});
 
 	it('goes back to the short pause once the text is saved', async () => {
 		const { book, PUT } = setup(4);
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('uno'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
+
 		await vi.advanceTimersByTimeAsync(SAVE_MAX_WAIT);
 		book.update(1, doc('uno due'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(PUT).toHaveBeenCalledTimes(2);
 	});
 
 	it('does not put when the text went back to what was saved', async () => {
 		const { book, PUT } = setup(4);
 		book.update(1, doc('pagina 1 e altro'));
+
 		book.update(1, doc('pagina 1'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(PUT).not.toHaveBeenCalled();
 		expect(book.state).toBe('saved');
 	});
@@ -752,7 +886,9 @@ describe('connection problems', () => {
 		const { book, PUT } = setup(4);
 		PUT.mockRejectedValue(offline());
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(book.offline).toBe(true);
 		expect(book.state).toBe('offline');
 		expect(book.failure?.message).toBe('Non riesco a raggiungere il server.');
@@ -766,7 +902,9 @@ describe('connection problems', () => {
 			response: { status: 500 }
 		});
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(book.offline).toBe(false);
 		expect(book.state).toBe('unsaved');
 	});
@@ -775,15 +913,25 @@ describe('connection problems', () => {
 		const { book, PUT } = setup(4);
 		PUT.mockRejectedValue(offline());
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(PUT).toHaveBeenCalledTimes(1);
+
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY - 10);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
+
 		await vi.advanceTimersByTimeAsync(20);
+
 		expect(PUT).toHaveBeenCalledTimes(2);
+
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY * 2 - 100);
+
 		expect(PUT).toHaveBeenCalledTimes(2);
+
 		await vi.advanceTimersByTimeAsync(200);
+
 		expect(PUT).toHaveBeenCalledTimes(3);
 		expect(await retriesPerWait(PUT, 3)).toEqual([1, 1, 1]);
 	});
@@ -793,13 +941,19 @@ describe('connection problems', () => {
 		PUT.mockRejectedValue(offline());
 		book.update(1, doc('importante'));
 		await book.flush();
+
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY + 10);
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY * 2 + 10);
+
 		expect(PUT).toHaveBeenCalledTimes(3);
+
 		book.retry();
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(PUT).toHaveBeenCalledTimes(4);
+
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY + 10);
+
 		expect(PUT).toHaveBeenCalledTimes(5);
 	});
 
@@ -809,8 +963,10 @@ describe('connection problems', () => {
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('importante'));
 		await book.flush();
+
 		book.reconnect();
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(PUT).toHaveBeenCalledTimes(2);
 		expect(book.offline).toBe(false);
 		expect(book.state).toBe('saved');
@@ -824,8 +980,10 @@ describe('connection problems', () => {
 		});
 		book.update(1, doc('importante'));
 		await book.flush();
+
 		book.reconnect();
 		await vi.advanceTimersByTimeAsync(0);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 });
@@ -843,23 +1001,13 @@ describe('a page deleted elsewhere', () => {
 		return made;
 	}
 
-	it('reports the failure with the message and flags the page as gone', async () => {
+	it('reports the page as gone, not as offline, and keeps its text', async () => {
 		const { book } = await gone();
 
 		expect(book.failure).toEqual({ page: 1, message });
 		expect(book.gone).toBe(true);
-		expect(book.state).toBe('unsaved');
-	});
-
-	it('does not call it being offline', async () => {
-		const { book } = await gone();
-
 		expect(book.offline).toBe(false);
-	});
-
-	it('keeps the text of the page', async () => {
-		const { book } = await gone();
-
+		expect(book.state).toBe('unsaved');
 		expect(book.content(1)).toEqual(doc('importante'));
 		expect(book.unsaved).toBe(true);
 	});
@@ -872,21 +1020,13 @@ describe('a page deleted elsewhere', () => {
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
-	it('tries once more on a manual retry', async () => {
+	it('tries once more on a manual retry and is gone again with the same answer', async () => {
 		const { book, PUT } = await gone();
 
 		book.retry();
 		await vi.advanceTimersByTimeAsync(0);
 
 		expect(PUT).toHaveBeenCalledTimes(2);
-	});
-
-	it('is gone again when the retry meets the same answer', async () => {
-		const { book } = await gone();
-
-		book.retry();
-		await vi.advanceTimersByTimeAsync(0);
-
 		expect(book.gone).toBe(true);
 	});
 
@@ -916,27 +1056,12 @@ describe('a page the API refuses', () => {
 		return made;
 	}
 
-	it('reports the failure with the message of the API', async () => {
+	it('reports the page as rejected, not as offline or gone, and keeps its text', async () => {
 		const { book } = await refused();
 
 		expect(book.failure).toEqual({ page: 1, message: 'Contenuto non valido' });
-	});
-
-	it('flags the failure as rejected', async () => {
-		const { book } = await refused();
-
 		expect(book.rejected).toBe(true);
-	});
-
-	it('does not call it being offline or gone', async () => {
-		const { book } = await refused();
-
 		expect([book.offline, book.gone]).toEqual([false, false]);
-	});
-
-	it('keeps the text of the page', async () => {
-		const { book } = await refused();
-
 		expect(book.content(1)).toEqual(doc('importante'));
 	});
 
@@ -948,13 +1073,14 @@ describe('a page the API refuses', () => {
 		expect(PUT).toHaveBeenCalledTimes(1);
 	});
 
-	it('tries once more on a manual retry', async () => {
+	it('tries once more on a manual retry and stays rejected with the same answer', async () => {
 		const { book, PUT } = await refused();
 
 		book.retry();
 		await vi.advanceTimersByTimeAsync(0);
 
 		expect(PUT).toHaveBeenCalledTimes(2);
+		expect(book.rejected).toBe(true);
 	});
 
 	it('clears the flag when a retry saves', async () => {
@@ -967,45 +1093,20 @@ describe('a page the API refuses', () => {
 		expect(book.rejected).toBe(false);
 	});
 
-	it('stays rejected when the retry meets the same answer', async () => {
-		const { book } = await refused();
+	it.each([408, 429, 500])(
+		'is not rejected on a %i answer and retries by itself',
+		async (status) => {
+			const made = setup(4);
+			made.PUT.mockResolvedValue({ error: {}, response: { status } });
+			made.book.update(1, doc('importante'));
+			await made.book.flush();
 
-		book.retry();
-		await vi.advanceTimersByTimeAsync(0);
+			expect(made.book.rejected).toBe(false);
+			await vi.advanceTimersByTimeAsync(RETRY_DELAY + 50);
 
-		expect(book.rejected).toBe(true);
-	});
-
-	it('retries by itself on a server error and is not rejected', async () => {
-		const made = setup(4);
-		made.PUT.mockResolvedValue({ error: { title: 'Errore' }, response: { status: 500 } });
-		made.book.update(1, doc('importante'));
-		await made.book.flush();
-
-		await vi.advanceTimersByTimeAsync(RETRY_DELAY + 50);
-
-		expect(made.PUT).toHaveBeenCalledTimes(2);
-	});
-
-	it.each([408, 429])('retries by itself on a %i answer', async (status) => {
-		const made = setup(4);
-		made.PUT.mockResolvedValue({ error: {}, response: { status } });
-		made.book.update(1, doc('importante'));
-		await made.book.flush();
-
-		await vi.advanceTimersByTimeAsync(RETRY_DELAY + 50);
-
-		expect(made.PUT).toHaveBeenCalledTimes(2);
-	});
-
-	it('is not rejected after a server error', async () => {
-		const made = setup(4);
-		made.PUT.mockResolvedValue({ error: { title: 'Errore' }, response: { status: 500 } });
-		made.book.update(1, doc('importante'));
-		await made.book.flush();
-
-		expect(made.book.rejected).toBe(false);
-	});
+			expect(made.PUT).toHaveBeenCalledTimes(2);
+		}
+	);
 });
 
 describe('dispose', () => {
@@ -1107,9 +1208,13 @@ describe('local drafts', () => {
 
 	it('keeps a copy of the unsaved text after a short pause', async () => {
 		const { book, drafts } = setup(4, { autoSave: () => false });
+
 		book.update(1, doc('nuovo'));
+
 		expect(await drafts.list('d1')).toEqual([]);
+
 		await vi.advanceTimersByTimeAsync(DRAFT_DELAY + 10);
+
 		expect(await drafts.list('d1')).toEqual([
 			expect.objectContaining({ page: 1, pageId: 'p1', content: doc('nuovo') })
 		]);
@@ -1119,7 +1224,9 @@ describe('local drafts', () => {
 		const { book, drafts, PUT } = setup(4);
 		PUT.mockRejectedValue(new TypeError('Failed to fetch'));
 		book.update(1, doc('importante'));
+
 		await book.flush();
+
 		expect(await drafts.list('d1')).toEqual([
 			expect.objectContaining({ page: 1, content: doc('importante') })
 		]);
@@ -1128,83 +1235,182 @@ describe('local drafts', () => {
 	it('removes the copy once the text is saved', async () => {
 		const { book, drafts, PUT } = setup(4);
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
+
 		book.update(1, doc('nuovo'));
 		await vi.advanceTimersByTimeAsync(DRAFT_DELAY + 10);
+
 		expect(await drafts.list('d1')).toHaveLength(1);
+
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY);
+
 		expect(book.state).toBe('saved');
 		expect(await drafts.list('d1')).toEqual([]);
 	});
 
-	it('shows the page of the server and drops a copy of a page that exists there', async () => {
+	it('brings back the unsaved text of a page, says so and saves it', async () => {
 		const { book, drafts, PUT } = setup(4);
+		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {}, version: 4 } });
 		await drafts.put({ ...page1, content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
-		expect(book.content(1)).toEqual(doc('pagina 1'));
-		expect(book.notice.message).toBeNull();
-		expect(book.dirty.has(1)).toBe(false);
-		expect(await drafts.list('d1')).toEqual([]);
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
-		expect(PUT).not.toHaveBeenCalled();
+
+		expect(book.content(1)).toEqual(doc('scritto prima'));
+		expect(book.notice.message).toContain('recuperate (pagina 1)');
+		expect(book.state).toBe('saved');
+		expect(await drafts.list('d1')).toEqual([]);
 	});
 
-	it('does not put a copy written on an older version over the page of the server', async () => {
+	it('asks which text to keep when the page changed elsewhere after the copy', async () => {
 		const { book, drafts, PUT } = setup(4);
 		await drafts.put({ ...page1, baseVersion: 2, content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
-		expect(book.content(1)).toEqual(doc('pagina 1'));
-		expect(book.state).toBe('saved');
+
+		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.content(1)).toEqual(doc('scritto prima'));
+		expect(await drafts.list('d1')).toHaveLength(1);
 		expect(PUT).not.toHaveBeenCalled();
+	});
+
+	it('asks for one page at a time when more pages changed elsewhere', async () => {
+		const { book, drafts } = setup(4);
+		await drafts.put({ ...page1, baseVersion: 2, content: doc('prima uno') });
+		await drafts.put({
+			...page1,
+			page: 2,
+			pageId: 'p2',
+			baseVersion: 2,
+			content: doc('prima due')
+		});
+		book.restore(await drafts.list('d1'));
+
+		await book.resolveConflict('theirs');
+
+		expect(book.content(1)).toEqual(doc('pagina 1'));
+		expect(book.conflict).toEqual({ page: 2 });
+		expect(book.content(2)).toEqual(doc('prima due'));
+	});
+
+	it('asks about a page changed elsewhere only when it is opened', async () => {
+		const { book, drafts } = setup(23);
+		await drafts.put({ ...page1, page: 5, pageId: 'p5', baseVersion: 2, content: doc('prima') });
+		book.restore(await drafts.list('d1'));
+		const before = book.conflict;
+
+		await book.goTo(5);
+
+		expect(before).toBeNull();
+		expect(book.visible).toContain(5);
+		expect(book.conflict).toEqual({ page: 5 });
+	});
+
+	it('ties the copy to the new version when the writer goes on during a save', async () => {
+		const { book, drafts, PUT } = setup(4);
+		PUT.mockImplementationOnce(() => {
+			book.update(1, doc('uno due'));
+			return Promise.resolve({ data: { id: 'p1', pageNumber: 1, content: {}, version: 4 } });
+		});
+		PUT.mockRejectedValue(new TypeError('Failed to fetch'));
+		book.update(1, doc('uno'));
+
+		await book.flush();
+
+		expect(await drafts.list('d1')).toEqual([
+			expect.objectContaining({ content: doc('uno due'), baseVersion: 4 })
+		]);
 	});
 
 	it('drops a copy equal to the page on the server', async () => {
 		const { book, drafts, PUT } = setup(4);
 		await drafts.put({ ...page1, content: doc('pagina 1') });
+
 		book.restore(await drafts.list('d1'));
+
 		expect(book.notice.message).toBeNull();
 		expect(await drafts.list('d1')).toEqual([]);
+
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(PUT).not.toHaveBeenCalled();
 	});
 
-	it('drops a draft whose page moved to another number and shows the server page', async () => {
-		const { book, drafts, PUT } = setup(4);
+	it('brings back the text of a page that has another number now', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
 		await drafts.put({ ...page1, page: 4, pageId: 'p2', content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
-		expect(book.content(2)).toEqual(doc('pagina 2'));
-		expect(book.dirty.has(2)).toBe(false);
-		expect(await drafts.list('d1')).toEqual([]);
-		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
-		expect(PUT).not.toHaveBeenCalled();
+
+		expect(book.content(2)).toEqual(doc('scritto prima'));
+		expect((await drafts.list('d1')).map((draft) => draft.page)).toEqual([2]);
+	});
+
+	it('brings back every text when the pages moved one place up', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
+		await drafts.put({ ...page1, page: 2, pageId: 'p1', content: doc('prima uno') });
+		await drafts.put({ ...page1, page: 3, pageId: 'p2', content: doc('prima due') });
+
+		book.restore(await drafts.list('d1'));
+
+		expect(book.content(1)).toEqual(doc('prima uno'));
+		expect(book.content(2)).toEqual(doc('prima due'));
+		expect(await drafts.list('d1')).toHaveLength(2);
 	});
 
 	it('finds the new number of a draft page in an earlier spread', async () => {
 		const { book, drafts, GET } = setup(6, { autoSave: () => false }, 3);
 		await drafts.put({ ...page1, page: 9, pageId: 'p2', content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
 		await vi.advanceTimersByTimeAsync(10);
+
 		expect(GET).toHaveBeenCalled();
-		expect(book.content(2)).toEqual(doc('pagina 2'));
-		expect(book.dirty.has(2)).toBe(false);
+		expect(book.content(2)).toEqual(doc('scritto prima'));
+		expect(book.dirty.has(2)).toBe(true);
 	});
 
 	it('moves the text of a page that no longer exists into a new last page', async () => {
 		const { book, drafts } = setup(4, { autoSave: () => false });
 		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
 		await vi.advanceTimersByTimeAsync(10);
+
 		expect(book.content(5)).toEqual(doc('scritto prima'));
 		expect(book.dirty.has(5)).toBe(true);
 		expect(book.notice.failed).toBe(true);
 		expect(book.notice.message).toContain('non esiste più');
 	});
 
+	it('keeps only the copy of the new page after moving the text there', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
+		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
+
+		book.restore(await drafts.list('d1'));
+		await vi.advanceTimersByTimeAsync(DRAFT_DELAY + 10);
+
+		expect((await drafts.list('d1')).map((draft) => draft.page)).toEqual([5]);
+	});
+
+	it('keeps the copy and says so when the diary has no room for the text', async () => {
+		const { book, drafts } = setup(MAX_PAGES);
+		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
+
+		book.restore(await drafts.list('d1'));
+		await vi.advanceTimersByTimeAsync(10);
+
+		expect(book.notice.message).toContain('il diario è pieno');
+		expect(await drafts.list('d1')).toHaveLength(1);
+	});
+
 	it('does not touch a page the writer already changed', async () => {
 		const { book, drafts } = setup(4, { autoSave: () => false });
 		book.update(1, doc('adesso'));
 		await drafts.put({ ...page1, content: doc('scritto prima') });
+
 		book.restore(await drafts.list('d1'));
+
 		expect(book.content(1)).toEqual(doc('adesso'));
 		expect(book.notice.message).toBeNull();
 	});
@@ -1219,13 +1425,16 @@ describe('local drafts', () => {
 			content: doc('bozza'),
 			savedAt: 1
 		});
+
 		book.restore(await drafts.list('d1'));
+
 		expect(book.notice.message).toBeNull();
 		expect(await drafts.list('d1')).toHaveLength(1);
+
 		await book.goTo(5);
-		expect(book.content(5)).toEqual(doc('pagina 5'));
-		expect(book.notice.message).toBeNull();
-		expect(await drafts.list('d1')).toEqual([]);
+
+		expect(book.content(5)).toEqual(doc('bozza'));
+		expect(book.notice.message).toContain('recuperate (pagina 5)');
 	});
 
 	it('brings back the first words of a page that was never created', async () => {
@@ -1239,9 +1448,13 @@ describe('local drafts', () => {
 			content: doc('inizio'),
 			savedAt: 1
 		});
+
 		book.restore(await drafts.list('d1'));
+
 		expect(book.content(5)).toEqual(doc('inizio'));
+
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(POST).toHaveBeenCalledTimes(1);
 	});
 
@@ -1255,7 +1468,9 @@ describe('local drafts', () => {
 			content: doc('inizio'),
 			savedAt: 1
 		});
+
 		book.restore(await drafts.list('d1'));
+
 		expect(book.content(9)).toEqual(emptyDoc());
 		expect(await drafts.list('d1')).toEqual([]);
 	});
@@ -1269,7 +1484,9 @@ describe('local drafts', () => {
 		const { book, PUT } = setup(4, { drafts: broken });
 		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {} } });
 		book.update(1, doc('nuovo'));
+
 		await book.flush();
+
 		expect(book.state).toBe('saved');
 	});
 });
@@ -1294,22 +1511,28 @@ describe('versions and conflicts', () => {
 		book.update(1, doc('uno'));
 		await book.flush();
 		book.update(1, doc('uno due'));
+
 		await book.flush();
+
 		expect(versionsSent(PUT)).toEqual([3, 4]);
 	});
 
 	it('stops saving on a conflict, keeps the text and does not retry by itself', async () => {
 		const { book, PUT } = setup(4);
 		PUT.mockResolvedValue(conflict);
+
 		book.update(1, doc('mio'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+
 		expect(book.state).toBe('conflict');
 		expect(book.conflict).toEqual({ page: 1 });
 		expect(book.unsaved).toBe(true);
 		expect(book.content(1)).toEqual(doc('mio'));
+
 		await vi.advanceTimersByTimeAsync(RETRY_MAX_DELAY * 2);
 		book.update(1, doc('mio ancora'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY * 2);
+
 		expect(PUT).toHaveBeenCalledTimes(1);
 		expect(await book.flush()).toBe(false);
 		expect(PUT).toHaveBeenCalledTimes(1);
@@ -1321,7 +1544,9 @@ describe('versions and conflicts', () => {
 		book.update(1, doc('mio'));
 		await book.flush();
 		GET.mockResolvedValueOnce(fresh(7, 'altrove'));
+
 		PUT.mockResolvedValueOnce({ data: { id: 'p1', pageNumber: 1, content: {}, version: 8 } });
+
 		expect(await book.resolveConflict('mine')).toBe(true);
 		expect(PUT).toHaveBeenLastCalledWith('/pages/{id}', {
 			params: { path: { id: 'p1' } },
@@ -1345,7 +1570,9 @@ describe('versions and conflicts', () => {
 		PUT.mockResolvedValueOnce(conflict);
 		book.update(1, doc('mio'));
 		await book.flush();
+
 		GET.mockResolvedValueOnce(fresh(7, 'altrove'));
+
 		expect(await book.resolveConflict('theirs')).toBe(true);
 		expect(PUT).toHaveBeenCalledTimes(1);
 		expect(book.content(1)).toEqual(doc('altrove'));
@@ -1360,7 +1587,9 @@ describe('versions and conflicts', () => {
 		PUT.mockResolvedValueOnce(conflict);
 		book.update(1, doc('mio'));
 		await book.flush();
+
 		GET.mockResolvedValueOnce({ data: { list: [], totalRows: 3 } });
+
 		expect(await book.resolveConflict('mine')).toBe(false);
 		expect(book.conflict).toBeNull();
 		expect(book.gone).toBe(true);
@@ -1382,7 +1611,9 @@ describe('versions and conflicts', () => {
 				totalRows: 3
 			}
 		});
+
 		PUT.mockResolvedValueOnce({ data: { id: 'p2', pageNumber: 1, content: {}, version: 8 } });
+
 		expect(await book.resolveConflict('mine')).toBe(true);
 		expect(PUT).toHaveBeenLastCalledWith('/pages/{id}', {
 			params: { path: { id: 'p2' } },
@@ -1397,6 +1628,7 @@ describe('versions and conflicts', () => {
 		PUT.mockResolvedValueOnce(conflict);
 		book.update(2, doc('mio'));
 		await book.flush();
+
 		GET.mockResolvedValue({
 			data: {
 				list: [
@@ -1406,6 +1638,7 @@ describe('versions and conflicts', () => {
 				totalRows: 3
 			}
 		});
+
 		expect(await book.resolveConflict('theirs')).toBe(true);
 		expect(book.content(1)).toEqual(doc('altrove'));
 		expect(book.state).toBe('saved');
@@ -1430,7 +1663,9 @@ describe('versions and conflicts', () => {
 		PUT.mockResolvedValueOnce(conflict);
 		book.update(1, doc('mio'));
 		await book.flush();
+
 		GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
 		expect(await book.resolveConflict('theirs')).toBe(false);
 		expect(book.conflict).toEqual({ page: 1 });
 		expect(book.content(1)).toEqual(doc('mio'));
@@ -1438,8 +1673,10 @@ describe('versions and conflicts', () => {
 
 	it('writes the version it started from in the local copy', async () => {
 		const { book, drafts } = setup(4);
+
 		book.update(1, doc('mio'));
 		await vi.advanceTimersByTimeAsync(DRAFT_DELAY + 10);
+
 		expect(await drafts.list('d1')).toEqual([expect.objectContaining({ page: 1, baseVersion: 3 })]);
 	});
 });
@@ -1464,12 +1701,16 @@ describe('writing after a page that is not full', () => {
 		expect(book.editable(2)).toBe(false);
 	});
 
-	it('keeps a page that already has text open, and does not close what was never measured', () => {
+	it('keeps a page that already has text open', () => {
 		const { book } = setup(4);
+
 		book.markFull(1, false);
+
 		expect(book.editable(2)).toBe(true);
-		const other = withBlankSecond();
-		expect(other.editable(2)).toBe(true);
+	});
+
+	it('keeps a blank page open when the page before was never measured', () => {
+		expect(withBlankSecond().editable(2)).toBe(true);
 	});
 });
 
@@ -1494,7 +1735,9 @@ describe('the next page when the last one is full', () => {
 
 	it('turns to the page that does not exist yet and lets you write there', async () => {
 		const { book } = setup(2);
+
 		book.markFull(2, true);
+
 		expect(await book.turn('forward')).toBe(true);
 		expect(book.visible).toEqual([3, 4]);
 		expect(book.editable(3)).toBe(true);
@@ -1502,7 +1745,9 @@ describe('the next page when the last one is full', () => {
 
 	it('does not go past the last page of the diary', () => {
 		const { book } = setup(MAX_PAGES);
+
 		book.markFull(MAX_PAGES, true);
+
 		expect(book.ahead).toBe(false);
 		expect(book.editable(MAX_PAGES + 1)).toBe(false);
 	});
@@ -1621,14 +1866,18 @@ describe('blank pages', () => {
 
 	it('does not delete anything when every page has text', async () => {
 		const { book, DELETE } = blankSetup([doc('uno'), doc('due'), doc('tre')]);
+
 		await book.turn('forward');
+
 		expect(DELETE).not.toHaveBeenCalled();
 		expect(book.generation).toBe(0);
 	});
 
 	it('deletes blank pages when leaving the screen', async () => {
 		const { book, ids } = blankSetup([doc('uno'), spaces]);
+
 		await book.leave();
+
 		expect(ids()).toEqual(['p1']);
 	});
 
@@ -1891,7 +2140,7 @@ describe('spread loading problems', () => {
 	const refused = { error: { title: 'Diario non trovato' }, response: { status: 404 } };
 
 	it('shows the message of the API and stays on the same pages when the next spread cannot be loaded', async () => {
-		const { book, GET } = setup(23);
+		const { book, GET, onview } = setup(23);
 		GET.mockResolvedValueOnce(refused);
 
 		const turned = await book.turn('forward');
@@ -1899,6 +2148,7 @@ describe('spread loading problems', () => {
 		expect(turned).toBe(false);
 		expect(book.notice.message).toBe('Diario non trovato');
 		expect(book.visible).toEqual([1, 2]);
+		expect(onview).not.toHaveBeenCalled();
 	});
 
 	it('does not call a failed load unsaved text', async () => {
@@ -1912,15 +2162,6 @@ describe('spread loading problems', () => {
 		expect(book.state).toBe('saved');
 	});
 
-	it('does not announce a new view when the next spread cannot be loaded', async () => {
-		const { book, GET, onview } = setup(23);
-		GET.mockResolvedValueOnce(refused);
-
-		await book.turn('forward');
-
-		expect(onview).not.toHaveBeenCalled();
-	});
-
 	it('shows the message of the API and stays on the same pages when a spread chosen from the address cannot be loaded', async () => {
 		const { book, GET } = setup(23);
 		GET.mockResolvedValueOnce(refused);
@@ -1931,25 +2172,17 @@ describe('spread loading problems', () => {
 		expect(book.visible).toEqual([1, 2]);
 	});
 
-	it('says the server cannot be reached when the spread load fails for the network', async () => {
-		const { book, GET } = setup(23);
-		GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-
-		await book.turn('forward');
-
-		expect(book.notice.message).toBe(
-			'Non riesco a raggiungere il server: controlla la connessione e riprova.'
-		);
-		expect(book.notice.failed).toBe(true);
-	});
-
-	it('stays on the same pages when the spread load fails for the network', async () => {
+	it('says the server cannot be reached and stays on the same pages when the network fails', async () => {
 		const { book, GET } = setup(23);
 		GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
 		const turned = await book.turn('forward');
 
 		expect(turned).toBe(false);
+		expect(book.notice.message).toBe(
+			'Non riesco a raggiungere il server: controlla la connessione e riprova.'
+		);
+		expect(book.notice.failed).toBe(true);
 		expect(book.visible).toEqual([1, 2]);
 	});
 
@@ -2268,12 +2501,14 @@ describe('tags of the pages', () => {
 			...spread,
 			pages: spread.pages.map((page) => ({ ...page, tag: `tag${page.id}` }))
 		};
+
 		const opened = new DiaryBook({ GET: vi.fn<Call>() } as unknown as ApiClient, 'd1', tagged, 1, {
 			autoSave: () => true,
 			drafts: createMemoryDraftStore(),
 			animate: () => false,
 			onview: vi.fn<(spread: number) => void>()
 		});
+
 		expect(opened.tags.tagOf('p1')).toBe('tagp1');
 		expect(opened.tags.tagOf('p2')).toBe('tagp2');
 	});
@@ -2300,6 +2535,7 @@ describe('tags of the pages', () => {
 
 	it('gives the id of a saved page and none for a page that is not there', () => {
 		const { book } = setup(4);
+
 		expect(book.pageId(1)).toBe('p1');
 		expect(book.pageId(9)).toBeNull();
 	});

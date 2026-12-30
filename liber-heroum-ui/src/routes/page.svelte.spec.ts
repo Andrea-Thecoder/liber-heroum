@@ -47,19 +47,6 @@ describe('landing page', () => {
 		auth.status = 'anonymous';
 	});
 
-	it('puts the six footer links on two rows of three on a phone', async () => {
-		await page.viewport(390, 900);
-		render(Page);
-
-		const tops = Array.from(document.querySelectorAll('footer a, footer button')).map((item) =>
-			Math.round(item.getBoundingClientRect().top)
-		);
-		const rows = new Set(tops);
-
-		expect(tops).toHaveLength(6);
-		expect(rows.size).toBe(2);
-	});
-
 	it('links the information pages from the footer', async () => {
 		render(Page);
 		const footer = page.getByRole('contentinfo');

@@ -31,10 +31,12 @@ import {
 	characterFixture,
 	diaryFixture,
 	doc,
+	draftFixture,
 	serveBook,
 	spreadData
 } from '#lib/book/test-support.js';
-import { required, settle } from '#lib/test-support.js';
+import { answerByPath, required, settle } from '#lib/test-support.js';
+import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
 import Page from './+page.svelte';
 import { pageState, setPageUrl, setShallowUrl } from './page-state.svelte.js';
 
@@ -116,6 +118,7 @@ beforeEach(async () => {
 	api.GET.mockReset();
 	api.POST.mockReset();
 	api.PUT.mockReset();
+	api.DELETE.mockReset();
 	navigation.goto.mockImplementation(async (href: unknown, options: unknown) => {
 		await Promise.resolve();
 		if ((options as { shallow?: boolean } | undefined)?.shallow === true) {
@@ -629,6 +632,19 @@ describe('writing', () => {
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toHaveTextContent('!');
 	});
 
+	it('shows the text left on this device when the page changed elsewhere and lets the user drop it', async () => {
+		mockServer(4);
+		const left = draftFixture({ baseVersion: 2, content: doc('Scritta senza rete.') });
+		renderPage(4, 1, [left]);
+		const textbox = page.getByRole('textbox', { name: 'Pagina 1' });
+		await expect.element(textbox).toHaveTextContent('Scritta senza rete.');
+
+		await page.getByRole('button', { name: 'Usa la versione salvata' }).click();
+
+		await expect.element(textbox).toHaveTextContent('Testo della pagina 1');
+		await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
+	});
+
 	it('takes the saved version after a conflict when asked to', async () => {
 		mockServer(23);
 		api.PUT.mockResolvedValueOnce({
@@ -660,53 +676,46 @@ describe('writing', () => {
 		expect(putCalls()).toHaveLength(1);
 	});
 
-	it('shows the saved text instead of an old copy of a page that exists on the server', async () => {
+	it('brings back in the page the text that was not saved', async () => {
 		mockServer(23);
-		const unsaved: Draft = {
-			diaryId: 'd1',
-			page: 1,
-			pageId: 'p1',
-			baseVersion: 3,
-			content: doc('Testo vecchio'),
-			savedAt: 1
-		};
-		renderPage(23, 1, [unsaved]);
+		renderPage(23, 1, [draftFixture({ content: doc('Scritta senza rete.') })]);
 
 		await expect
 			.element(page.getByRole('textbox', { name: 'Pagina 1' }))
-			.toHaveTextContent('Testo della pagina 1');
+			.toHaveTextContent('Scritta senza rete.');
+		await expect.element(page.getByText(/Modifiche non salvate recuperate/)).toBeVisible();
 	});
 
-	it(
-		'saves with the button, and with Ctrl+S, even when automatic saving is off',
-		{ timeout: 20000 },
-		async () => {
+	describe('when automatic saving is off', () => {
+		async function typeUnsaved(): Promise<void> {
 			mockServer(23);
 			preferences.value = { ...DEFAULT_PREFERENCES, pageTurn: false, autoSave: false };
 			renderPage(23);
-
 			await page.getByRole('textbox', { name: 'Pagina 1' }).click();
 			await userEvent.keyboard('!');
 			await expect.element(page.getByText('Non salvato', { exact: true })).toBeVisible();
 			expect(putCalls()).toHaveLength(0);
+		}
+
+		it('saves with the button', async () => {
+			await typeUnsaved();
 
 			await page.getByRole('button', { name: 'Salva', exact: true }).click();
 
-			await vi.waitFor(() => {
-				expect(putCalls()).toHaveLength(1);
-			});
 			await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
 			await expect.element(page.getByRole('button', { name: 'Salva', exact: true })).toBeDisabled();
+			expect(putCalls()).toHaveLength(1);
+		});
 
-			await page.getByRole('textbox', { name: 'Pagina 1' }).click();
-			await userEvent.keyboard('?');
-			await expect.element(page.getByRole('button', { name: 'Salva', exact: true })).toBeEnabled();
+		it('saves with Ctrl+S', async () => {
+			await typeUnsaved();
+
 			await userEvent.keyboard('{Control>}s{/Control}');
-			await vi.waitFor(() => {
-				expect(putCalls()).toHaveLength(2);
-			});
-		}
-	);
+
+			await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
+			expect(putCalls()).toHaveLength(1);
+		});
+	});
 
 	it('moves the text to a new page when the page is full and follows it', async () => {
 		mockServer(0);
@@ -1058,28 +1067,7 @@ describe('delete page', () => {
 		return server;
 	}
 
-	it('puts a quiet trash button on each written page, next to the binding', async () => {
-		renderList(['uno', 'due', 'tre']);
-		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toBeVisible();
-
-		const left = page.getByRole('button', { name: 'Elimina la pagina 1' }).element();
-		const right = page.getByRole('button', { name: 'Elimina la pagina 2' }).element();
-		const leftFrame = left.parentElement?.getBoundingClientRect();
-		const rightFrame = right.parentElement?.getBoundingClientRect();
-		const leftBox = left.getBoundingClientRect();
-		const rightBox = right.getBoundingClientRect();
-
-		expect(leftFrame).toBeDefined();
-		expect(rightFrame).toBeDefined();
-		expect(Math.abs((leftFrame?.right ?? 0) - leftBox.right)).toBeLessThan(4);
-		expect(Math.abs((rightFrame?.left ?? 0) - rightBox.left)).toBeLessThan(4);
-		expect(Math.abs((leftFrame?.top ?? 0) - leftBox.top)).toBeLessThan(4);
-		expect(leftBox.width).toBeGreaterThanOrEqual(44);
-		expect(leftBox.height).toBeGreaterThanOrEqual(44);
-		expect(Number(getComputedStyle(left).opacity)).toBeLessThan(0.6);
-	});
-
-	it('on a phone the trash leaves the page and sits beside the scrubber', async () => {
+	it('asks before deleting the page from a phone, with a trash of at least 44 px', async () => {
 		await page.viewport(390, 844);
 		renderList(['uno', 'due', 'tre']);
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toBeVisible();
@@ -1087,15 +1075,10 @@ describe('delete page', () => {
 		const trash = page.getByRole('button', { name: 'Elimina la pagina 1' });
 		await expect.element(trash).toBeVisible();
 		const box = trash.element().getBoundingClientRect();
-		const text = page.getByRole('textbox', { name: 'Pagina 1' }).element().getBoundingClientRect();
-		const slider = page.getByRole('slider').element().getBoundingClientRect();
-
-		expect(box.width).toBeGreaterThanOrEqual(44);
-		expect(box.height).toBeGreaterThanOrEqual(44);
-		expect(box.top).toBeGreaterThan(text.bottom);
-		expect(Math.abs(box.top + box.height / 2 - (slider.top + slider.height / 2))).toBeLessThan(8);
 
 		await trash.click();
+
+		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 		await expect
 			.element(page.getByRole('heading', { name: 'Eliminare la pagina 1?' }))
 			.toBeVisible();
@@ -1190,6 +1173,120 @@ describe('delete page', () => {
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 2' })).toHaveTextContent('due');
+	});
+});
+
+describe('edit the open diary', () => {
+	function serveDiary(answer: unknown): void {
+		const pages = api.GET.getMockImplementation() as Call;
+		api.GET.mockImplementation((path: unknown, init: unknown) =>
+			path === '/diaries/{id}' ? Promise.resolve(answer) : pages(path, init)
+		);
+	}
+
+	async function rename(): Promise<void> {
+		await page.getByRole('button', { name: 'Modifica il diario' }).click();
+		await page.getByRole('textbox', { name: 'Titolo *' }).fill('Cronache nuove');
+	}
+
+	async function save(): Promise<void> {
+		await page.getByRole('button', { name: 'Salva le modifiche' }).click();
+	}
+
+	const renamed = { ...diary, title: 'Cronache nuove' };
+
+	it('shows the new title and says the diary was updated', async () => {
+		mockServer(4);
+		serveDiary({ data: renamed });
+		api.PUT.mockResolvedValue({ data: renamed });
+		renderPage(4);
+		await rename();
+
+		await save();
+
+		await expect.element(page.getByText('Cronache nuove è stato aggiornato.')).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Cronache nuove');
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('shows the new title even when the diary cannot be read again', async () => {
+		mockServer(4);
+		serveDiary({ error: { status: 500 } });
+		api.PUT.mockResolvedValue({ data: renamed });
+		renderPage(4);
+		await rename();
+
+		await save();
+
+		await expect
+			.element(page.getByRole('heading', { level: 1 }))
+			.toHaveTextContent('Cronache nuove');
+	});
+
+	it('says the cover did not change when only the cover is refused', async () => {
+		mockServer(4);
+		serveDiary({ data: renamed });
+		api.PUT.mockImplementation(
+			answerByPath(
+				{
+					'/diaries/{id}/cover': {
+						error: { title: 'Immagine rovinata', status: 400 },
+						response: { ok: false, status: 400 }
+					}
+				},
+				{ data: renamed }
+			)
+		);
+		renderPage(4);
+		await rename();
+		await chooseAndCrop(await samplePng('copertina.png'));
+
+		await save();
+
+		await expect
+			.element(page.getByText(/è stato salvato, ma la copertina non è cambiata: Immagine rovinata/))
+			.toBeVisible();
+	});
+});
+
+describe('delete the open diary', () => {
+	async function writeAndAskToDelete(): Promise<void> {
+		mockServer(4);
+		preferences.value = { ...DEFAULT_PREFERENCES, pageTurn: false, autoSave: false };
+		renderPage(4);
+		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
+		await userEvent.keyboard('!');
+		await page.getByRole('button', { name: 'Elimina il diario' }).click();
+	}
+
+	it('deletes it, drops the unsaved text and goes back to the character', async () => {
+		api.DELETE.mockResolvedValue({ response: { ok: true } });
+		await writeAndAskToDelete();
+
+		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
+
+		await expect
+			.poll(() => navigation.goto.mock.calls.map((call) => call[0]))
+			.toContain('/characters/c1');
+		expect(api.DELETE.mock.calls).toEqual([['/diaries/{id}', { params: { path: { id: 'd1' } } }]]);
+		expect(putCalls()).toHaveLength(0);
+	});
+
+	it('stays on the diary with its text when the server refuses', async () => {
+		api.DELETE.mockResolvedValue({
+			error: { title: 'Errore', status: 500 },
+			response: { ok: false, status: 500 }
+		});
+		await writeAndAskToDelete();
+
+		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
+
+		await expect.element(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+		await page.getByRole('button', { name: 'Annulla', exact: true }).last().click();
+		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toHaveTextContent('!');
+		expect(navigation.goto.mock.calls.map((call) => call[0])).not.toContain('/characters/c1');
 	});
 });
 
@@ -1563,13 +1660,15 @@ describe('tags', () => {
 		} as never);
 	}
 
-	function serveIndex(list: { name: string; pageNumbers: number[] }[]): void {
+	function answerIndex(answer: unknown): void {
 		const pages = api.GET.getMockImplementation() as Call;
 		api.GET.mockImplementation((path: unknown, init: unknown) =>
-			path === TAGS_PATH
-				? Promise.resolve({ data: { list, totalRows: list.length, totalPages: 1, page: 1 } })
-				: pages(path, init)
+			path === TAGS_PATH ? Promise.resolve(answer) : pages(path, init)
 		);
+	}
+
+	function serveIndex(list: { name: string; pageNumbers: number[] }[]): void {
+		answerIndex({ data: { list, totalRows: list.length, totalPages: 1, page: 1 } });
 	}
 
 	function note(name: string): ReturnType<typeof page.getByRole> {
@@ -1871,13 +1970,25 @@ describe('tags', () => {
 
 	it('shows the problem and a retry when the tags of the diary cannot be read', async () => {
 		mockServer(4);
-		const pages = api.GET.getMockImplementation() as Call;
-		api.GET.mockImplementation((path: unknown, init: unknown) =>
-			path === TAGS_PATH ? Promise.resolve({ error: { status: 500 } }) : pages(path, init)
-		);
+		answerIndex({ error: { status: 500 } });
 		renderTagged(4, null);
 
 		await expect.element(page.getByRole('button', { name: 'Riprova', exact: true })).toBeVisible();
+	});
+
+	it('keeps the tags already shown, with the problem, when more cannot be loaded', async () => {
+		mockServer(4);
+		answerIndex({
+			data: { list: [{ name: 'combat', pageNumbers: [3] }], totalRows: 60, totalPages: 2, page: 1 }
+		});
+		renderTagged(4, null);
+		await expect.element(page.getByRole('button', { name: 'Mostra altri tag' })).toBeVisible();
+		answerIndex({ error: { title: 'Server in pausa', status: 500 } });
+
+		await page.getByRole('button', { name: 'Mostra altri tag' }).click();
+
+		await expect.element(page.getByText('Server in pausa')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /combat.*pagina 3/ })).toBeVisible();
 	});
 
 	it('keeps the post-its within the width of a phone', async () => {

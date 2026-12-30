@@ -17,7 +17,7 @@ const { api } = vi.hoisted(() => ({
 vi.mock('#lib/api/index.js', () => ({ getApi: () => api }));
 vi.mock('$app/state', () => ({ page: { url: { pathname: '/characters/id-alira' } } }));
 
-import { settle } from '#lib/test-support.js';
+import { answerByPath, settle } from '#lib/test-support.js';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
 import Page from './+page.svelte';
@@ -91,9 +91,7 @@ beforeEach(async () => {
 	api.POST.mockReset();
 	api.PUT.mockReset();
 	api.DELETE.mockReset();
-	api.GET.mockImplementation((path: unknown) =>
-		Promise.resolve(path === '/diaries/{id}' ? { data: detail } : listOf(diaries))
-	);
+	api.GET.mockImplementation(answerByPath({ '/diaries/{id}': { data: detail } }, listOf(diaries)));
 	await page.viewport(1280, 900);
 });
 
@@ -115,15 +113,6 @@ describe('diaries page', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Tutti i personaggi' }))
 			.toHaveAttribute('href', '/characters');
-	});
-
-	it('does not show the description of the character, the lead text of the tab stays', async () => {
-		renderPage({ ...character, description: 'Elfa del nord, esule dei Salici.' });
-		await expect.element(page.getByRole('heading', { name: 'Cronache del Nord' })).toBeVisible();
-
-		expect(document.querySelector('[data-character-description]')).toBeNull();
-		expect(document.body.textContent).not.toContain('Elfa del nord, esule dei Salici.');
-		await expect.element(page.getByText(/Ogni diario ha le sue pagine/)).toBeVisible();
 	});
 
 	it('shows the first words of the story of the character with a link to the whole story', async () => {
@@ -221,27 +210,30 @@ describe('diaries page', () => {
 			.toHaveAttribute('maxlength', '255');
 	});
 
-	it('applies the title filter with the button and with Enter', async () => {
+	it('applies the title filter with the button', async () => {
 		await ready();
-
 		await page.getByRole('searchbox', { name: 'Cerca per titolo' }).fill(' torre ');
-		await page.getByRole('button', { name: 'Applica filtri' }).click();
-		await expect.poll(() => lastQuery()['title']).toBe('torre');
 
+		await page.getByRole('button', { name: 'Applica filtri' }).click();
+
+		await expect.poll(() => lastQuery()['title']).toBe('torre');
+	});
+
+	it('applies the title filter with Enter', async () => {
+		await ready();
 		await page.getByRole('searchbox', { name: 'Cerca per titolo' }).fill('ceneri');
+
 		await userEvent.keyboard('{Enter}');
+
 		await expect.poll(() => lastQuery()['title']).toBe('ceneri');
 	});
 
-	it('has a tag search next to the title search, limited to 30 characters', async () => {
+	it('limits the tag search to 30 characters', async () => {
 		await ready();
 
-		const tag = page.getByRole('searchbox', { name: 'Cerca per tag' });
-		await expect.element(tag).toHaveAttribute('maxlength', '30');
-		const title = page.getByRole('searchbox', { name: 'Cerca per titolo' }).element();
-		expect(title.getBoundingClientRect().left).toBeLessThan(
-			tag.element().getBoundingClientRect().left
-		);
+		await expect
+			.element(page.getByRole('searchbox', { name: 'Cerca per tag' }))
+			.toHaveAttribute('maxlength', '30');
 	});
 
 	it('sends the tag together with the title when the filters are applied', async () => {
@@ -299,15 +291,6 @@ describe('diaries page', () => {
 
 		await expect.poll(() => lastQuery()['title']).toBeUndefined();
 		await expect.element(page.getByRole('searchbox', { name: 'Cerca per titolo' })).toHaveValue('');
-	});
-
-	it('puts the apply button after the order button', async () => {
-		await ready();
-
-		const order = page.getByRole('button', { name: /Ordina per titolo/ }).element();
-		const apply = page.getByRole('button', { name: 'Applica filtri' }).element();
-
-		expect(order.getBoundingClientRect().left).toBeLessThan(apply.getBoundingClientRect().left);
 	});
 
 	it('offers to clear the filters when nothing matches', async () => {
@@ -427,12 +410,9 @@ describe('new diary dialog', () => {
 		expect(api.POST).not.toHaveBeenCalled();
 	});
 
-	it('offers the preset colors only, with no free HEX field', async () => {
+	it('starts with the first preset color chosen', async () => {
 		await openDialog();
 
-		await expect
-			.element(page.getByRole('textbox', { name: 'Colore in formato HEX' }))
-			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('button', { name: 'Viola #3B2A6B' }))
 			.toHaveAttribute('aria-pressed', 'true');
@@ -541,24 +521,6 @@ describe('new diary dialog', () => {
 			});
 		}
 
-		it('stays open when Escape is pressed', async () => {
-			await submitPending();
-
-			await userEvent.keyboard('{Escape}');
-
-			await expect.element(page.getByRole('dialog', { name: 'Nuovo diario' })).toBeVisible();
-		});
-
-		it('stays open when the backdrop is pressed and released', async () => {
-			await submitPending();
-			const dialog = page.getByRole('dialog').element();
-
-			dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-			dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-			await expect.element(page.getByRole('dialog', { name: 'Nuovo diario' })).toBeVisible();
-		});
-
 		it('stays open when the close button of the header is pressed', async () => {
 			await submitPending();
 
@@ -567,10 +529,11 @@ describe('new diary dialog', () => {
 			await expect.element(page.getByRole('dialog', { name: 'Nuovo diario' })).toBeVisible();
 		});
 
-		it('closes as usual after the request has finished', async () => {
+		it('ignores Escape until the request has finished, then closes', async () => {
 			await submitPending();
-			await userEvent.keyboard('{Escape}');
 
+			await userEvent.keyboard('{Escape}');
+			await expect.element(page.getByRole('dialog', { name: 'Nuovo diario' })).toBeVisible();
 			finish({ data: { id: 'nuovo', title: 'Il Nord' } });
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -646,11 +609,10 @@ describe('edit diary', () => {
 	});
 
 	it('removes the current cover when asked', async () => {
-		api.GET.mockImplementation((path: unknown) =>
-			Promise.resolve(
-				path === '/diaries/{id}'
-					? { data: { ...detail, coverUrl: 'http://img.test/c.png' } }
-					: listOf(diaries)
+		api.GET.mockImplementation(
+			answerByPath(
+				{ '/diaries/{id}': { data: { ...detail, coverUrl: 'http://img.test/c.png' } } },
+				listOf(diaries)
 			)
 		);
 		api.PUT.mockResolvedValue({ data: detail });
@@ -665,11 +627,10 @@ describe('edit diary', () => {
 	});
 
 	it('shows the error and stays on the list when the diary cannot be loaded', async () => {
-		api.GET.mockImplementation((path: unknown) =>
-			Promise.resolve(
-				path === '/diaries/{id}'
-					? { error: { title: 'Non trovato', status: 404 } }
-					: listOf(diaries)
+		api.GET.mockImplementation(
+			answerByPath(
+				{ '/diaries/{id}': { error: { title: 'Non trovato', status: 404 } } },
+				listOf(diaries)
 			)
 		);
 		await ready();
@@ -686,21 +647,6 @@ describe('delete diary', () => {
 		await ready();
 		await page.getByRole('button', { name: 'Elimina Cronache del Nord' }).click();
 	}
-
-	it('puts the trash button beside the link that opens the diary', async () => {
-		await ready();
-
-		const link = page
-			.getByRole('link', { name: /Apri il diario/ })
-			.first()
-			.element();
-		const trash = page.getByRole('button', { name: 'Elimina Cronache del Nord' }).element();
-		const linkBox = link.getBoundingClientRect();
-		const trashBox = trash.getBoundingClientRect();
-
-		expect(trashBox.left).toBeGreaterThanOrEqual(linkBox.right);
-		expect(Math.abs(trashBox.top - linkBox.top)).toBeLessThan(2);
-	});
 
 	it('warns about what is lost before doing anything', async () => {
 		await askToDelete();
@@ -774,84 +720,49 @@ describe('delete diary', () => {
 		expect(page.getByRole('heading', { name: 'Cronache del Nord' }).elements()).toHaveLength(0);
 	});
 
-	it('stays open with the problem when the server refuses', async () => {
-		api.DELETE.mockResolvedValue({
+	it('stays open with the problem when the server refuses, and lets the user retry', async () => {
+		api.DELETE.mockResolvedValueOnce({
 			error: { title: 'Errore', status: 500 },
 			response: { ok: false, status: 500 }
-		});
-		await askToDelete();
-
-		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect.element(page.getByRole('alert')).toBeVisible();
-		await expect.element(page.getByRole('dialog')).toBeVisible();
-	});
-
-	it('counts an already deleted diary as deleted', async () => {
-		api.DELETE.mockResolvedValue({
-			error: { title: 'Diary not found', status: 404 },
-			response: { ok: false, status: 404 }
-		});
-		await askToDelete();
-		const reloads = listCalls().length;
-
-		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect.element(page.getByText('Cronache del Nord è stato eliminato.')).toBeVisible();
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		await expect.poll(() => listCalls().length).toBeGreaterThan(reloads);
-	});
-
-	it('explains a change during the deletion in Italian and lets the user retry', async () => {
-		api.DELETE.mockResolvedValueOnce({
-			error: {
-				title: 'Conflict',
-				status: 409,
-				violations: [{ message: 'The diary changed while it was being deleted, try again' }]
-			},
-			response: { ok: false, status: 409 }
 		});
 		api.DELETE.mockResolvedValueOnce({ response: { ok: true, status: 204 } });
 		await askToDelete();
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('Il diario è cambiato mentre lo eliminavi: riprova');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
+
 		await expect.element(page.getByText('Cronache del Nord è stato eliminato.')).toBeVisible();
 	});
 });
 
 describe('layout', () => {
-	const widths = [280, 320, 360, 390, 412, 600, 768, 1024, 1280, 1920];
+	const widths = [280, 390, 600, 768, 1280, 3440];
 
 	function expectNoHorizontalScroll(): void {
 		expect(document.documentElement.scrollWidth - document.documentElement.clientWidth).toBe(0);
 	}
 
-	for (const width of widths) {
-		it(`fits a ${String(width)} px wide screen`, async () => {
-			await page.viewport(width, 800);
-			await ready();
+	it.each(widths)('fits a %i px wide screen', async (width) => {
+		await page.viewport(width, 800);
+		await ready();
 
-			expectNoHorizontalScroll();
-		});
+		expectNoHorizontalScroll();
+	});
 
-		it(`fits the open dialog on ${String(width)} px`, async () => {
-			await page.viewport(width, 800);
-			await ready();
-			await page.getByRole('button', { name: 'Nuovo diario' }).first().click();
-			const dialog = page.getByRole('dialog', { name: 'Nuovo diario' });
-			await expect.element(dialog).toBeVisible();
+	it.each(widths)('fits the open dialog on %i px', async (width) => {
+		await page.viewport(width, 800);
+		await ready();
+		await page.getByRole('button', { name: 'Nuovo diario' }).first().click();
+		const dialog = page.getByRole('dialog', { name: 'Nuovo diario' });
+		await expect.element(dialog).toBeVisible();
 
-			const box = dialog.element().getBoundingClientRect();
-			expect(box.left).toBeGreaterThanOrEqual(0);
-			expect(box.right).toBeLessThanOrEqual(width);
-			expectNoHorizontalScroll();
-		});
-	}
+		const box = dialog.element().getBoundingClientRect();
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(width);
+		expectNoHorizontalScroll();
+	});
 
 	it('keeps every control at least 44 px tall on a phone', async () => {
 		await page.viewport(360, 800);

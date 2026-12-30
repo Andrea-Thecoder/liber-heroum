@@ -26,6 +26,7 @@ describe('isHexColor', () => {
 describe('silhouetteFor', () => {
 	it('is stable for the same id', () => {
 		const id = '0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10';
+
 		expect(silhouetteFor(id)).toBe(silhouetteFor(id));
 	});
 
@@ -33,6 +34,7 @@ describe('silhouetteFor', () => {
 		const kinds = new Set(
 			['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => silhouetteFor(`${id}-id`))
 		);
+
 		expect(kinds).toEqual(new Set(['woman', 'man']));
 	});
 });
@@ -55,6 +57,7 @@ describe('glowColor', () => {
 
 	it('falls back to the default color when the value is missing or wrong', () => {
 		const fallback = `color-mix(in srgb, ${DEFAULT_COLOR} 80%, transparent)`;
+
 		expect(glowColor(null)).toBe(fallback);
 		expect(glowColor(undefined)).toBe(fallback);
 		expect(glowColor('verde')).toBe(fallback);

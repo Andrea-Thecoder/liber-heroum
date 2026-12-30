@@ -180,7 +180,8 @@
 				<path d="M12 11v5M12 8v.01" />
 			</Icon>
 			<span
-				>La scelta è definitiva e non modificabile; per cambiarla, è necessario crearne una nuova</span
+				>La scelta è definitiva e non modificabile: per cambiare tipo dovrai creare un nuovo
+				profilo.</span
 			>
 		</p>
 

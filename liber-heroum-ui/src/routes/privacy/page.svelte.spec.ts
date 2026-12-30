@@ -27,7 +27,7 @@ describe('privacy page', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Come tratto i tuoi dati');
-		await expect.element(page.getByText('28 dicembre 2026')).toBeVisible();
+		await expect.element(page.getByText('30 dicembre 2026')).toBeVisible();
 	});
 
 	it('says that drafts are removed when the page is saved or on logout', async () => {
@@ -42,12 +42,12 @@ describe('privacy page', () => {
 			.toBeVisible();
 	});
 
-	it('says that drafts are kept after a forced disconnection', async () => {
+	it('says that drafts may stay after a forced disconnection and are not a backup', async () => {
 		render(Page);
 
 		await expect
 			.element(
-				page.getByText('Se invece vieni disconnesso per un errore, la copia resta', {
+				page.getByText('finché non riapri quella pagina: non è una copia di sicurezza', {
 					exact: false
 				})
 			)
@@ -58,22 +58,23 @@ describe('privacy page', () => {
 		render(Page);
 
 		await expect
-			.element(page.getByText('Dati tecnici allegati al feedback', { exact: true }))
+			.element(page.getByText('Solo se spunti la casella', { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(page.getByText('il nome generico della schermata dell’app', { exact: false }))
+			.element(page.getByText('nome generico della schermata da cui arrivi', { exact: false }))
 			.toBeVisible();
 		await expect
-			.element(page.getByText('l’indirizzo IP, invece, arriva comunque', { exact: false }))
+			.element(page.getByText('Indirizzo IP, data e ora delle richieste', { exact: false }))
 			.toBeVisible();
 	});
 
-	it('says where the data are stored and that they pass through the United States', async () => {
+	it('says that the data are stored in the European Union and in the United States', async () => {
 		render(Page);
 
 		await expect
-			.element(page.getByText('I server sono a Francoforte', { exact: false }))
+			.element(page.getByText('nell’Unione europea e negli Stati Uniti', { exact: false }))
 			.toBeVisible();
+		await expect.element(page.getByText('su server a Francoforte', { exact: false })).toBeVisible();
 		await expect
 			.element(page.getByText('si trova in California, negli Stati Uniti', { exact: false }))
 			.toBeVisible();
@@ -82,13 +83,24 @@ describe('privacy page', () => {
 			.toBeVisible();
 	});
 
-	it('opens with a short summary before the full text', () => {
+	it('says who keeps the encrypted backups and for how long', async () => {
+		render(Page);
+
+		await expect
+			.element(page.getByText('Copie di sicurezza cifrate del database', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('al massimo altri 15 giorni, poi la copia', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('opens with the controller and has only the six required sections', () => {
 		render(Page);
 
 		const headings = page.getByRole('heading', { level: 2 }).elements();
 
-		expect(headings[0]?.textContent).toBe('In breve');
-		expect(headings).toHaveLength(10);
+		expect(headings[0]?.textContent).toBe('Chi è il titolare');
+		expect(headings).toHaveLength(6);
 	});
 
 	it('has an index entry for every section and each one points at a real heading', () => {
@@ -101,7 +113,7 @@ describe('privacy page', () => {
 		});
 		const labels = links.map((link) => ['H2', link.textContent.replace(/^\s*\d+\s*/, '').trim()]);
 
-		expect(links).toHaveLength(9);
+		expect(links).toHaveLength(6);
 		expect(targets).toEqual(labels);
 	});
 

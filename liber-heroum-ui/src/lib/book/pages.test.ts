@@ -71,7 +71,9 @@ describe('fetchSpread', () => {
 				totalRows: 23
 			}
 		});
+
 		const result = await fetchSpread(fakeApi({ GET }), 'd1', 4);
+
 		expect(GET).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
 			params: { path: { diaryId: 'd1' }, query: { page: '4' } }
 		});
@@ -82,6 +84,7 @@ describe('fetchSpread', () => {
 
 	it('throws the message of the API on failure', async () => {
 		const GET = vi.fn<Call>().mockResolvedValue({ error: { title: 'Diario non trovato' } });
+
 		await expect(fetchSpread(fakeApi({ GET }), 'd1', 1)).rejects.toThrow('Diario non trovato');
 	});
 });
@@ -91,7 +94,9 @@ describe('createPage and updatePage', () => {
 		const POST = vi
 			.fn<Call>()
 			.mockResolvedValue({ data: { id: 'n', pageNumber: 24, content: text } });
+
 		const page = await createPage(fakeApi({ POST }), 'd1', text);
+
 		expect(POST).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
 			params: { path: { diaryId: 'd1' } },
 			body: { content: text }
@@ -103,7 +108,9 @@ describe('createPage and updatePage', () => {
 		const PUT = vi
 			.fn<Call>()
 			.mockResolvedValue({ data: { id: 'a', pageNumber: 7, content: text, version: 6 } });
+
 		const page = await updatePage(fakeApi({ PUT }), 'a', text, 5);
+
 		expect(PUT).toHaveBeenCalledWith('/pages/{id}', {
 			params: { path: { id: 'a' } },
 			body: { content: text, version: 5 }
@@ -117,7 +124,9 @@ describe('createPage and updatePage', () => {
 			error: { status: 409, title: 'La pagina è cambiata' },
 			response: { status: 409 }
 		});
+
 		await expect(updatePage(fakeApi({ PUT }), 'a', text, 5)).rejects.toBeInstanceOf(ConflictError);
+
 		const other = vi.fn<Call>().mockResolvedValue({
 			error: { status: 400, title: 'Troppo grande' },
 			response: { status: 400 }
@@ -125,6 +134,7 @@ describe('createPage and updatePage', () => {
 		const failure = await updatePage(fakeApi({ PUT: other }), 'a', text, 5).catch(
 			(cause: unknown) => cause
 		);
+
 		expect(failure).toBeInstanceOf(Error);
 		expect(failure).not.toBeInstanceOf(ConflictError);
 	});

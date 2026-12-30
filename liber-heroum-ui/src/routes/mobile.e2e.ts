@@ -59,6 +59,7 @@ for (const { name, options } of phones) {
 			page
 		}) => {
 			await page.goto('/');
+
 			await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
 				'content',
 				/viewport-fit=cover/
@@ -82,9 +83,13 @@ for (const { name, options } of phones) {
 
 		test('starts the login with a tap', async ({ page }) => {
 			await page.goto('/');
+
 			const login = page.getByRole('button', { name: 'Crea il tuo diario' });
+
 			await expect(login).toBeVisible();
+
 			const box = await login.boundingBox();
+
 			expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 		});
 	});

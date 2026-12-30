@@ -7,6 +7,7 @@ test.describe('narrow screen', () => {
 
 	test('hides the links behind a burger button', async ({ page }) => {
 		await page.goto('/');
+
 		await expect(page.getByRole('link', link)).toBeHidden();
 		await expect(page.getByRole('button', { name: 'Apri il menu' })).toHaveAttribute(
 			'aria-expanded',
@@ -74,6 +75,7 @@ test.describe('wide screen', () => {
 
 	test('shows the links in the header and no burger', async ({ page }) => {
 		await page.goto('/');
+
 		await expect(page.getByRole('link', link)).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Apri il menu' })).toBeHidden();
 		await expect(page.getByRole('button', { name: /^Tema:/ })).toBeVisible();

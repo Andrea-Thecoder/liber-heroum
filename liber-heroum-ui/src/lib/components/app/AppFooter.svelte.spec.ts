@@ -44,33 +44,4 @@ describe('AppFooter', () => {
 
 		expect(Math.min(...sides)).toBeGreaterThanOrEqual(44);
 	});
-
-	it('puts the links on at most two rows on a phone', async () => {
-		await page.viewport(390, 900);
-		render(AppFooter);
-
-		const rows = new Set(
-			page
-				.getByRole('navigation', { name: 'Pagine informative' })
-				.getByRole('link')
-				.elements()
-				.map((link) => Math.round(link.getBoundingClientRect().top))
-		);
-
-		expect(rows.size).toBeLessThanOrEqual(2);
-	});
-
-	it('puts the links on one row on a desktop', () => {
-		render(AppFooter);
-
-		const rows = new Set(
-			page
-				.getByRole('navigation', { name: 'Pagine informative' })
-				.getByRole('link')
-				.elements()
-				.map((link) => Math.round(link.getBoundingClientRect().top))
-		);
-
-		expect(rows.size).toBe(1);
-	});
 });

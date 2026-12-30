@@ -49,6 +49,7 @@ describe('initialView', () => {
 
 	it('shows the largest possible part of the image', () => {
 		const rect = sourceRect(initialView(wide), wide, 1);
+
 		expect(rect).toEqual({ x: 500, y: 0, width: 1000, height: 1000 });
 	});
 });
@@ -56,6 +57,7 @@ describe('initialView', () => {
 describe('clampView', () => {
 	it('keeps the frame inside the image', () => {
 		const view = clampView({ zoom: 1, centerX: -50, centerY: 9999 }, wide, 1);
+
 		expect(sourceRect(view, wide, 1)).toEqual({ x: 0, y: 0, width: 1000, height: 1000 });
 	});
 
@@ -66,6 +68,7 @@ describe('clampView', () => {
 
 	it('cannot move along the axis that is already fully shown', () => {
 		const view = clampView({ zoom: 1, centerX: 1000, centerY: 123 }, wide, 1);
+
 		expect(view.centerY).toBe(500);
 	});
 });
@@ -73,19 +76,24 @@ describe('clampView', () => {
 describe('panView', () => {
 	it('moves the picture with the finger', () => {
 		const start = initialView(wide);
+
 		const moved = panView(start, wide, 1, { x: 0.1, y: 0 });
+
 		expect(moved.centerX).toBe(900);
 	});
 
 	it('stops at the edge of the image', () => {
 		const moved = panView(initialView(wide), wide, 1, { x: 5, y: 5 });
+
 		expect(sourceRect(moved, wide, 1).x).toBe(0);
 		expect(sourceRect(moved, wide, 1).y).toBe(0);
 	});
 
 	it('moves less when zoomed in, covering the same part of the frame', () => {
 		const zoomed = zoomView(initialView(wide), wide, 1, 2);
+
 		const moved = panView(zoomed, wide, 1, { x: 0.1, y: 0 });
+
 		expect(zoomed.centerX - moved.centerX).toBeCloseTo(50);
 	});
 });
@@ -93,6 +101,7 @@ describe('panView', () => {
 describe('zoomView', () => {
 	it('keeps the center when zooming without an anchor', () => {
 		const view = zoomView(initialView(wide), wide, 1, 2);
+
 		expect(view).toEqual({ zoom: 2, centerX: 1000, centerY: 500 });
 		expect(windowAt(view, wide, 1)).toEqual({ width: 500, height: 500 });
 	});
@@ -113,7 +122,9 @@ describe('zoomView', () => {
 	it('does not leave the image when zooming out near an edge', () => {
 		const corner = { zoom: 3, centerX: 0, centerY: 0 };
 		const view = zoomView(corner, wide, 1, 1.2, { x: -0.5, y: -0.5 });
+
 		const rect = sourceRect(view, wide, 1);
+
 		expect(rect.x).toBeGreaterThanOrEqual(0);
 		expect(rect.y).toBeGreaterThanOrEqual(0);
 		expect(rect.x + rect.width).toBeLessThanOrEqual(wide.width);
@@ -129,12 +140,15 @@ describe('zoomView', () => {
 describe('sourceRect', () => {
 	it('has the aspect of the frame', () => {
 		const rect = sourceRect(zoomView(initialView(wide), wide, 1.5, 2.5), wide, 1.5);
+
 		expect(rect.width / rect.height).toBeCloseTo(1.5);
 	});
 
 	it('works for a portrait frame on a landscape image', () => {
 		const aspect = 184 / 262;
+
 		const rect = sourceRect(initialView(wide), wide, aspect);
+
 		expect(rect.height).toBe(1000);
 		expect(rect.width / rect.height).toBeCloseTo(aspect);
 	});
@@ -158,6 +172,7 @@ describe('outputSize', () => {
 describe('imagePlacement', () => {
 	it('fills the frame along the constrained side when not zoomed', () => {
 		const placement = imagePlacement(initialView(wide), wide, 1);
+
 		expect(placement.width).toBeCloseTo(200);
 		expect(placement.left).toBeCloseTo(-50);
 		expect(placement.top).toBeCloseTo(0);
@@ -165,13 +180,16 @@ describe('imagePlacement', () => {
 
 	it('scales with the zoom', () => {
 		const placement = imagePlacement(zoomView(initialView(wide), wide, 1, 2), wide, 1);
+
 		expect(placement.width).toBeCloseTo(400);
 	});
 
 	it('puts the visible part exactly on the frame', () => {
 		const view = panView(zoomView(initialView(tall), tall, 1.5, 2), tall, 1.5, { x: 0.2, y: -0.1 });
 		const placement = imagePlacement(view, tall, 1.5);
+
 		const rect = sourceRect(view, tall, 1.5);
+
 		expect(placement.left).toBeCloseTo(-(rect.x / rect.width) * 100);
 		expect(placement.top).toBeCloseTo(-(rect.y / rect.height) * 100);
 	});

@@ -28,6 +28,7 @@ describe('textLength', () => {
 				{ type: 'paragraph', content: [{ type: 'text', text: 'due' }] }
 			]
 		};
+
 		expect(textLength(content)).toBe(6);
 	});
 
@@ -54,6 +55,7 @@ describe('textLength', () => {
 				}
 			]
 		};
+
 		expect(textLength(content)).toBe(4);
 	});
 
@@ -67,6 +69,7 @@ describe('textLength', () => {
 				}
 			]
 		};
+
 		expect(textLength(content)).toBe(2);
 	});
 });

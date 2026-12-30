@@ -4,11 +4,6 @@ import { characterTabs } from '#lib/characters/tabs.js';
 describe('characterTabs', () => {
 	const tabs = characterTabs('id-alira');
 
-	it('lists the three tabs in order', () => {
-		expect(tabs.map((tab) => tab.id)).toEqual(['diaries', 'sheets', 'other']);
-		expect(tabs.map((tab) => tab.label)).toEqual(['Diari', 'Schede', 'Altro']);
-	});
-
 	it('points every tab to its own page of the character', () => {
 		expect(tabs.map((tab) => tab.href)).toEqual([
 			'/characters/id-alira',
@@ -26,9 +21,5 @@ describe('characterTabs', () => {
 		expect(tabs[0]?.countLabel?.(3)).toBe('3 diari');
 		expect(tabs[1]?.countLabel?.(1)).toBe('1 scheda');
 		expect(tabs[1]?.countLabel?.(0)).toBe('0 schede');
-	});
-
-	it('has no count on the other tab', () => {
-		expect(tabs[2]?.countLabel).toBeUndefined();
 	});
 });

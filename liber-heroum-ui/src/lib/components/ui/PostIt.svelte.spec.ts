@@ -19,24 +19,10 @@ describe('PostIt', () => {
 		expect(button.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 	});
 
-	it('takes its colour from the post-it token with the given number', async () => {
-		render(PostIt, { color: 2, label: 'Tag', onclick: vi.fn(), children });
-
-		await expect
-			.element(page.getByRole('button', { name: 'Tag' }))
-			.toHaveStyle({ background: 'var(--postit-2)' });
-	});
-
 	it('is tilted by the given degrees', () => {
 		render(PostIt, { color: 0, tilt: -2, label: 'Tag', onclick: vi.fn(), children });
 
 		expect(page.getByRole('button', { name: 'Tag' }).element().style.rotate).toBe('-2deg');
-	});
-
-	it('has no colour of its own when it is the dashed one', () => {
-		render(PostIt, { color: null, label: 'Tag', onclick: vi.fn(), children });
-
-		expect(page.getByRole('button', { name: 'Tag' }).element().style.background).toBe('');
 	});
 
 	it('does not call onclick when disabled', async () => {

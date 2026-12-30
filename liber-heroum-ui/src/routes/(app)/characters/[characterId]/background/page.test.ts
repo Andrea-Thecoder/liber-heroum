@@ -46,21 +46,25 @@ describe('background page load', () => {
 
 	it('loads the character, the story and the saved draft', async () => {
 		const loaded = await runLoad();
+
 		expect(loaded).toEqual({ character: characterFixture, background, drafts });
 	});
 
 	it('asks for the story of the character in the address', async () => {
 		await runLoad();
+
 		expect(fetchBackground).toHaveBeenCalledWith(api, 'c1');
 	});
 
 	it('looks for the draft of the story of that character', async () => {
 		await runLoad();
+
 		expect(loadDrafts).toHaveBeenCalledWith('background:c1');
 	});
 
 	it('answers 404 with the message of the API when the story cannot be read', async () => {
 		fetchBackground.mockRejectedValue(new Error('Personaggio non trovato'));
+
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 404,
 			body: { message: 'Personaggio non trovato' }
@@ -75,6 +79,7 @@ describe('background page load', () => {
 
 	it('answers 404 for a game master, who has no story', async () => {
 		fetchCharacter.mockResolvedValue({ ...characterFixture, kind: 'GAME_MASTER' });
+
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 404,
 			body: { message: 'Il master non ha una storia.' }
@@ -83,17 +88,21 @@ describe('background page load', () => {
 
 	it('does not read the story of a game master', async () => {
 		fetchCharacter.mockResolvedValue({ ...characterFixture, kind: 'GAME_MASTER' });
+
 		await runLoad().catch(() => null);
+
 		expect(fetchBackground).not.toHaveBeenCalled();
 	});
 
 	it('answers 503 when the network is down', async () => {
 		fetchCharacter.mockRejectedValue(new TypeError('Failed to fetch'));
+
 		await expect(runLoad()).rejects.toMatchObject({ status: 503 });
 	});
 
 	it('answers 404 with a generic message when the failure has no message', async () => {
 		fetchCharacter.mockRejectedValue('boom');
+
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 404,
 			body: { message: 'Non trovo la storia di questo personaggio.' }

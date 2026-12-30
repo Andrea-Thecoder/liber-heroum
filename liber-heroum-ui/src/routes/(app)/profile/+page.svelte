@@ -118,7 +118,7 @@
 			</FieldRow>
 			<FieldRow
 				label="Copia dei tuoi dati"
-				help="Un file ZIP contenente: storie e diari in PDF, le schede, le immagini ed i pagamenti."
+				help="Un file ZIP con le storie e i diari in PDF, le schede, le immagini e i pagamenti."
 				labelId={`${ids}-export`}
 			>
 				<DataExportButton {notice} />

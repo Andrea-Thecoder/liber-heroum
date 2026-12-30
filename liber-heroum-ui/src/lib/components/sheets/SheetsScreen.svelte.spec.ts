@@ -26,6 +26,7 @@ vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 
 import SheetsScreen from './SheetsScreen.svelte';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
+import { answerByPath } from '#lib/test-support.js';
 
 const character = {
 	id: 'id-alira',
@@ -165,6 +166,7 @@ describe('sheets screen', () => {
 
 	it('offers the system filter only when some sheet has a system', async () => {
 		await ready();
+
 		await expect.element(page.getByLabelText('Sistema di gioco')).toBeVisible();
 	});
 
@@ -410,17 +412,6 @@ describe('edit sheet', () => {
 		await expect.element(page.getByText('PDF attuale')).toBeVisible();
 	});
 
-	it('has no delete button, which lives on the card', async () => {
-		await openEditor();
-
-		expect(
-			page
-				.getByRole('dialog')
-				.getByRole('button', { name: /Elimina/ })
-				.elements()
-		).toHaveLength(0);
-	});
-
 	it('saves the fields without replacing the PDF', async () => {
 		api.PUT.mockResolvedValue({ data: { ...sheets[0], title: 'Scheda livello 6' } });
 		await openEditor();
@@ -438,11 +429,10 @@ describe('edit sheet', () => {
 	});
 
 	it('says so when the fields are saved but the new PDF is refused', async () => {
-		api.PUT.mockImplementation((path: unknown) =>
-			Promise.resolve(
-				path === '/sheets/{id}/file'
-					? { error: { title: 'PDF corrotto', status: 400 } }
-					: { data: sheets[0] }
+		api.PUT.mockImplementation(
+			answerByPath(
+				{ '/sheets/{id}/file': { error: { title: 'PDF corrotto', status: 400 } } },
+				{ data: sheets[0] }
 			)
 		);
 		await openEditor();

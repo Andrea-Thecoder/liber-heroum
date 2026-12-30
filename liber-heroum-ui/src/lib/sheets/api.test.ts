@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '#lib/api/client.js';
+import { respondInOrder } from '#lib/test-support.js';
 import { FakeXhr } from '#lib/api/xhr-support.js';
 import {
 	createSheet,
@@ -160,10 +161,8 @@ describe('updateSheet', () => {
 	});
 
 	it('replaces the PDF after saving the fields and returns the updated sheet', async () => {
-		const { api, requests } = clientWith((request) =>
-			json(
-				new URL(request.url).pathname.endsWith('/file') ? { id: 's1', sizeBytes: 5 } : { id: 's1' }
-			)
+		const { api, requests } = clientWith(
+			respondInOrder(json({ id: 's1' }), json({ id: 's1', sizeBytes: 5 }))
 		);
 
 		const result = await updateSheet(api, 's1', fields, pdf);
@@ -174,10 +173,11 @@ describe('updateSheet', () => {
 	});
 
 	it('keeps the saved fields and reports the PDF error when only the PDF fails', async () => {
-		const { api } = clientWith((request) =>
-			new URL(request.url).pathname.endsWith('/file')
-				? json({ title: 'File non valido', status: 400 }, 400)
-				: json({ id: 's1', title: 'Scheda livello 5' })
+		const { api } = clientWith(
+			respondInOrder(
+				json({ id: 's1', title: 'Scheda livello 5' }),
+				json({ title: 'File non valido', status: 400 }, 400)
+			)
 		);
 
 		const result = await updateSheet(api, 's1', fields, pdf);

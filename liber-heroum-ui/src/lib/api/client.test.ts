@@ -70,29 +70,15 @@ describe('createApiClient when the network fails', () => {
 		});
 	}
 
-	it('rejects with a NetworkError when fetch fails with a TypeError', async () => {
-		const api = clientFailingWith(new TypeError('Failed to fetch'));
-
-		await expect(api.POST('/me')).rejects.toBeInstanceOf(NetworkError);
-	});
-
-	it('rejects with an error that is still a TypeError', async () => {
-		const api = clientFailingWith(new TypeError('Failed to fetch'));
-
-		await expect(api.POST('/me')).rejects.toBeInstanceOf(TypeError);
-	});
-
-	it('rejects with the message in Italian', async () => {
-		const api = clientFailingWith(new TypeError('Failed to fetch'));
-
-		await expect(api.POST('/me')).rejects.toThrow(NETWORK_MESSAGE);
-	});
-
-	it('keeps the original error as the cause', async () => {
+	it('rejects with a NetworkError in Italian that keeps the original error as its cause', async () => {
 		const original = new TypeError('Failed to fetch');
 		const api = clientFailingWith(original);
 
-		await expect(api.POST('/me')).rejects.toHaveProperty('cause', original);
+		const failure = await api.POST('/me').catch((cause: unknown) => cause);
+
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toBeInstanceOf(TypeError);
+		expect(failure).toMatchObject({ message: NETWORK_MESSAGE, cause: original });
 	});
 
 	it('lets an error that is not a TypeError through unchanged', async () => {

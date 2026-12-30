@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
-import { hasText } from './pages.js';
+import { hasText, sameContent } from './pages.js';
 
 export interface Draft {
 	diaryId: string;
@@ -19,9 +19,10 @@ export interface DraftStore {
 export interface ServerPage {
 	id: string | null;
 	content: JSONContent;
+	version: number;
 }
 
-export type DraftVerdict = 'apply' | 'drop' | 'wait' | 'search';
+export type DraftVerdict = 'apply' | 'drop' | 'wait' | 'search' | 'conflict';
 
 export function judgeDraft(
 	draft: Draft,
@@ -32,7 +33,10 @@ export function judgeDraft(
 		if (server.id !== draft.pageId) {
 			return draft.pageId === null ? 'drop' : 'search';
 		}
-		return 'drop';
+		if (draft.pageId === null || sameContent(draft.content, server.content)) {
+			return 'drop';
+		}
+		return draft.baseVersion < server.version ? 'conflict' : 'apply';
 	}
 	if (draft.pageId === null) {
 		return draft.page === total + 1 && hasText(draft.content) ? 'apply' : 'drop';
@@ -171,12 +175,37 @@ export function createDraftStore(): DraftStore {
 	};
 }
 
+function lockName(diaryId: string): string {
+	return `${DATABASE}:${diaryId}`;
+}
+
+export function holdDrafts(diaryId: string): () => void {
+	let release = (): void => undefined;
+	if ('locks' in navigator) {
+		const closed = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		navigator.locks
+			.request(lockName(diaryId), { mode: 'shared' }, () => closed)
+			.catch(() => undefined);
+	}
+	return release;
+}
+
+async function openElsewhere(diaryId: string): Promise<boolean> {
+	if (!('locks' in navigator)) {
+		return false;
+	}
+	const { held = [] } = await navigator.locks.query();
+	return held.some((lock) => lock.name === lockName(diaryId));
+}
+
 export async function loadDrafts(
 	diaryId: string,
 	store: DraftStore = createDraftStore()
 ): Promise<Draft[]> {
 	try {
-		return await store.list(diaryId);
+		return (await openElsewhere(diaryId)) ? [] : await store.list(diaryId);
 	} catch {
 		return [];
 	}

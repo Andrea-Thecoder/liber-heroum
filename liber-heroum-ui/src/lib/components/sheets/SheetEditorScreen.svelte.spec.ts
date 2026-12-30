@@ -1,5 +1,5 @@
 import { page, type Locator } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../../../routes/layout.css';
 
@@ -48,6 +48,10 @@ function nameField(): Locator {
 async function fieldsDrawn(): Promise<void> {
 	await expect.element(nameField(), { timeout: 15_000 }).toBeInTheDocument();
 }
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 beforeEach(async () => {
 	api.PUT.mockReset();
@@ -233,6 +237,20 @@ describe('leaving the editor with unsaved changes', () => {
 		expect(leaving.cancel).not.toHaveBeenCalled();
 		expect(page.getByRole('dialog').elements()).toHaveLength(0);
 	});
+
+	it('asks the browser to confirm closing the tab only with unsaved changes', async () => {
+		openSheet(fillablePdfUrl());
+		await fieldsDrawn();
+		const untouched = new Event('beforeunload', { cancelable: true });
+		const changed = new Event('beforeunload', { cancelable: true });
+
+		window.dispatchEvent(untouched);
+		await nameField().fill('Alira');
+		window.dispatchEvent(changed);
+
+		expect(untouched.defaultPrevented).toBe(false);
+		expect(changed.defaultPrevented).toBe(true);
+	});
 });
 
 describe('autosave of the sheet', () => {
@@ -315,6 +333,33 @@ describe('autosave of the sheet', () => {
 
 		await expect.element(page.getByRole('dialog', { name: 'Modifiche non salvate' })).toBeVisible();
 		expect(navigation.goto).not.toHaveBeenCalled();
+	});
+
+	it('saves when the tab goes to the background', async () => {
+		preferences.value = { ...DEFAULT_PREFERENCES, autoSave: true, autoSaveDelay: 30 };
+		openSheet(fillablePdfUrl());
+		await fieldsDrawn();
+		await nameField().fill('Alira');
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+		onTestFinished(() => {
+			Reflect.deleteProperty(document, 'visibilityState');
+		});
+
+		document.dispatchEvent(new Event('visibilitychange'));
+
+		await expect.element(page.getByText('Scheda salvata.')).toBeVisible();
+	});
+
+	it('saves as soon as the network is back', async () => {
+		api.PUT.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		openSheet(fillablePdfUrl());
+		await fieldsDrawn();
+		await nameField().fill('Alira');
+		await expect.element(page.getByRole('status')).toHaveTextContent('Offline');
+
+		window.dispatchEvent(new Event('online'));
+
+		await expect.element(page.getByText('Scheda salvata.')).toBeVisible();
 	});
 });
 

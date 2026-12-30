@@ -37,11 +37,13 @@ describe('rollDiameter', () => {
 describe('rollSizes', () => {
 	it('shows the small top roll and the big bottom roll at the start of a long page', () => {
 		const sizes = rollSizes(scroll({ scrolled: 0, height: 20000 }));
+
 		expect(sizes).toEqual({ top: ROLL_START, bottom: ROLL_MAX });
 	});
 
 	it('shows the big top roll and the small bottom roll at the end of a long page', () => {
 		const sizes = rollSizes(scroll({ scrolled: 19200, height: 20000 }));
+
 		expect(sizes).toEqual({ top: ROLL_MAX, bottom: ROLL_START });
 	});
 
@@ -51,6 +53,7 @@ describe('rollSizes', () => {
 
 	it('uses smaller rolls under 600 px', () => {
 		const sizes = rollSizes(scroll({ scrolled: 0, height: 20000, width: 390 }));
+
 		expect(sizes).toEqual({ top: ROLL_START_SMALL, bottom: ROLL_MAX_SMALL });
 	});
 
