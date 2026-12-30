@@ -30,7 +30,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 ### Modificato
 
 - Registrazione in due passi: prima i dati, poi la password.
-- Il link di conferma dell'email conferma subito, senza un secondo clic. Se è già stato usato, la pagina invita ad accedere.
+- Il link di conferma dell'email conferma subito, senza un secondo clic. Se è scaduto o già stato usato, la pagina lo dice. In entrambi i casi si torna da soli alla home.
 - Le password nuove devono avere almeno 11 caratteri con minuscole, maiuscole, numeri e simboli (registrazione, recupero e cambio); le regole sotto il campo si spuntano mentre si scrive, come "Le due password coincidono". Le password già in uso continuano a funzionare.
 - FAQ riscritte e allineate all'app: esportazione dei dati, limiti dei piani, connessione che cade.
 - Privacy ridotta alle informazioni richieste dalla legge e corretta sulle bozze: dopo una disconnessione il testo non salvato può non tornare.

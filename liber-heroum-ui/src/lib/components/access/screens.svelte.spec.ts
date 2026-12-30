@@ -393,19 +393,33 @@ describe('EmailLinkScreen', () => {
 
 		render(EmailLinkScreen, { token: 'abc', gateway: gatewayWith({ verifyEmail }) });
 
-		await expect.element(title()).toHaveTextContent('Indirizzo email verificato');
+		await expect.element(title()).toHaveTextContent('Email verificata');
 		expect(verifyEmail).toHaveBeenCalledExactlyOnceWith('abc');
 	});
 
-	it('open_linkAlreadyUsed_offersTheLogin', async () => {
+	it('open_validLink_leavesForTheHomeByItself', async () => {
+		const verifyEmail = (): Promise<void> => Promise.resolve();
+
+		render(EmailLinkScreen, {
+			token: 'abc',
+			gateway: gatewayWith({ verifyEmail }),
+			redirectMs: 1
+		});
+
+		await expect.poll(() => goto.mock.calls).toEqual([['/']]);
+	});
+
+	it('open_linkAlreadyUsed_saysItAndLeavesForTheHome', async () => {
 		const verifyEmail = (): Promise<never> => Promise.reject(new AccessError('link-expired'));
 
-		render(EmailLinkScreen, { token: 'abc', gateway: gatewayWith({ verifyEmail }) });
+		render(EmailLinkScreen, {
+			token: 'abc',
+			gateway: gatewayWith({ verifyEmail }),
+			redirectMs: 1
+		});
 
 		await expect.element(page.getByText(SPENT_EMAIL_LINK)).toBeVisible();
-		await expect
-			.element(page.getByRole('link', { name: 'Accedi' }))
-			.toHaveAttribute('href', '/accedi');
+		await expect.poll(() => goto.mock.calls).toEqual([['/']]);
 	});
 
 	it('retry_afterServiceDown_confirms', async () => {
@@ -418,7 +432,7 @@ describe('EmailLinkScreen', () => {
 
 		await button('Riprova').click();
 
-		await expect.element(title()).toHaveTextContent('Indirizzo email verificato');
+		await expect.element(title()).toHaveTextContent('Email verificata');
 	});
 });
 
