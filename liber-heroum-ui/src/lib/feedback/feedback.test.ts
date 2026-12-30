@@ -113,21 +113,11 @@ describe('addShots', () => {
 		expect(result.rejected).toContain('«4.png»');
 	});
 
-	it('refuses an image that takes the total over 5 MB', () => {
+	it('refuses an image that takes the total over 5 MB, says why and keeps the others', () => {
 		const result = addShots([png('1.png', 3 * 1024 * 1024)], [png('2.png', 3 * 1024 * 1024)]);
 
 		expect(result.rejected).toContain('«2.png» non ci sta');
-	});
-
-	it('says how much the images already chosen weigh when the next one does not fit', () => {
-		const result = addShots([png('1.png', 3 * 1024 * 1024)], [png('2.png', 3 * 1024 * 1024)]);
-
 		expect(result.rejected).toContain('hai già 3,0 MB');
-	});
-
-	it('keeps the images already chosen when the next one does not fit', () => {
-		const result = addShots([png('1.png', 3 * 1024 * 1024)], [png('2.png', 3 * 1024 * 1024)]);
-
 		expect(result.shots.map((shot) => shot.name)).toEqual(['1.png']);
 	});
 

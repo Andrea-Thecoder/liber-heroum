@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '#lib/api/client.js';
+import { respondInOrder } from '#lib/test-support.js';
 import {
 	createCharacter,
 	deleteCharacter,
@@ -112,8 +113,8 @@ describe('createCharacter', () => {
 	});
 
 	it('uploads the avatar as multipart in a second call', async () => {
-		const { api, fetchMock } = clientWith((request) =>
-			request.method === 'POST' ? json({ id: 'abc', name: 'Alira' }, 201) : json({ id: 'abc' })
+		const { api, fetchMock } = clientWith(
+			respondInOrder(json({ id: 'abc', name: 'Alira' }, 201), json({ id: 'abc' }))
 		);
 		const file = new File(['x'], 'volto.png', { type: 'image/png' });
 
@@ -127,10 +128,11 @@ describe('createCharacter', () => {
 	});
 
 	it('keeps the character and reports an avatar failure', async () => {
-		const { api } = clientWith((request) =>
-			request.method === 'POST'
-				? json({ id: 'abc', name: 'Alira' }, 201)
-				: json({ title: 'Unsupported', status: 400 }, 400)
+		const { api } = clientWith(
+			respondInOrder(
+				json({ id: 'abc', name: 'Alira' }, 201),
+				json({ title: 'Unsupported', status: 400 }, 400)
+			)
 		);
 		const file = new File(['x'], 'volto.png', { type: 'image/png' });
 
@@ -217,10 +219,11 @@ describe('updateCharacter', () => {
 	});
 
 	it('keeps the saved character and reports an avatar failure', async () => {
-		const { api } = clientWith((request) =>
-			request.method === 'DELETE'
-				? json({ title: 'Storage down', status: 500 }, 500)
-				: json({ id: 'abc', name: 'Alira' })
+		const { api } = clientWith(
+			respondInOrder(
+				json({ id: 'abc', name: 'Alira' }),
+				json({ title: 'Storage down', status: 500 }, 500)
+			)
 		);
 
 		const result = await updateCharacter(api, 'abc', input, { type: 'remove' });

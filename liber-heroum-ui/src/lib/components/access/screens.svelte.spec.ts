@@ -225,6 +225,32 @@ describe('CheckEmailScreen', () => {
 		await expect.element(page.getByRole('status')).toHaveTextContent('Ti abbiamo scritto di nuovo');
 		await expect.element(page.getByRole('button', { name: /Rinvia email tra/ })).toBeDisabled();
 	});
+
+	it('resend_tooSoon_saysItAndWaitsBeforeTheNextOne', async () => {
+		const resendVerification = (): Promise<never> => Promise.reject(new AccessError('too-soon'));
+		render(CheckEmailScreen, {
+			identifier: 'aragorn',
+			gateway: gatewayWith({ resendVerification })
+		});
+
+		await button('Rinvia email').click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Aspetta un minuto');
+		await expect.element(page.getByRole('button', { name: /Rinvia email tra/ })).toBeDisabled();
+	});
+
+	it('resend_noAnswer_saysItAndLetsTryAgainAtOnce', async () => {
+		const resendVerification = (): Promise<never> => Promise.reject(new Error('boom'));
+		render(CheckEmailScreen, {
+			identifier: 'aragorn',
+			gateway: gatewayWith({ resendVerification })
+		});
+
+		await button('Rinvia email').click();
+
+		await expect.element(page.getByRole('alert')).toHaveTextContent(NO_ANSWER);
+		await expect.element(button('Rinvia email')).toBeEnabled();
+	});
 });
 
 describe('ForgotPasswordScreen', () => {

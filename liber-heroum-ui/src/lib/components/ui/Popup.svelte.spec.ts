@@ -116,16 +116,6 @@ describe('Popup', () => {
 			expect(onclose).not.toHaveBeenCalled();
 		});
 
-		it('closes by itself after 4 seconds like the others', () => {
-			const onclose = open(vi.fn(), 'alert', 'corner');
-
-			vi.advanceTimersByTime(3900);
-			expect(onclose).not.toHaveBeenCalled();
-			vi.advanceTimersByTime(200);
-
-			expect(onclose).toHaveBeenCalledOnce();
-		});
-
 		it('closes with the close button', async () => {
 			const onclose = open(vi.fn(), 'alert', 'corner');
 

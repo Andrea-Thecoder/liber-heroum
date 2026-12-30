@@ -44,6 +44,7 @@ describe('judgeDraft', () => {
 
 	it('applies the text of a page that was never created only for the next page', () => {
 		const created = draft({ page: 11, pageId: null });
+
 		expect(judgeDraft(created, undefined, 10)).toBe('apply');
 		expect(judgeDraft({ ...created, page: 12 }, undefined, 10)).toBe('drop');
 		expect(judgeDraft({ ...created, page: 10 }, undefined, 10)).toBe('drop');
@@ -62,7 +63,9 @@ describe('memory draft store', () => {
 		await store.put(draft({ page: 1 }));
 		await store.put(draft({ page: 2 }));
 		await store.put(draft({ diaryId: 'd2', page: 1 }));
+
 		const found = await store.list('d1');
+
 		expect(found.map((item) => item.page)).toEqual([1, 2]);
 	});
 
@@ -70,7 +73,9 @@ describe('memory draft store', () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft({ content: doc('prima') }));
 		await store.put(draft({ content: doc('dopo') }));
+
 		const found = await store.list('d1');
+
 		expect(found).toHaveLength(1);
 		expect(found[0]?.content).toEqual(doc('dopo'));
 	});
@@ -78,7 +83,9 @@ describe('memory draft store', () => {
 	it('removes a copy', async () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft());
+
 		await store.remove('d1', 3);
+
 		expect(await store.list('d1')).toEqual([]);
 	});
 });
@@ -87,7 +94,9 @@ describe('loadDrafts', () => {
 	it('gives back the copies of the diary', async () => {
 		const store = createMemoryDraftStore();
 		await store.put(draft({ page: 1 }));
+
 		await store.put(draft({ diaryId: 'd2' }));
+
 		expect((await loadDrafts('d1', store)).map((item) => item.page)).toEqual([1]);
 	});
 
@@ -97,6 +106,7 @@ describe('loadDrafts', () => {
 			put: () => Promise.reject(new Error('Archivio non disponibile')),
 			remove: () => Promise.reject(new Error('Archivio non disponibile'))
 		};
+
 		expect(await loadDrafts('d1', broken)).toEqual([]);
 	});
 });

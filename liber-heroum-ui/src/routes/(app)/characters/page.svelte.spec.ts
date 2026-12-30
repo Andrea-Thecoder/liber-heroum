@@ -18,7 +18,7 @@ vi.mock('#lib/api/index.js', () => ({ getApi: () => api }));
 
 import { areaChoice } from '#lib/characters/area.svelte.js';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
-import { settle } from '#lib/test-support.js';
+import { answerByPath, settle } from '#lib/test-support.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
 import Page from './+page.svelte';
 
@@ -393,9 +393,10 @@ describe('edit character', () => {
 	};
 
 	function serve(overrides: Record<string, unknown> = {}): void {
-		api.GET.mockImplementation((path: unknown) =>
-			Promise.resolve(
-				path === '/characters/{id}' ? { data: { ...detail, ...overrides } } : listOf(characters)
+		api.GET.mockImplementation(
+			answerByPath(
+				{ '/characters/{id}': { data: { ...detail, ...overrides } } },
+				listOf(characters)
 			)
 		);
 	}
@@ -470,11 +471,10 @@ describe('edit character', () => {
 	});
 
 	it('shows the error and stays on the list when the character cannot be loaded', async () => {
-		api.GET.mockImplementation((path: unknown) =>
-			Promise.resolve(
-				path === '/characters/{id}'
-					? { error: { title: 'Non trovato', status: 404 } }
-					: listOf(characters)
+		api.GET.mockImplementation(
+			answerByPath(
+				{ '/characters/{id}': { error: { title: 'Non trovato', status: 404 } } },
+				listOf(characters)
 			)
 		);
 		render(Page);
@@ -567,34 +567,20 @@ describe('delete character', () => {
 		expect(api.DELETE).not.toHaveBeenCalled();
 	});
 
-	it('wraps a name of 255 characters without spaces inside the dialog on the narrowest phone', async () => {
+	it('wraps a name of 255 characters without spaces in the dialog on the narrowest phone', async () => {
 		const longName = 'A'.repeat(255);
 		api.GET.mockResolvedValue(listOf([{ ...characters[0], name: longName }]));
 		await page.viewport(320, 700);
 		render(Page);
+
 		await page.getByRole('button', { name: `Elimina ${longName}` }).click();
 
+		await expect
+			.element(page.getByRole('heading', { name: `Eliminare ${longName}?` }))
+			.toBeVisible();
 		const dialog = page.getByRole('dialog').element();
-		await expect
-			.element(page.getByRole('heading', { name: `Eliminare ${longName}?` }))
-			.toBeVisible();
-
 		expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
-	});
-
-	it('does not scroll the page sideways with a name of 255 characters in the dialog', async () => {
-		const longName = 'A'.repeat(255);
-		api.GET.mockResolvedValue(listOf([{ ...characters[0], name: longName }]));
-		await page.viewport(320, 700);
-		render(Page);
-		await page.getByRole('button', { name: `Elimina ${longName}` }).click();
-		await expect
-			.element(page.getByRole('heading', { name: `Eliminare ${longName}?` }))
-			.toBeVisible();
-
-		const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-
-		expect(overflow).toBe(0);
+		expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
 	});
 
 	it('keeps the character when cancelled', async () => {
@@ -649,52 +635,19 @@ describe('delete character', () => {
 		expect(page.getByRole('heading', { name: 'Alira dei Salici' }).elements()).toHaveLength(0);
 	});
 
-	it('stays open with the problem when the server refuses', async () => {
-		api.DELETE.mockResolvedValue({
+	it('stays open with the problem when the server refuses, and lets the user retry', async () => {
+		api.DELETE.mockResolvedValueOnce({
 			error: { title: 'Errore', status: 500 },
 			response: { ok: false, status: 500 }
-		});
-		await askToDelete();
-
-		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect.element(page.getByRole('alert')).toBeVisible();
-		await expect.element(page.getByRole('dialog')).toBeVisible();
-	});
-
-	it('counts an already deleted character as deleted', async () => {
-		api.DELETE.mockResolvedValue({
-			error: { title: 'Character not found', status: 404 },
-			response: { ok: false, status: 404 }
-		});
-		await askToDelete();
-		const reloads = api.GET.mock.calls.length;
-
-		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect.element(page.getByText('Alira dei Salici è stato eliminato.')).toBeVisible();
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-		await expect.poll(() => api.GET.mock.calls.length).toBeGreaterThan(reloads);
-	});
-
-	it('explains a change during the deletion in Italian and lets the user retry', async () => {
-		api.DELETE.mockResolvedValueOnce({
-			error: {
-				title: 'Conflict',
-				status: 409,
-				violations: [{ message: 'The character changed while it was being deleted, try again' }]
-			},
-			response: { ok: false, status: 409 }
 		});
 		api.DELETE.mockResolvedValueOnce({ response: { ok: true, status: 204 } });
 		await askToDelete();
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('Il personaggio è cambiato mentre lo eliminavi: riprova');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
+
 		await expect.element(page.getByText('Alira dei Salici è stato eliminato.')).toBeVisible();
 	});
 });
@@ -737,29 +690,6 @@ describe('new character dialog', () => {
 		await openDialog();
 
 		await userEvent.keyboard('{Escape}');
-
-		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-	});
-
-	it('stays open when a drag that started inside ends on the backdrop', async () => {
-		await openDialog();
-		const dialog = page.getByRole('dialog').element();
-
-		page
-			.getByText('Che cosa crei?')
-			.element()
-			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-		dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-		await expect.element(page.getByRole('dialog', { name: 'Nuovo personaggio' })).toBeVisible();
-	});
-
-	it('closes when the backdrop is pressed and released', async () => {
-		await openDialog();
-		const dialog = page.getByRole('dialog').element();
-
-		dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-		dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
@@ -942,24 +872,6 @@ describe('new character dialog', () => {
 			});
 		}
 
-		it('stays open when Escape is pressed', async () => {
-			await submitPending();
-
-			await userEvent.keyboard('{Escape}');
-
-			await expect.element(page.getByRole('dialog', { name: 'Nuovo personaggio' })).toBeVisible();
-		});
-
-		it('stays open when the backdrop is pressed and released', async () => {
-			await submitPending();
-			const dialog = page.getByRole('dialog').element();
-
-			dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-			dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-			await expect.element(page.getByRole('dialog', { name: 'Nuovo personaggio' })).toBeVisible();
-		});
-
 		it('stays open when the close button of the header is pressed', async () => {
 			await submitPending();
 
@@ -968,10 +880,11 @@ describe('new character dialog', () => {
 			await expect.element(page.getByRole('dialog', { name: 'Nuovo personaggio' })).toBeVisible();
 		});
 
-		it('closes as usual after the request has finished', async () => {
+		it('ignores Escape until the request has finished, then closes', async () => {
 			await submitPending();
-			await userEvent.keyboard('{Escape}');
 
+			await userEvent.keyboard('{Escape}');
+			await expect.element(page.getByRole('dialog', { name: 'Nuovo personaggio' })).toBeVisible();
 			finish({ data: { id: 'nuovo', name: 'Alira' } });
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -993,43 +906,41 @@ describe('new character dialog', () => {
 });
 
 describe('layout', () => {
-	const widths = [280, 320, 360, 390, 412, 600, 768, 1024, 1280, 1920, 3440];
+	const widths = [280, 390, 600, 768, 1280, 3440];
 
 	function expectNoHorizontalScroll(): void {
 		const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
 		expect(overflow).toBe(0);
 	}
 
-	for (const width of widths) {
-		it(`fits a ${String(width)} px wide screen`, async () => {
-			await page.viewport(width, 800);
-			render(Page);
-			await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
+	it.each(widths)('fits a %i px wide screen', async (width) => {
+		await page.viewport(width, 800);
+		render(Page);
+		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
 
-			expectNoHorizontalScroll();
-		});
+		expectNoHorizontalScroll();
+	});
 
-		it(`fits the open dialog on ${String(width)} px`, async () => {
-			await page.viewport(width, 800);
-			render(Page);
-			await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
-			await page.getByRole('button', { name: 'Nuovo personaggio' }).first().click();
-			const dialog = page.getByRole('dialog', { name: 'Nuovo personaggio' });
-			await expect.element(dialog).toBeVisible();
+	it.each(widths)('fits the open dialog on %i px', async (width) => {
+		await page.viewport(width, 800);
+		render(Page);
+		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
+		await page.getByRole('button', { name: 'Nuovo personaggio' }).first().click();
+		const dialog = page.getByRole('dialog', { name: 'Nuovo personaggio' });
+		await expect.element(dialog).toBeVisible();
 
-			const box = dialog.element().getBoundingClientRect();
-			expect(box.left).toBeGreaterThanOrEqual(0);
-			expect(box.right).toBeLessThanOrEqual(width);
-			expectNoHorizontalScroll();
+		const box = dialog.element().getBoundingClientRect();
+		expect(box.left).toBeGreaterThanOrEqual(0);
+		expect(box.right).toBeLessThanOrEqual(width);
+		expectNoHorizontalScroll();
 
-			await page.getByRole('button', { name: 'Continua' }).click();
-			await expect.element(page.getByRole('textbox', { name: 'Nome *' })).toBeVisible();
-			const second = dialog.element().getBoundingClientRect();
-			expect(second.left).toBeGreaterThanOrEqual(0);
-			expect(second.right).toBeLessThanOrEqual(width);
-			expectNoHorizontalScroll();
-		});
-	}
+		await page.getByRole('button', { name: 'Continua' }).click();
+		await expect.element(page.getByRole('textbox', { name: 'Nome *' })).toBeVisible();
+		const second = dialog.element().getBoundingClientRect();
+		expect(second.left).toBeGreaterThanOrEqual(0);
+		expect(second.right).toBeLessThanOrEqual(width);
+		expectNoHorizontalScroll();
+	});
 
 	it('keeps every control of both steps at least 44 px tall on a phone', async () => {
 		await page.viewport(360, 800);

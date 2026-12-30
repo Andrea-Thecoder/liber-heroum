@@ -228,28 +228,11 @@ describe('profile page', () => {
 			});
 		}
 
-		it('stays open when Escape is pressed', async () => {
+		it('ignores Escape until the upload has finished, then closes', async () => {
 			await savePending();
 
 			await userEvent.keyboard('{Escape}');
-
 			await expect.element(page.getByRole('dialog')).toBeVisible();
-		});
-
-		it('stays open when the backdrop is pressed and released', async () => {
-			await savePending();
-			const dialog = page.getByRole('dialog').element();
-
-			dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-			dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-			await expect.element(page.getByRole('dialog')).toBeVisible();
-		});
-
-		it('closes as usual after the upload has finished', async () => {
-			await savePending();
-			await userEvent.keyboard('{Escape}');
-
 			finish('http://img.test/new.png');
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();

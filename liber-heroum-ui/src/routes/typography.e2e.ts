@@ -9,19 +9,20 @@ for (const width of [390, 768, 1360]) {
 		await page.getByRole('heading', { level: 1 }).waitFor();
 		await page.evaluate(() => document.fonts.ready);
 
-		const overlaps = await page.evaluate(() => {
-			const found: string[] = [];
-			for (const heading of document.querySelectorAll('h1, h2, h3')) {
-				const lineHeight = parseFloat(getComputedStyle(heading).lineHeight);
-				const range = document.createRange();
-				range.selectNodeContents(heading);
-				const tallest = Math.max(...Array.from(range.getClientRects()).map((rect) => rect.height));
-				if (tallest > lineHeight + 1) {
-					found.push(`${heading.textContent} (${String(tallest)} > ${String(lineHeight)})`);
-				}
-			}
-			return found;
-		});
+		const overlaps = await page.evaluate(() =>
+			Array.from(document.querySelectorAll('h1, h2, h3'))
+				.map((heading) => {
+					const range = document.createRange();
+					range.selectNodeContents(heading);
+					const heights = Array.from(range.getClientRects()).map((rect) => rect.height);
+					return {
+						text: heading.textContent,
+						tallest: Math.max(...heights),
+						lineHeight: parseFloat(getComputedStyle(heading).lineHeight)
+					};
+				})
+				.filter(({ tallest, lineHeight }) => tallest > lineHeight + 1)
+		);
 
 		expect(overlaps).toEqual([]);
 	});

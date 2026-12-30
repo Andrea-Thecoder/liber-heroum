@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '#lib/api/client.js';
+import { respondInOrder } from '#lib/test-support.js';
 import {
 	createDiary,
 	deleteDiary,
@@ -125,10 +126,11 @@ describe('createDiary', () => {
 	});
 
 	it('uploads the cover after creating and keeps the diary if the upload fails', async () => {
-		const { api, requests } = clientWith((request) =>
-			request.method === 'POST'
-				? json({ id: 'd1', title: 'Cronache' }, 201)
-				: json({ title: 'Troppo grande', status: 413 }, 413)
+		const { api, requests } = clientWith(
+			respondInOrder(
+				json({ id: 'd1', title: 'Cronache' }, 201),
+				json({ title: 'Troppo grande', status: 413 }, 413)
+			)
 		);
 
 		const result = await createDiary(
@@ -175,9 +177,7 @@ describe('updateDiary', () => {
 	});
 
 	it('removes the cover when asked', async () => {
-		const { api, requests } = clientWith((request) =>
-			request.method === 'DELETE' ? json({}) : json({ id: 'd1' })
-		);
+		const { api, requests } = clientWith(respondInOrder(json({ id: 'd1' }), json({})));
 
 		const result = await updateDiary(api, 'd1', fields, { type: 'remove' });
 
@@ -199,8 +199,8 @@ describe('updateDiary', () => {
 	});
 
 	it('reports a failed cover change but keeps the saved diary', async () => {
-		const { api } = clientWith((request) =>
-			request.method === 'DELETE' ? json({ title: 'No', status: 500 }, 500) : json({ id: 'd1' })
+		const { api } = clientWith(
+			respondInOrder(json({ id: 'd1' }), json({ title: 'No', status: 500 }, 500))
 		);
 
 		const result = await updateDiary(api, 'd1', fields, { type: 'remove' });

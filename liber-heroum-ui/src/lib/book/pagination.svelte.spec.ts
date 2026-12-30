@@ -70,6 +70,7 @@ describe('overflows', () => {
 		const editor = make(
 			Array.from({ length: 15 }, (_, index) => paragraph(`riga ${String(index)}`))
 		);
+
 		expect(overflows(editor, BODY_HEIGHT)).toBe(false);
 	});
 
@@ -77,6 +78,7 @@ describe('overflows', () => {
 		const editor = make(
 			Array.from({ length: 16 }, (_, index) => paragraph(`riga ${String(index)}`))
 		);
+
 		expect(overflows(editor, BODY_HEIGHT)).toBe(true);
 	});
 
@@ -85,11 +87,14 @@ describe('overflows', () => {
 			Array.from({ length: 15 }, (_, index) => paragraph(`riga ${String(index)}`)),
 			0.7
 		);
+
 		expect(overflows(fits, BODY_HEIGHT)).toBe(false);
+
 		const over = make(
 			Array.from({ length: 16 }, (_, index) => paragraph(`riga ${String(index)}`)),
 			0.7
 		);
+
 		expect(overflows(over, BODY_HEIGHT)).toBe(true);
 	});
 });
@@ -97,13 +102,16 @@ describe('overflows', () => {
 describe('splitOverflow', () => {
 	it('returns null when nothing overflows', () => {
 		const editor = make([paragraph('una riga')]);
+
 		expect(splitOverflow(editor, BODY_HEIGHT)).toBeNull();
 	});
 
 	it('moves whole paragraphs that do not fit and keeps the first fifteen', () => {
 		const lines = Array.from({ length: 20 }, (_, index) => `riga ${String(index + 1)}`);
 		const editor = make(lines.map((line) => paragraph(line)));
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split).not.toBeNull();
 		expect(overflows(editor, BODY_HEIGHT)).toBe(false);
 		expect(editor.state.doc.childCount).toBe(15);
@@ -114,11 +122,15 @@ describe('splitOverflow', () => {
 		const words = Array.from({ length: 400 }, (_, index) => `parola${String(index)}`);
 		const original = words.join(' ');
 		const editor = make([paragraph(original)]);
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split).not.toBeNull();
 		expect(overflows(editor, BODY_HEIGHT)).toBe(false);
+
 		const kept = editor.getText();
 		const rest = textOf(split?.rest);
+
 		expect(`${kept}${rest}`.replace(/\s+/g, ' ').trim()).toBe(original);
 		expect(kept.endsWith(' ') || rest.startsWith('parola')).toBe(true);
 		expect(/parola\d+$/.test(kept.trim())).toBe(true);
@@ -130,9 +142,13 @@ describe('splitOverflow', () => {
 			content: [paragraph(`voce ${String(index + 1)}`)]
 		}));
 		const editor = make([{ type: 'bulletList', content: items }]);
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split?.rest.content?.[0]?.type).toBe('bulletList');
+
 		const list = editor.state.doc.firstChild;
+
 		expect(list?.childCount).toBe(15);
 		expect(emptyItems(list)).toEqual([]);
 		expect(split?.rest.content?.[0]?.content?.length).toBe(5);
@@ -144,7 +160,9 @@ describe('splitOverflow', () => {
 		);
 		content.push({ type: 'horizontalRule' }, paragraph('dopo'));
 		const editor = make(content);
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split?.rest.content?.map((node) => node.type)).toEqual(['horizontalRule', 'paragraph']);
 	});
 
@@ -153,10 +171,14 @@ describe('splitOverflow', () => {
 			Array.from({ length: 17 }, (_, index) => paragraph(`riga ${String(index + 1)}`))
 		);
 		editor.commands.focus('end');
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split?.cursor).not.toBeNull();
+
 		const copy = make([paragraph('esistente')]);
 		prependToEditor(copy, split?.rest ?? { type: 'doc' }, split?.cursor ?? null);
+
 		expect(copy.state.selection.head).toBe(split?.cursor);
 		expect(textOf(copy.getJSON())).toBe('riga 16\nriga 17\nesistente');
 	});
@@ -166,7 +188,9 @@ describe('splitOverflow', () => {
 			Array.from({ length: 17 }, (_, index) => paragraph(`riga ${String(index + 1)}`))
 		);
 		editor.commands.focus('start');
+
 		const split = splitOverflow(editor, BODY_HEIGHT);
+
 		expect(split?.cursor).toBeNull();
 	});
 
@@ -175,7 +199,9 @@ describe('splitOverflow', () => {
 			Array.from({ length: 17 }, (_, index) => paragraph(`riga ${String(index + 1)}`))
 		);
 		splitOverflow(editor, BODY_HEIGHT);
+
 		editor.commands.undo();
+
 		expect(editor.state.doc.childCount).toBe(15);
 	});
 });
@@ -223,7 +249,9 @@ describe('document helpers', () => {
 
 	it('puts the moved text before the existing text, or replaces a blank page', () => {
 		const rest: JSONContent = { type: 'doc', content: [paragraph('avanzo')] };
+
 		const existing: JSONContent = { type: 'doc', content: [paragraph('esistente')] };
+
 		expect(prependDoc(existing, rest).content?.map((node) => textOf(node))).toEqual([
 			'avanzo',
 			'esistente'
@@ -233,7 +261,9 @@ describe('document helpers', () => {
 
 	it('does not carry a bare line break onto the next page', () => {
 		const blank: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
+
 		const existing: JSONContent = { type: 'doc', content: [paragraph('esistente')] };
+
 		expect(isBlankRest(blank)).toBe(true);
 		expect(isBlankRest(existing)).toBe(false);
 		expect(prependDoc(existing, blank)).toEqual(existing);

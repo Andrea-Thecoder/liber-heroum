@@ -21,18 +21,13 @@ describe('PageSlide', () => {
 		expect(page.getByText('Nuova').elements()).toHaveLength(1);
 	});
 
-	it('goes towards the left when it turns forward and the other way back', () => {
-		render(PageSlide, { forward: true, away, arrive, onfinish: vi.fn() });
-		expect(getComputedStyle(frame()).getPropertyValue('--dir')).toBe('1');
+	it.each([
+		{ turn: 'forward', forward: true, direction: '1' },
+		{ turn: 'back', forward: false, direction: '-1' }
+	])('slides in direction $direction when it turns $turn', ({ forward, direction }) => {
+		render(PageSlide, { forward, away, arrive, onfinish: vi.fn() });
 
-		render(PageSlide, { forward: false, away, arrive, onfinish: vi.fn() });
-		expect(
-			Array.from(document.querySelectorAll('.page-slide-arrive'))
-				.map((element) =>
-					getComputedStyle(element.parentElement as Element).getPropertyValue('--dir')
-				)
-				.includes('-1')
-		).toBe(true);
+		expect(getComputedStyle(frame()).getPropertyValue('--dir')).toBe(direction);
 	});
 
 	it('keeps what slides inside the frame and out of the way of the pointer', () => {

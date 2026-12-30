@@ -21,8 +21,11 @@ for (const route of routes) {
 	for (const width of widths) {
 		test(`${route} fits a ${String(width)} px wide screen`, async ({ page }) => {
 			await page.setViewportSize({ width, height: 800 });
+
 			await page.goto(route);
+
 			await expect(page.getByRole('main')).toBeVisible();
+
 			await expectNoHorizontalScroll(page);
 		});
 	}
@@ -32,8 +35,11 @@ for (const route of routes) {
 			page
 		}) => {
 			await page.setViewportSize({ width, height });
+
 			await page.goto(route);
+
 			await expect(page.getByRole('main')).toBeVisible();
+
 			await expectNoHorizontalScroll(page);
 		});
 	}
@@ -70,6 +76,7 @@ test.describe('landing page controls stay usable on every width', () => {
 			await openLanding(page, width);
 			await page.getByRole('button', { name: 'Apri il menu' }).click();
 			await expectNoHorizontalScroll(page);
+
 			await expectLandingControls(page);
 		});
 	}
@@ -77,6 +84,7 @@ test.describe('landing page controls stay usable on every width', () => {
 	for (const width of widths.filter((value) => value >= 900)) {
 		test(`${String(width)} px`, async ({ page }) => {
 			await openLanding(page, width);
+
 			await expectLandingControls(page);
 		});
 	}

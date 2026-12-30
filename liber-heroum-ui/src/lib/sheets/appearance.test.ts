@@ -5,6 +5,7 @@ import { sheetColorFor } from '#lib/sheets/appearance.js';
 describe('sheetColorFor', () => {
 	it('is stable for the same id', () => {
 		const id = '0b8f9c1e-6f0a-4b9e-9c55-3b7a3a1d2f10';
+
 		expect(sheetColorFor(id)).toBe(sheetColorFor(id));
 	});
 
@@ -19,6 +20,7 @@ describe('sheetColorFor', () => {
 
 	it('does not give every sheet the same colour', () => {
 		const colours = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => sheetColorFor(id)));
+
 		expect(colours.size).toBeGreaterThan(1);
 	});
 

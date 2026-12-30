@@ -47,7 +47,7 @@ jobs:
 
   frontend:
     if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Merge branch ''main''')
-    name: Frontend (npm run verify)
+    name: Frontend (npm run verify, e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -73,3 +73,15 @@ jobs:
 
       - name: Type check, lint, tests, build
         run: npm run verify
+
+      - name: End-to-end tests
+        run: npx playwright test
+
+      - name: Keep the end-to-end results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-e2e-results
+          path: liber-heroum-ui/test-results
+          if-no-files-found: ignore
+          retention-days: 7

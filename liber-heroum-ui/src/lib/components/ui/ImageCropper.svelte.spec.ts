@@ -77,6 +77,7 @@ describe('ImageCropper', () => {
 		const style = document.createElement('style');
 		style.textContent = 'img { max-width: 100%; height: auto; }';
 		document.head.append(style);
+
 		try {
 			const frame = await show();
 			await expect
