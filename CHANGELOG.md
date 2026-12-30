@@ -30,6 +30,8 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Registrazione in due passi: prima i dati, poi la password.
 - Il link di conferma dell'email conferma subito, senza un secondo clic. Se è già stato usato, la pagina invita ad accedere.
 - Le password nuove devono avere almeno 11 caratteri con minuscole, maiuscole, numeri e simboli (registrazione, recupero e cambio); le regole sotto il campo si spuntano mentre si scrive, come "Le due password coincidono". Le password già in uso continuano a funzionare.
+- FAQ riscritte e allineate all'app: esportazione dei dati, limiti dei piani, connessione che cade.
+- Privacy ridotta alle informazioni richieste dalla legge e corretta sulle bozze: dopo una disconnessione il testo non salvato può non tornare.
 - Privacy: indicati i fornitori (Supabase, Railway, Google) e dove stanno i dati: conservati nell'Unione europea, con il server dell'app in California.
 - Actuator del backend spostato sulla porta interna `8081`: l'health ora è `http://localhost:8081/actuator/health` (prima `http://localhost:8080/api/v1/liber-heroum-api/actuator/health`); `/actuator/metrics` non è più esposto, gli stessi numeri sono in `/actuator/prometheus`.
 

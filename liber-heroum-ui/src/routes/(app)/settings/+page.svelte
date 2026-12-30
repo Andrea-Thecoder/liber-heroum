@@ -201,7 +201,7 @@
 		</div>
 
 		<div id="aspetto" class="scroll-mt-6">
-			<SettingsSection title="Aspetto" intro="Impostazioni che riguardano l'aspetto grafico.">
+			<SettingsSection title="Aspetto" intro="Impostazioni che riguardano l’aspetto grafico.">
 				<FieldRow label="Tema" help="Sistema segue le impostazioni del tuo dispositivo.">
 					<ThemePicker />
 				</FieldRow>

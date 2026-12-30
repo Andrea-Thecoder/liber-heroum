@@ -21,7 +21,7 @@ describe('plans page', () => {
 
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Gratis per scrivere, Premium per di più.');
+			.toHaveTextContent('Gratis per scrivere, Premium per avere di più.');
 	});
 
 	it('shows one card for each plan', async () => {

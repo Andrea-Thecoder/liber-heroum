@@ -11,7 +11,7 @@
 		},
 		{
 			title: 'Testo ricco, nessuna distrazione',
-			text: "Titoli, grassetto, corsivo, elenchi. L'editor c'è quando serve e si toglie di mezzo quando scrivi."
+			text: "Titoli, grassetto, corsivo, elenchi. L’editor c'è quando serve e si toglie di mezzo quando scrivi."
 		},
 		{
 			title: 'Solo tuo',
@@ -53,7 +53,7 @@
 
 		<div
 			role="img"
-			aria-label="Anteprima dell'editor: barra degli strumenti, una pagina scritta e i comandi per sfogliare"
+			aria-label="Anteprima dell’editor: barra degli strumenti, una pagina scritta e i comandi per sfogliare"
 			class="mx-auto max-w-[560px] min-w-0 flex-[1_1_420px]"
 		>
 			<div

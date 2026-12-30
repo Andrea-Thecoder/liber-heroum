@@ -47,7 +47,7 @@
 		<StepCard
 			numeral="II"
 			title="Rilega un diario"
-			text="Scegli un titolo e il colore della copertina. Personalizza ogni diario in modo da essere unico"
+			text="Scegli un titolo e il colore della copertina. Personalizza ogni diario per renderlo unico."
 			mockLabel="Due copertine di diario con rifiniture dorate"
 		>
 			{#snippet mock()}
@@ -75,8 +75,8 @@
 		<StepCard
 			numeral="III"
 			title="Scrivi, pagina dopo pagina"
-			text="Personalizza il tuo diario e racconta ogni momento della tua avventura, con fino a 100 pagine a disposizione."
-			mockLabel="Una pagina a righe con una frase scritta a mano e l'indicazione pagina 7 di 100"
+			text="Personalizza il tuo diario e racconta ogni momento della tua avventura: hai fino a 100 pagine a disposizione."
+			mockLabel="Una pagina a righe con una frase scritta a mano e l’indicazione pagina 7 di 100"
 			padded
 		>
 			{#snippet mock()}

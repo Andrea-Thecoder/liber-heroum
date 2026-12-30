@@ -2,7 +2,7 @@
 
 Stato al 27 ottobre 2026.
 
-Fatta nel frontend (`liber-heroum-ui`): informativa ai sensi dell'art. 13 del GDPR in italiano semplice, con "In breve" e nove sezioni, un indice e il link al Garante. Il design è in `DESIGN.md` sezione 23. La regola è nel `CLAUDE.md` del frontend (sezione Privacy): ogni cookie, uso di storage, dato o fornitore nuovo aggiorna la pagina e la sua data nello stesso cambio.
+Fatta nel frontend (`liber-heroum-ui`): informativa ai sensi dell'art. 13 del GDPR in italiano semplice, ridotta il 30 dicembre 2026 alle sole informazioni richieste (sei sezioni), con un indice e il link al Garante. Il design è in `DESIGN.md` sezione 23. La regola è nel `CLAUDE.md` del frontend (sezione Privacy): ogni cookie, uso di storage, dato o fornitore nuovo aggiorna la pagina e la sua data nello stesso cambio.
 
 ## Da fornire o decidere prima di pubblicare
 

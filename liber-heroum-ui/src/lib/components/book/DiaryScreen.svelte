@@ -304,7 +304,7 @@
 		{#if book.conflict !== null}
 			<BookMessage tone="error">
 				La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
-				un'altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
 				{#snippet action()}
 					<div class="flex flex-wrap gap-3">
 						<Button

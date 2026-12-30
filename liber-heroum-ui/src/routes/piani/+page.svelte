@@ -19,7 +19,7 @@
 
 <InfoPage
 	eyebrow="Piani"
-	title="Gratis per scrivere, Premium per di più."
+	title="Gratis per scrivere, Premium per avere di più."
 	lead="Il piano gratuito basta per tenere i tuoi diari. Il Premium, quando arriverà, aggiungerà spazio e qualche extra."
 >
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
