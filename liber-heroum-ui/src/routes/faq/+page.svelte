@@ -28,10 +28,7 @@
 	{/snippet}
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
 		<FaqBrowser groups={FAQ_GROUPS} {query} />
-		<SettingsSection
-			title="Non hai trovato la risposta?"
-			intro="Dimmi cosa cercavi: se manca, la aggiungo. Per una domanda diretta puoi anche scrivermi."
-		>
+		<SettingsSection title="Non trovi quello che cerchi?" intro="Scrivimi.">
 			<div class="flex flex-wrap gap-4">
 				<a href={resolve('/feedback')} class={[buttonClasses('solid', 'md'), 'no-underline']}>
 					Lascia un feedback

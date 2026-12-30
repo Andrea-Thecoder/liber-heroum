@@ -6,6 +6,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Aggiunto
 
+- Frontend: etichetta «Beta» accanto al nome del sito e avviso nella home e nella registrazione.
 - Frontend: intestazioni di sicurezza del sito, generate a ogni build. La Content-Security-Policy è in modalità prova: segnala nella console senza bloccare. Nuova variabile `VITE_STORAGE_URL`. `robots.txt` esclude le pagine di accesso e quelle private.
 - Backend: accesso con Supabase Auth, con `SUPABASE_URL` e `SUPABASE_SECRET_KEY` dall'ambiente.
 - Frontend: login, registrazione, verifica email, recupero e cambio password con pagine nostre e Supabase Auth. Si entra con l'email. Nuove variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.

@@ -38,6 +38,9 @@
 				Registrarsi richiede un minuto ed è gratuito.
 			</p>
 		{/if}
+		<p class="mx-0 mt-3 mb-0 max-w-[34em] text-base text-soft">
+			Il sito è in beta: le funzionalità potranno cambiare.
+		</p>
 		{#if auth.status === 'error'}
 			<p role="alert" class="mx-0 mt-4 mb-0 text-base text-label">
 				Il servizio di accesso non risponde in questo momento. Riprova più tardi.

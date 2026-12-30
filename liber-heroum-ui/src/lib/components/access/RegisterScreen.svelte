@@ -159,6 +159,7 @@
 				Hai già un account?
 				<a href={resolve('/accedi')} class={linkClasses}>Accedi</a>
 			</div>
+			<p class="mx-0 mt-4 mb-0">Il sito è in beta: le funzionalità potranno cambiare.</p>
 		{/snippet}
 	</AccessCard>
 {/if}
