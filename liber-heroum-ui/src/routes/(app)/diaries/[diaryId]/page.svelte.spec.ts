@@ -676,21 +676,14 @@ describe('writing', () => {
 		expect(putCalls()).toHaveLength(1);
 	});
 
-	it('shows the saved text instead of an old copy of a page that exists on the server', async () => {
+	it('brings back in the page the text that was not saved', async () => {
 		mockServer(23);
-		const unsaved: Draft = {
-			diaryId: 'd1',
-			page: 1,
-			pageId: 'p1',
-			baseVersion: 3,
-			content: doc('Testo vecchio'),
-			savedAt: 1
-		};
-		renderPage(23, 1, [unsaved]);
+		renderPage(23, 1, [draftFixture({ content: doc('Scritta senza rete.') })]);
 
 		await expect
 			.element(page.getByRole('textbox', { name: 'Pagina 1' }))
-			.toHaveTextContent('Testo della pagina 1');
+			.toHaveTextContent('Scritta senza rete.');
+		await expect.element(page.getByText(/Modifiche non salvate recuperate/)).toBeVisible();
 	});
 
 	describe('when automatic saving is off', () => {

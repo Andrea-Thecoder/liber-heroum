@@ -24,7 +24,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
 - Eliminando l'account gli altri dispositivi restavano dentro e al ricaricamento il backend creava un profilo vuoto. Ora il profilo si crea solo se l'account esiste ancora su Supabase, e gli altri dispositivi escono da soli alla prima richiesta che non trova più i dati o quando si torna sulla scheda.
-- Diario e Background: il testo rimasto sul dispositivo non si perde più in silenzio se la stessa pagina o storia è stata modificata altrove. Ricompare con la scelta tra versione salvata e propria versione.
+- Diario e Background: il testo non salvato si recupera alla riapertura, con un avviso. Se la stessa pagina o storia è stata modificata altrove, si sceglie tra versione salvata e propria versione. Due schede aperte sullo stesso diario non si prendono più il testo a vicenda.
 - Cambio e recupero password: se la password è cambiata ma gli altri dispositivi non si scollegano, l'app lo dice invece di mostrare un errore generico.
 
 ### Modificato

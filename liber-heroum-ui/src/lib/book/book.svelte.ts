@@ -285,6 +285,7 @@ export class DiaryBook {
 				if (this.conflict === null && this.visible.includes(page)) {
 					this.leftovers.delete(page);
 					this.reopen(draft);
+					this.conflict = { page };
 				}
 				continue;
 			}
@@ -297,12 +298,7 @@ export class DiaryBook {
 				strays.push(draft);
 				continue;
 			}
-			this.pages.set(page, {
-				id: draft.pageId,
-				content: draft.content,
-				version: draft.baseVersion
-			});
-			this.dirty.add(page);
+			this.reopen(draft);
 			restored.push(page);
 		}
 		if (restored.length > 0) {
@@ -340,7 +336,6 @@ export class DiaryBook {
 			version: draft.baseVersion
 		});
 		this.dirty.add(draft.page);
-		this.conflict = { page: draft.page };
 		this.editors.get(draft.page)?.editor.commands.setContent(draft.content, { emitUpdate: false });
 	}
 

@@ -1247,20 +1247,18 @@ describe('local drafts', () => {
 		expect(await drafts.list('d1')).toEqual([]);
 	});
 
-	it('shows the page of the server and drops a copy of a page that exists there', async () => {
+	it('brings back the unsaved text of a page, says so and saves it', async () => {
 		const { book, drafts, PUT } = setup(4);
+		PUT.mockResolvedValue({ data: { id: 'p1', pageNumber: 1, content: {}, version: 4 } });
 		await drafts.put({ ...page1, content: doc('scritto prima') });
 
 		book.restore(await drafts.list('d1'));
-
-		expect(book.content(1)).toEqual(doc('pagina 1'));
-		expect(book.notice.message).toBeNull();
-		expect(book.dirty.has(1)).toBe(false);
-		expect(await drafts.list('d1')).toEqual([]);
-
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
 
-		expect(PUT).not.toHaveBeenCalled();
+		expect(book.content(1)).toEqual(doc('scritto prima'));
+		expect(book.notice.message).toContain('recuperate (pagina 1)');
+		expect(book.state).toBe('saved');
+		expect(await drafts.list('d1')).toEqual([]);
 	});
 
 	it('asks which text to keep when the page changed elsewhere after the copy', async () => {
@@ -1338,19 +1336,26 @@ describe('local drafts', () => {
 		expect(PUT).not.toHaveBeenCalled();
 	});
 
-	it('drops a draft whose page moved to another number and shows the server page', async () => {
-		const { book, drafts, PUT } = setup(4);
+	it('brings back the text of a page that has another number now', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
 		await drafts.put({ ...page1, page: 4, pageId: 'p2', content: doc('scritto prima') });
 
 		book.restore(await drafts.list('d1'));
 
-		expect(book.content(2)).toEqual(doc('pagina 2'));
-		expect(book.dirty.has(2)).toBe(false);
-		expect(await drafts.list('d1')).toEqual([]);
+		expect(book.content(2)).toEqual(doc('scritto prima'));
+		expect((await drafts.list('d1')).map((draft) => draft.page)).toEqual([2]);
+	});
 
-		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
+	it('brings back every text when the pages moved one place up', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
+		await drafts.put({ ...page1, page: 2, pageId: 'p1', content: doc('prima uno') });
+		await drafts.put({ ...page1, page: 3, pageId: 'p2', content: doc('prima due') });
 
-		expect(PUT).not.toHaveBeenCalled();
+		book.restore(await drafts.list('d1'));
+
+		expect(book.content(1)).toEqual(doc('prima uno'));
+		expect(book.content(2)).toEqual(doc('prima due'));
+		expect(await drafts.list('d1')).toHaveLength(2);
 	});
 
 	it('finds the new number of a draft page in an earlier spread', async () => {
@@ -1361,8 +1366,8 @@ describe('local drafts', () => {
 		await vi.advanceTimersByTimeAsync(10);
 
 		expect(GET).toHaveBeenCalled();
-		expect(book.content(2)).toEqual(doc('pagina 2'));
-		expect(book.dirty.has(2)).toBe(false);
+		expect(book.content(2)).toEqual(doc('scritto prima'));
+		expect(book.dirty.has(2)).toBe(true);
 	});
 
 	it('moves the text of a page that no longer exists into a new last page', async () => {
@@ -1428,9 +1433,8 @@ describe('local drafts', () => {
 
 		await book.goTo(5);
 
-		expect(book.content(5)).toEqual(doc('pagina 5'));
-		expect(book.notice.message).toBeNull();
-		expect(await drafts.list('d1')).toEqual([]);
+		expect(book.content(5)).toEqual(doc('bozza'));
+		expect(book.notice.message).toContain('recuperate (pagina 5)');
 	});
 
 	it('brings back the first words of a page that was never created', async () => {

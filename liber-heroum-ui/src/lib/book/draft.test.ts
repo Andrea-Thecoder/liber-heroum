@@ -16,8 +16,10 @@ function draft(overrides: Partial<Draft> = {}): Draft {
 }
 
 describe('judgeDraft', () => {
-	it('drops a copy that differs from the same page on the server', () => {
-		expect(judgeDraft(draft(), { id: 'p3', content: doc('salvato'), version: 3 }, 10)).toBe('drop');
+	it('brings back a copy that differs from the page it started from', () => {
+		const server = { id: 'p3', content: doc('salvato'), version: 3 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('apply');
 	});
 
 	it('drops a copy that equals the page on the server', () => {

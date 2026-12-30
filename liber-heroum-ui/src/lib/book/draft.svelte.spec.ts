@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAllDrafts, createDraftStore } from './draft.js';
+import { clearAllDrafts, createDraftStore, holdDrafts, loadDrafts } from './draft.js';
 import { doc, draftFixture } from './test-support.js';
 
 const draft = draftFixture;
@@ -128,5 +128,18 @@ describe('IndexedDB draft store', () => {
 		await store.put(draft({ page: 2 }));
 
 		expect((await store.list('d1')).map((item) => item.page)).toEqual([2]);
+	});
+});
+
+describe('drafts of a diary open in another tab', () => {
+	it('are left to that tab until it is closed', async () => {
+		const left = draft({ diaryId: 'open-elsewhere' });
+		await createDraftStore().put(left);
+		const close = holdDrafts('open-elsewhere');
+
+		await expect.poll(() => loadDrafts('open-elsewhere')).toEqual([]);
+		close();
+
+		await expect.poll(() => loadDrafts('open-elsewhere')).toEqual([left]);
 	});
 });
