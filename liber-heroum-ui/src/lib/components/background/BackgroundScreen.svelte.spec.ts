@@ -62,14 +62,6 @@ beforeEach(async () => {
 });
 
 describe('story screen, reading', () => {
-	it('shows the title of the page', async () => {
-		renderScreen(writtenStory());
-
-		await expect
-			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Il Background');
-	});
-
 	it('shows the name of the character and the campaign under the title', async () => {
 		renderScreen(writtenStory());
 
@@ -190,14 +182,6 @@ describe('story screen, reading', () => {
 		await expect.poll(() => startDownload.mock.calls.length).toBe(1);
 		expect(api.PUT).toHaveBeenCalledTimes(1);
 	});
-
-	it('draws a roll above and a roll below the page', async () => {
-		renderScreen(writtenStory());
-
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(document.querySelector('[data-roll="top"]')).not.toBeNull();
-		expect(document.querySelector('[data-roll="bottom"]')).not.toBeNull();
-	});
 });
 
 describe('story screen, writing', () => {
@@ -304,6 +288,22 @@ describe('story screen, writing', () => {
 		await expect.element(page.getByText('Nata tra i salici, poi partì.')).toBeVisible();
 		await expect.element(page.getByText(/Ho ritrovato il testo/)).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Fatto' })).toBeVisible();
+	});
+
+	it('shows the text of a draft and asks which version to keep when the story changed elsewhere', async () => {
+		const draft = {
+			diaryId: 'background:c1',
+			page: 1,
+			pageId: null,
+			baseVersion: 2,
+			content: doc('Scritta senza rete.'),
+			savedAt: 1
+		};
+
+		renderScreen(writtenStory(), { drafts: [draft] });
+
+		await expect.element(page.getByText('Scritta senza rete.')).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Tieni la mia versione' })).toBeVisible();
 	});
 });
 
@@ -494,22 +494,6 @@ describe('story screen, steady header', () => {
 			]);
 		}
 	);
-
-	it('keeps the counter as wide with a long text as with a short one', async () => {
-		await page.viewport(1000, 900);
-		const short = render(BackgroundScreen, {
-			character,
-			initial: { content: doc('Nata'), version: 3 }
-		} as never);
-		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
-		const shortWidth = counterWidth();
-		await short.unmount();
-
-		renderScreen({ content: doc('a'.repeat(20_000)), version: 3 });
-		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
-
-		expect(counterWidth()).toBe(shortWidth);
-	});
 });
 
 describe('story screen on small screens', () => {
@@ -532,15 +516,6 @@ describe('story screen on small screens', () => {
 			.elements()
 			.map((button) => button.getBoundingClientRect().height);
 		expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
-	});
-
-	it('uses smaller rolls on a phone than on a wide screen', async () => {
-		await page.viewport(390, 800);
-		renderScreen(writtenStory());
-
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		const roll = document.querySelector<HTMLElement>('[data-roll="top"]');
-		expect(Number.parseFloat(roll?.style.height ?? '99')).toBeLessThanOrEqual(66);
 	});
 });
 

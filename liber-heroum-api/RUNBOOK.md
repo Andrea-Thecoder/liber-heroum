@@ -177,7 +177,9 @@ I feedback arrivano da `POST /feedback` (pubblico) e si gestiscono dalla Swagger
 
 ## 4. Backup e ripristino
 
-Valido per lo sviluppo in locale. Database e bucket vanno salvati insieme, perché il database punta agli oggetti dello storage.
+In produzione il database si copia ogni notte: il lavoro sta nel repository privato `liber-heroum-backup`, che nel README ha regole, impostazioni e ripristino. Le copie sono cifrate con `age`, durano 15 giorni e comprendono gli account, ma **non** immagini e PDF. Se cambia la durata o il posto si aggiorna anche la pagina `/privacy`. Dopo un ripristino vanno eliminati di nuovo gli account cancellati nel frattempo.
+
+Il resto della sezione vale per lo sviluppo in locale. Database e bucket vanno salvati insieme, perché il database punta agli oggetti dello storage.
 
 ### Database applicativo
 
@@ -205,7 +207,7 @@ Per ripristinarle si inverte la sincronizzazione.
 
 ### Utenti di accesso
 
-Stanno in Supabase, non nel database locale. Il piano gratuito non fa backup.
+Stanno in Supabase, non nel database locale. Il piano gratuito non fa backup: in produzione li comprende la copia notturna.
 
 ---
 
@@ -218,6 +220,7 @@ Stanno in Supabase, non nel database locale. Il piano gratuito non fa backup.
 | Backend | Railway, dal `Dockerfile` di questa cartella, in California (il piano Free non fa scegliere la regione) |
 | File (immagini e PDF) | Bucket di Railway, uno solo per file degli utenti e feedback, ad Amsterdam |
 | Database e accesso | Supabase, a Francoforte |
+| Copie del database | GitHub, repository privato `liber-heroum-backup`, cifrate |
 
 Se cambia un fornitore o una regione si aggiorna anche la pagina `/privacy` del frontend. Il contratto sui dati (DPA) di Railway non è automatico: si firma da <https://railway.com/legal/dpa>.
 

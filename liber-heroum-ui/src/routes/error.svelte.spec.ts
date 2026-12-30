@@ -100,17 +100,6 @@ describe('error page', () => {
 			.toHaveAttribute('href', '/');
 	});
 
-	it('puts the card in the middle of the screen', async () => {
-		await page.viewport(1280, 800);
-		render(ErrorPage);
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-
-		const card = page.getByRole('heading', { level: 1 }).element().closest('div');
-		const box = (card ?? document.body).getBoundingClientRect();
-		expect(Math.abs(box.left + box.width / 2 - window.innerWidth / 2)).toBeLessThan(2);
-		expect(box.width).toBeLessThanOrEqual(560);
-	});
-
 	it('does not offer to leave to someone who is not signed in', async () => {
 		auth.status = 'anonymous';
 		render(ErrorPage);

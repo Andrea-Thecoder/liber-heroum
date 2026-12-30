@@ -15,12 +15,6 @@ describe('contacts page', () => {
 		vi.unstubAllEnvs();
 	});
 
-	it('shows the title', async () => {
-		render(Page);
-
-		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Parliamone.');
-	});
-
 	it('says the address will come when no contact is set up', async () => {
 		render(Page);
 

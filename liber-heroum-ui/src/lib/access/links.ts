@@ -1,13 +1,21 @@
-export type LoginNotice = 'email-inviata' | 'password-cambiata';
+export type LoginNotice = 'email-inviata' | 'password-cambiata' | 'password-cambiata-dispositivi';
+
+export const DEVICES_STILL_CONNECTED =
+	'La tua password è stata aggiornata, ma non siamo riusciti a scollegare gli altri dispositivi.';
 
 const LOGIN_NOTICES: Record<LoginNotice, string> = {
 	'email-inviata': 'Riceverai a breve un’email con maggiori istruzioni.',
-	'password-cambiata': 'La tua password è stata aggiornata.'
+	'password-cambiata': 'La tua password è stata aggiornata.',
+	'password-cambiata-dispositivi': DEVICES_STILL_CONNECTED
 };
+
+function isLoginNotice(value: string): value is LoginNotice {
+	return Object.hasOwn(LOGIN_NOTICES, value);
+}
 
 export function loginNotice(url: { searchParams: Pick<URLSearchParams, 'get'> }): string | null {
 	const value = url.searchParams.get('avviso');
-	return value === 'email-inviata' || value === 'password-cambiata' ? LOGIN_NOTICES[value] : null;
+	return value !== null && isLoginNotice(value) ? LOGIN_NOTICES[value] : null;
 }
 
 export function linkToken(url: Pick<URL, 'hash'>): string {

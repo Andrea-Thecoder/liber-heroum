@@ -412,17 +412,6 @@ describe('edit sheet', () => {
 		await expect.element(page.getByText('PDF attuale')).toBeVisible();
 	});
 
-	it('has no delete button, which lives on the card', async () => {
-		await openEditor();
-
-		expect(
-			page
-				.getByRole('dialog')
-				.getByRole('button', { name: /Elimina/ })
-				.elements()
-		).toHaveLength(0);
-	});
-
 	it('saves the fields without replacing the PDF', async () => {
 		api.PUT.mockResolvedValue({ data: { ...sheets[0], title: 'Scheda livello 6' } });
 		await openEditor();

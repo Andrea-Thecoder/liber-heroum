@@ -24,6 +24,8 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
 - Eliminando l'account gli altri dispositivi restavano dentro e al ricaricamento il backend creava un profilo vuoto. Ora il profilo si crea solo se l'account esiste ancora su Supabase, e gli altri dispositivi escono da soli alla prima richiesta che non trova più i dati o quando si torna sulla scheda.
+- Diario e Background: il testo rimasto sul dispositivo non si perde più in silenzio se la stessa pagina o storia è stata modificata altrove. Ricompare con la scelta tra versione salvata e propria versione.
+- Cambio e recupero password: se la password è cambiata ma gli altri dispositivi non si scollegano, l'app lo dice invece di mostrare un errore generico.
 
 ### Modificato
 
@@ -32,6 +34,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Le password nuove devono avere almeno 11 caratteri con minuscole, maiuscole, numeri e simboli (registrazione, recupero e cambio); le regole sotto il campo si spuntano mentre si scrive, come "Le due password coincidono". Le password già in uso continuano a funzionare.
 - FAQ riscritte e allineate all'app: esportazione dei dati, limiti dei piani, connessione che cade.
 - Privacy ridotta alle informazioni richieste dalla legge e corretta sulle bozze: dopo una disconnessione il testo non salvato può non tornare.
+- Privacy: indicate le copie di sicurezza del database, cifrate, conservate su GitHub per 15 giorni.
 - Privacy: indicati i fornitori (Supabase, Railway, Google) e dove stanno i dati: conservati nell'Unione europea, con il server dell'app in California.
 - Actuator del backend spostato sulla porta interna `8081`: l'health ora è `http://localhost:8081/actuator/health` (prima `http://localhost:8080/api/v1/liber-heroum-api/actuator/health`); `/actuator/metrics` non è più esposto, gli stessi numeri sono in `/actuator/prometheus`.
 

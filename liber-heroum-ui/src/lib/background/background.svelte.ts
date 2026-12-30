@@ -102,16 +102,19 @@ export class CharacterBackground {
 		if (found === undefined) {
 			return;
 		}
-		if (found.baseVersion !== this.version || sameContent(found.content, this.saved)) {
-			void this.options.drafts.remove(draftKey(this.characterId), DRAFT_PAGE).catch(() => {
-				return;
-			});
+		if (sameContent(found.content, this.saved)) {
+			this.dropDraft();
 			return;
 		}
 		this.content = found.content;
 		this.dirty = true;
-		this.restored = true;
 		this.generation += 1;
+		if (found.baseVersion !== this.version) {
+			this.version = found.baseVersion;
+			this.conflict = true;
+			return;
+		}
+		this.restored = true;
 		this.schedule();
 	}
 
@@ -195,19 +198,23 @@ export class CharacterBackground {
 			return;
 		}
 		this.draftTimer = setTimeout(() => {
-			void this.options.drafts
-				.put({
-					diaryId: draftKey(this.characterId),
-					page: DRAFT_PAGE,
-					pageId: null,
-					baseVersion: this.version,
-					content: this.content,
-					savedAt: Date.now()
-				})
-				.catch(() => {
-					return;
-				});
+			this.writeDraft();
 		}, DRAFT_DELAY);
+	}
+
+	private writeDraft(): void {
+		void this.options.drafts
+			.put({
+				diaryId: draftKey(this.characterId),
+				page: DRAFT_PAGE,
+				pageId: null,
+				baseVersion: this.version,
+				content: this.content,
+				savedAt: Date.now()
+			})
+			.catch(() => {
+				return;
+			});
 	}
 
 	private dropDraft(): void {
@@ -266,6 +273,8 @@ export class CharacterBackground {
 			if (this.content === content) {
 				this.dirty = false;
 				this.dropDraft();
+			} else {
+				this.writeDraft();
 			}
 			return true;
 		} catch (cause) {

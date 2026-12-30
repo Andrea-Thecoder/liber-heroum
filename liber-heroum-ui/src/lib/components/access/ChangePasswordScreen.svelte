@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { checkPasswordChange } from '#lib/access/checks.js';
-	import { access, type AccessGateway } from '#lib/access/gateway.js';
+	import { access, type AccessGateway, type PasswordOutcome } from '#lib/access/gateway.js';
+	import { DEVICES_STILL_CONNECTED } from '#lib/access/links.js';
 	import { Submission } from '#lib/access/submission.svelte.js';
 	import { formClasses } from './access.js';
 	import AccessCard from './AccessCard.svelte';
@@ -21,21 +22,27 @@
 	let password = $state('');
 	let passwordConfirm = $state('');
 	let logoutOthers = $state(true);
-	let changed = $state(false);
+	let outcome = $state<PasswordOutcome | null>(null);
 
 	async function submit(event: SubmitEvent): Promise<void> {
 		await submission.run(
 			event,
 			() => checkPasswordChange({ currentPassword, password }, passwordConfirm),
 			async () => {
-				await gateway.changePassword({ currentPassword, password, logoutOthers });
-				changed = true;
+				outcome = await gateway.changePassword({ currentPassword, password, logoutOthers });
 			}
 		);
 	}
 </script>
 
-{#if changed}
+{#if outcome === 'changed-devices-connected'}
+	<AccessMessage
+		title="Password aggiornata"
+		text={DEVICES_STILL_CONNECTED}
+		to="/(app)/profile"
+		action="Torna al profilo"
+	/>
+{:else if outcome === 'changed'}
 	<AccessMessage
 		title="Password aggiornata"
 		text="La tua password è stata aggiornata."

@@ -27,8 +27,12 @@
 			event,
 			() => checkNewPassword(password, passwordConfirm),
 			async () => {
-				await gateway.resetPassword(token, password);
-				await goto(resolve('/accedi?avviso=password-cambiata'));
+				const outcome = await gateway.resetPassword(token, password);
+				await goto(
+					outcome === 'changed'
+						? resolve('/accedi?avviso=password-cambiata')
+						: resolve('/accedi?avviso=password-cambiata-dispositivi')
+				);
 			}
 		);
 	}

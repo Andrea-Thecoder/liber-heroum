@@ -17,21 +17,35 @@ function draft(overrides: Partial<Draft> = {}): Draft {
 
 describe('judgeDraft', () => {
 	it('drops a copy that differs from the same page on the server', () => {
-		expect(judgeDraft(draft(), { id: 'p3', content: doc('salvato') }, 10)).toBe('drop');
+		expect(judgeDraft(draft(), { id: 'p3', content: doc('salvato'), version: 3 }, 10)).toBe('drop');
 	});
 
 	it('drops a copy that equals the page on the server', () => {
-		expect(judgeDraft(draft(), { id: 'p3', content: doc('bozza') }, 10)).toBe('drop');
+		expect(judgeDraft(draft(), { id: 'p3', content: doc('bozza'), version: 3 }, 10)).toBe('drop');
+	});
+
+	it('asks which text to keep when the page changed on the server after the copy', () => {
+		const server = { id: 'p3', content: doc('salvato'), version: 4 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('conflict');
+	});
+
+	it('drops an older copy with the same text of the server', () => {
+		const server = { id: 'p3', content: doc('bozza'), version: 4 };
+
+		expect(judgeDraft(draft(), server, 10)).toBe('drop');
 	});
 
 	it('searches for a copy whose page id is another page now', () => {
-		expect(judgeDraft(draft(), { id: 'altra', content: doc('salvato') }, 10)).toBe('search');
+		expect(judgeDraft(draft(), { id: 'altra', content: doc('salvato'), version: 3 }, 10)).toBe(
+			'search'
+		);
 	});
 
 	it('drops the copy of a new page whose number was taken', () => {
-		expect(judgeDraft(draft({ pageId: null }), { id: 'altra', content: doc('salvato') }, 10)).toBe(
-			'drop'
-		);
+		expect(
+			judgeDraft(draft({ pageId: null }), { id: 'altra', content: doc('salvato'), version: 3 }, 10)
+		).toBe('drop');
 	});
 
 	it('waits for a page of the diary that is not loaded yet', () => {

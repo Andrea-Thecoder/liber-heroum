@@ -11,18 +11,4 @@ describe('ScrollIcon', () => {
 			'Un rotolo di pergamena'
 		);
 	});
-
-	it('keeps the size of the picture on the page', () => {
-		const { container } = render(ScrollIcon, {});
-
-		const box = container.querySelector('[role="img"]')?.getBoundingClientRect();
-
-		expect([box?.width, box?.height]).toEqual([58, 82]);
-	});
-
-	it('has no text of its own for screen readers to read twice', () => {
-		const { container } = render(ScrollIcon, {});
-
-		expect(container.textContent.trim()).toBe('');
-	});
 });

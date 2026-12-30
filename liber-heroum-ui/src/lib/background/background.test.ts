@@ -88,6 +88,16 @@ describe('CharacterBackground state', () => {
 		expect(background.state).toBe('saved');
 	});
 
+	it('is a change to go back to the text of before the last save', async () => {
+		const { background } = setup({}, { content: doc('uno'), version: 1 });
+		background.update(doc('due'));
+		await background.flush();
+
+		background.update(doc('uno'));
+
+		expect(background.state).toBe('pending');
+	});
+
 	it('counts the characters of the text', () => {
 		const { background } = setup();
 
@@ -242,6 +252,21 @@ describe('CharacterBackground failures', () => {
 		await vi.advanceTimersByTimeAsync(RETRY_DELAY);
 
 		expect(PUT).toHaveBeenCalledTimes(3);
+	});
+
+	it('goes back to the short wait after a save that worked', async () => {
+		const { background, PUT } = setup();
+		PUT.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		background.update(doc('uno'));
+		await background.flush();
+		await vi.advanceTimersByTimeAsync(RETRY_DELAY);
+		PUT.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		background.update(doc('due'));
+		await background.flush();
+
+		await vi.advanceTimersByTimeAsync(RETRY_DELAY);
+
+		expect(background.state).toBe('saved');
 	});
 
 	it('does not try again when the server refuses the text', async () => {
@@ -423,8 +448,27 @@ describe('CharacterBackground drafts', () => {
 		expect(background.state).toBe('pending');
 	});
 
-	it('forgets a draft that started from an older version', async () => {
-		const { background, drafts } = setup({}, { content: doc('uno'), version: 5 });
+	it('saves by itself the draft it brought back', async () => {
+		const { background, PUT } = setup({}, { content: doc('uno'), version: 3 });
+		background.restore([
+			{
+				diaryId: draftKey('c1'),
+				page: DRAFT_PAGE,
+				pageId: null,
+				baseVersion: 3,
+				content: doc('uno e altro'),
+				savedAt: 1
+			}
+		]);
+
+		await vi.advanceTimersByTimeAsync(5000);
+
+		expect(background.state).toBe('saved');
+		expect(PUT).toHaveBeenCalledOnce();
+	});
+
+	it('asks which text to keep when the story changed elsewhere after the draft', async () => {
+		const { background, drafts, PUT } = setup({}, { content: doc('uno'), version: 5 });
 		await drafts.put({
 			diaryId: draftKey('c1'),
 			page: DRAFT_PAGE,
@@ -435,10 +479,12 @@ describe('CharacterBackground drafts', () => {
 		});
 
 		background.restore(await drafts.list(draftKey('c1')));
-		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(AUTOSAVE_MAX_WAIT);
 
-		expect(background.content).toEqual(doc('uno'));
-		expect(await drafts.list(draftKey('c1'))).toEqual([]);
+		expect(background.state).toBe('conflict');
+		expect(background.content).toEqual(doc('vecchio'));
+		expect(await drafts.list(draftKey('c1'))).toHaveLength(1);
+		expect(PUT).not.toHaveBeenCalled();
 	});
 
 	it('does nothing without a draft', () => {

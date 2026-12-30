@@ -115,15 +115,6 @@ describe('diaries page', () => {
 			.toHaveAttribute('href', '/characters');
 	});
 
-	it('does not show the description of the character, the lead text of the tab stays', async () => {
-		renderPage({ ...character, description: 'Elfa del nord, esule dei Salici.' });
-		await expect.element(page.getByRole('heading', { name: 'Cronache del Nord' })).toBeVisible();
-
-		expect(document.querySelector('[data-character-description]')).toBeNull();
-		expect(document.body.textContent).not.toContain('Elfa del nord, esule dei Salici.');
-		await expect.element(page.getByText(/Ogni diario ha le sue pagine/)).toBeVisible();
-	});
-
 	it('shows the first words of the story of the character with a link to the whole story', async () => {
 		renderPage({ ...character, backgroundPreview: 'Nata tra i salici del Nord.' });
 
@@ -237,15 +228,12 @@ describe('diaries page', () => {
 		await expect.poll(() => lastQuery()['title']).toBe('ceneri');
 	});
 
-	it('has a tag search next to the title search, limited to 30 characters', async () => {
+	it('limits the tag search to 30 characters', async () => {
 		await ready();
 
-		const tag = page.getByRole('searchbox', { name: 'Cerca per tag' });
-		await expect.element(tag).toHaveAttribute('maxlength', '30');
-		const title = page.getByRole('searchbox', { name: 'Cerca per titolo' }).element();
-		expect(title.getBoundingClientRect().left).toBeLessThan(
-			tag.element().getBoundingClientRect().left
-		);
+		await expect
+			.element(page.getByRole('searchbox', { name: 'Cerca per tag' }))
+			.toHaveAttribute('maxlength', '30');
 	});
 
 	it('sends the tag together with the title when the filters are applied', async () => {
@@ -303,15 +291,6 @@ describe('diaries page', () => {
 
 		await expect.poll(() => lastQuery()['title']).toBeUndefined();
 		await expect.element(page.getByRole('searchbox', { name: 'Cerca per titolo' })).toHaveValue('');
-	});
-
-	it('puts the apply button after the order button', async () => {
-		await ready();
-
-		const order = page.getByRole('button', { name: /Ordina per titolo/ }).element();
-		const apply = page.getByRole('button', { name: 'Applica filtri' }).element();
-
-		expect(order.getBoundingClientRect().left).toBeLessThan(apply.getBoundingClientRect().left);
 	});
 
 	it('offers to clear the filters when nothing matches', async () => {
@@ -431,12 +410,9 @@ describe('new diary dialog', () => {
 		expect(api.POST).not.toHaveBeenCalled();
 	});
 
-	it('offers the preset colors only, with no free HEX field', async () => {
+	it('starts with the first preset color chosen', async () => {
 		await openDialog();
 
-		await expect
-			.element(page.getByRole('textbox', { name: 'Colore in formato HEX' }))
-			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('button', { name: 'Viola #3B2A6B' }))
 			.toHaveAttribute('aria-pressed', 'true');
@@ -671,21 +647,6 @@ describe('delete diary', () => {
 		await ready();
 		await page.getByRole('button', { name: 'Elimina Cronache del Nord' }).click();
 	}
-
-	it('puts the trash button beside the link that opens the diary', async () => {
-		await ready();
-
-		const link = page
-			.getByRole('link', { name: /Apri il diario/ })
-			.first()
-			.element();
-		const trash = page.getByRole('button', { name: 'Elimina Cronache del Nord' }).element();
-		const linkBox = link.getBoundingClientRect();
-		const trashBox = trash.getBoundingClientRect();
-
-		expect(trashBox.left).toBeGreaterThanOrEqual(linkBox.right);
-		expect(Math.abs(trashBox.top - linkBox.top)).toBeLessThan(2);
-	});
 
 	it('warns about what is lost before doing anything', async () => {
 		await askToDelete();

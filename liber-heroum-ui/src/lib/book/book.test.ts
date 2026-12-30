@@ -1263,16 +1263,65 @@ describe('local drafts', () => {
 		expect(PUT).not.toHaveBeenCalled();
 	});
 
-	it('does not put a copy written on an older version over the page of the server', async () => {
+	it('asks which text to keep when the page changed elsewhere after the copy', async () => {
 		const { book, drafts, PUT } = setup(4);
 		await drafts.put({ ...page1, baseVersion: 2, content: doc('scritto prima') });
 
 		book.restore(await drafts.list('d1'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
 
-		expect(book.content(1)).toEqual(doc('pagina 1'));
-		expect(book.state).toBe('saved');
+		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.content(1)).toEqual(doc('scritto prima'));
+		expect(await drafts.list('d1')).toHaveLength(1);
 		expect(PUT).not.toHaveBeenCalled();
+	});
+
+	it('asks for one page at a time when more pages changed elsewhere', async () => {
+		const { book, drafts } = setup(4);
+		await drafts.put({ ...page1, baseVersion: 2, content: doc('prima uno') });
+		await drafts.put({
+			...page1,
+			page: 2,
+			pageId: 'p2',
+			baseVersion: 2,
+			content: doc('prima due')
+		});
+		book.restore(await drafts.list('d1'));
+
+		await book.resolveConflict('theirs');
+
+		expect(book.content(1)).toEqual(doc('pagina 1'));
+		expect(book.conflict).toEqual({ page: 2 });
+		expect(book.content(2)).toEqual(doc('prima due'));
+	});
+
+	it('asks about a page changed elsewhere only when it is opened', async () => {
+		const { book, drafts } = setup(23);
+		await drafts.put({ ...page1, page: 5, pageId: 'p5', baseVersion: 2, content: doc('prima') });
+		book.restore(await drafts.list('d1'));
+		const before = book.conflict;
+
+		await book.goTo(5);
+
+		expect(before).toBeNull();
+		expect(book.visible).toContain(5);
+		expect(book.conflict).toEqual({ page: 5 });
+	});
+
+	it('ties the copy to the new version when the writer goes on during a save', async () => {
+		const { book, drafts, PUT } = setup(4);
+		PUT.mockImplementationOnce(() => {
+			book.update(1, doc('uno due'));
+			return Promise.resolve({ data: { id: 'p1', pageNumber: 1, content: {}, version: 4 } });
+		});
+		PUT.mockRejectedValue(new TypeError('Failed to fetch'));
+		book.update(1, doc('uno'));
+
+		await book.flush();
+
+		expect(await drafts.list('d1')).toEqual([
+			expect.objectContaining({ content: doc('uno due'), baseVersion: 4 })
+		]);
 	});
 
 	it('drops a copy equal to the page on the server', async () => {
@@ -1327,6 +1376,27 @@ describe('local drafts', () => {
 		expect(book.dirty.has(5)).toBe(true);
 		expect(book.notice.failed).toBe(true);
 		expect(book.notice.message).toContain('non esiste più');
+	});
+
+	it('keeps only the copy of the new page after moving the text there', async () => {
+		const { book, drafts } = setup(4, { autoSave: () => false });
+		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
+
+		book.restore(await drafts.list('d1'));
+		await vi.advanceTimersByTimeAsync(DRAFT_DELAY + 10);
+
+		expect((await drafts.list('d1')).map((draft) => draft.page)).toEqual([5]);
+	});
+
+	it('keeps the copy and says so when the diary has no room for the text', async () => {
+		const { book, drafts } = setup(MAX_PAGES);
+		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
+
+		book.restore(await drafts.list('d1'));
+		await vi.advanceTimersByTimeAsync(10);
+
+		expect(book.notice.message).toContain('il diario è pieno');
+		expect(await drafts.list('d1')).toHaveLength(1);
 	});
 
 	it('does not touch a page the writer already changed', async () => {

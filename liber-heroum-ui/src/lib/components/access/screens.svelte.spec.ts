@@ -270,7 +270,7 @@ describe('ForgotPasswordScreen', () => {
 
 describe('ResetPasswordScreen', () => {
 	it('submit_matchingPasswords_savesThemAndGoesToTheLogin', async () => {
-		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve());
+		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve('changed'));
 		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
 
 		await field('Nuova password').fill('Mellon-Mellon1');
@@ -279,6 +279,20 @@ describe('ResetPasswordScreen', () => {
 
 		await expect.poll(() => goto.mock.calls).toEqual([['/accedi?avviso=password-cambiata']]);
 		expect(resetPassword).toHaveBeenCalledWith('abc', 'Mellon-Mellon1');
+	});
+
+	it('submit_devicesNotSignedOut_goesToTheLoginSayingIt', async () => {
+		const resetPassword = (): Promise<'changed-devices-connected'> =>
+			Promise.resolve('changed-devices-connected');
+		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
+
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon-Mellon1');
+		await button('Continua').click();
+
+		await expect
+			.poll(() => goto.mock.calls)
+			.toEqual([['/accedi?avviso=password-cambiata-dispositivi']]);
 	});
 
 	it('submit_expiredLink_offersANewOne', async () => {
@@ -296,7 +310,7 @@ describe('ResetPasswordScreen', () => {
 	});
 
 	it('submit_weakPassword_showsTheErrorAndSendsNothing', async () => {
-		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve());
+		const resetPassword = vi.fn<AccessGateway['resetPassword']>(() => Promise.resolve('changed'));
 		render(ResetPasswordScreen, { token: 'abc', gateway: gatewayWith({ resetPassword }) });
 
 		await field('Nuova password').fill('corta');
@@ -341,7 +355,7 @@ describe('ResetPasswordScreen', () => {
 
 describe('ChangePasswordScreen', () => {
 	it('submit_validData_sendsItWithTheOtherDevicesToSignOut', async () => {
-		const changePassword = vi.fn<AccessGateway['changePassword']>(() => Promise.resolve());
+		const changePassword = vi.fn<AccessGateway['changePassword']>(() => Promise.resolve('changed'));
 		render(ChangePasswordScreen, { gateway: gatewayWith({ changePassword }) });
 
 		await field('Password attuale').fill('vecchia');
@@ -355,6 +369,21 @@ describe('ChangePasswordScreen', () => {
 			password: 'Mellon-Mellon1',
 			logoutOthers: true
 		});
+	});
+
+	it('submit_devicesNotSignedOut_saysThePasswordChangedAnyway', async () => {
+		const changePassword = (): Promise<'changed-devices-connected'> =>
+			Promise.resolve('changed-devices-connected');
+		render(ChangePasswordScreen, { gateway: gatewayWith({ changePassword }) });
+
+		await field('Password attuale').fill('vecchia');
+		await field('Nuova password').fill('Mellon-Mellon1');
+		await field('Conferma password').fill('Mellon-Mellon1');
+		await button('Continua').click();
+
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent('non siamo riusciti a scollegare gli altri dispositivi');
 	});
 });
 

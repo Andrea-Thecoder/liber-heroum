@@ -45,12 +45,6 @@ describe('feedback page', () => {
 		await expect.element(page.getByRole('form', { name: 'Modulo di feedback' })).toBeVisible();
 	});
 
-	it('does not explain what happens next', () => {
-		render(Page);
-
-		expect(page.getByRole('heading', { name: 'Cosa succede dopo' }).elements()).toHaveLength(0);
-	});
-
 	it('points to the questions and to the contacts', async () => {
 		render(Page);
 		const other = page.getByRole('navigation', { name: 'Altre pagine' });

@@ -2,13 +2,13 @@
 	import type { Editor, JSONContent } from '@tiptap/core';
 	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { getApi } from '#lib/api/index.js';
 	import { downloadBackgroundPdf, type BackgroundData } from '#lib/background/api.js';
-	import { CharacterBackground } from '#lib/background/background.svelte.js';
+	import { CharacterBackground, draftKey } from '#lib/background/background.svelte.js';
 	import { ROLL_START, rollSizes, type RollSizes } from '#lib/background/roll.js';
 	import { fillLabel, fillPercent, formatCount, isNearlyFull } from '#lib/background/text.js';
-	import { createDraftStore, type Draft } from '#lib/book/draft.js';
+	import { createDraftStore, holdDrafts, type Draft } from '#lib/book/draft.js';
 	import { fontPixels, lineHeightFor } from '#lib/book/layout.js';
 	import { hasText } from '#lib/book/pages.js';
 	import type { CharacterDetail } from '#lib/characters/api.js';
@@ -48,11 +48,14 @@
 				maxChars
 			})
 	);
+	onMount(() => holdDrafts(draftKey(character.id ?? '')));
 	untrack(() => {
 		background.restore(drafts);
 	});
 
-	let editing = $state(untrack(() => background.restored || !hasText(background.content)));
+	let editing = $state(
+		untrack(() => background.restored || background.conflict || !hasText(background.content))
+	);
 	let editor = $state.raw<Editor | null>(null);
 	let touched = $state(0);
 	let refused = $state(false);

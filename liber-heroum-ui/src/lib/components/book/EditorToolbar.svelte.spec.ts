@@ -7,7 +7,7 @@ import { diaryExtensions } from '#lib/book/extensions.js';
 import { doc } from '#lib/book/test-support.js';
 import EditorToolbar from './EditorToolbar.svelte';
 
-function openToolbar(): Editor {
+function openToolbar(change?: (editor: Editor) => void): Editor {
 	const element = document.createElement('div');
 	document.body.append(element);
 	const editor = new Editor({ element, extensions: diaryExtensions(), content: doc('ciao') });
@@ -16,6 +16,7 @@ function openToolbar(): Editor {
 		element.remove();
 	});
 	editor.commands.selectAll();
+	change?.(editor);
 	render(EditorToolbar, { editor, touched: 0 });
 	return editor;
 }
@@ -51,8 +52,7 @@ describe('EditorToolbar', () => {
 	});
 
 	it.each(['Blu', 'Colore automatico'])('takes the color away with %s', async (choice) => {
-		const editor = openToolbar();
-		editor.commands.setTextColor('blue');
+		const editor = openToolbar((opened) => opened.commands.setTextColor('blue'));
 		await press('Colore del testo');
 
 		await press(choice);
@@ -61,8 +61,7 @@ describe('EditorToolbar', () => {
 	});
 
 	it('takes back the last change with Annulla', async () => {
-		const editor = openToolbar();
-		await press('Grassetto');
+		const editor = openToolbar((opened) => opened.commands.toggleBold());
 
 		await press('Annulla');
 

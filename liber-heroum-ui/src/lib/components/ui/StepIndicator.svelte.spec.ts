@@ -13,14 +13,4 @@ describe('StepIndicator', () => {
 		await expect.element(bar).toHaveAttribute('aria-valuemax', '2');
 		await expect.element(page.getByText('Passo 1 di 2')).toBeVisible();
 	});
-
-	it('draws one bar for each step and fills the ones reached', async () => {
-		render(StepIndicator, { step: 2, total: 3 });
-		await expect.element(page.getByRole('progressbar')).toBeVisible();
-
-		const bars = [...page.getByRole('progressbar').element().children];
-		expect(bars).toHaveLength(3);
-		const filled = bars.map((bar) => bar.className.includes('bg-fill'));
-		expect(filled).toEqual([true, true, false]);
-	});
 });

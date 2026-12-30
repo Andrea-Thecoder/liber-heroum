@@ -68,15 +68,29 @@ describe('privacy page', () => {
 			.toBeVisible();
 	});
 
-	it('says where the data are stored and that they pass through the United States', async () => {
+	it('says that the data are stored in the European Union and in the United States', async () => {
 		render(Page);
 
+		await expect
+			.element(page.getByText('nell’Unione europea e negli Stati Uniti', { exact: false }))
+			.toBeVisible();
 		await expect.element(page.getByText('su server a Francoforte', { exact: false })).toBeVisible();
 		await expect
 			.element(page.getByText('si trova in California, negli Stati Uniti', { exact: false }))
 			.toBeVisible();
 		await expect
 			.element(page.getByText('in uno spazio ad Amsterdam', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('says who keeps the encrypted backups and for how long', async () => {
+		render(Page);
+
+		await expect
+			.element(page.getByText('Copie di sicurezza cifrate del database', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('al massimo altri 15 giorni, poi la copia', { exact: false }))
 			.toBeVisible();
 	});
 

@@ -87,12 +87,16 @@
 		{
 			term: 'Google',
 			detail: 'Invio delle email di servizio tramite Gmail.'
+		},
+		{
+			term: 'GitHub',
+			detail: 'Copie di sicurezza cifrate del database.'
 		}
 	];
 
 	const retention = [
-		'Account, profilo e contenuti: finché non li elimini o non elimini l’account. Eventuali copie di sicurezza vengono sovrascritte dopo un periodo limitato.',
-		'Feedback: finché servono a risponderti e a migliorare l’app, o finché non mi chiedi di cancellarli.',
+		'Account, profilo e contenuti: finché non li elimini o non elimini l’account. Nelle copie di sicurezza del database restano al massimo altri 15 giorni, poi la copia viene eliminata.',
+		'Feedback: finché servono a risponderti e a migliorare l’app, o finché non mi chiedi di cancellarli. Anche questi restano nelle copie di sicurezza al massimo altri 15 giorni.',
 		'Dati tecnici: per il tempo strettamente necessario alla sicurezza e al funzionamento del servizio.'
 	];
 
@@ -171,9 +175,9 @@
 			</p>
 			<PolicyFacts items={providers} />
 			<p class="m-0">
-				I dati sono conservati nell’Unione europea, ma passano dal server negli Stati Uniti, dove
-				restano i registri tecnici. I trasferimenti fuori dall’Unione si basano sulle clausole
-				contrattuali standard approvate dalla Commissione europea: puoi chiedermene una copia.
+				I dati sono conservati nell’Unione europea e negli Stati Uniti. I trasferimenti fuori
+				dall’Unione si basano sulle clausole contrattuali standard approvate dalla Commissione
+				europea: puoi chiedermene una copia.
 			</p>
 		</PolicySection>
 

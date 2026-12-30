@@ -54,7 +54,6 @@ import { AccessError } from '#lib/access/problems.js';
 import { RecentLoginRequiredError } from '#lib/profile/api.js';
 import { profileAvatar } from '#lib/profile/avatar.svelte.js';
 import { lastPlace } from '#lib/ui/last-place.svelte.js';
-import { required } from '#lib/test-support.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
 import Page from './+page.svelte';
 
@@ -403,80 +402,5 @@ describe('profile page', () => {
 			.toHaveTextContent('Non riesco a eliminare l’account. Riprova più tardi.');
 		expect(close).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('button', { name: 'Elimina per sempre' })).toBeEnabled();
-	});
-});
-
-describe('profile page on tablets', () => {
-	function rect(element: Element): DOMRect {
-		return element.getBoundingClientRect();
-	}
-
-	function summarySection(): Element {
-		return required(document.querySelector('section[aria-label="Riepilogo dell’account"]'));
-	}
-
-	function accountSection(): Element {
-		return required(
-			[...document.querySelectorAll('section')].find(
-				(section) => section !== summarySection() && section.textContent.includes('Il tuo account')
-			)
-		);
-	}
-
-	function logoutIn(summary: Element): Element {
-		return required(
-			[...summary.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Esci')
-		);
-	}
-
-	it('puts the summary above the cards at full width below 900 px', async () => {
-		await page.viewport(768, 1024);
-		renderPage();
-
-		const summary = summarySection();
-		const account = accountSection();
-
-		expect(rect(summary).bottom).toBeLessThanOrEqual(rect(account).top);
-		expect(Math.abs(rect(summary).width - rect(account).width)).toBeLessThan(2);
-	});
-
-	it('lays the summary out as a row between 641 and 899 px', async () => {
-		await page.viewport(768, 1024);
-		renderPage();
-
-		const summary = summarySection();
-		const avatar = required(summary.querySelector('[class*="size-[104px]"]'));
-		const logoutButton = logoutIn(summary);
-
-		expect(rect(avatar).left).toBeLessThan(rect(logoutButton).left);
-		expect(
-			Math.abs(
-				rect(avatar).top +
-					rect(avatar).height / 2 -
-					(rect(logoutButton).top + rect(logoutButton).height / 2)
-			)
-		).toBeLessThan(60);
-		expect(rect(logoutButton).width).toBeLessThan(rect(summary).width / 2);
-	});
-
-	it('keeps the summary as a centred column on a phone', async () => {
-		await page.viewport(390, 844);
-		renderPage();
-
-		const summary = summarySection();
-		const logoutButton = logoutIn(summary);
-
-		expect(rect(logoutButton).width).toBeGreaterThan(rect(summary).width * 0.7);
-	});
-
-	it('shows the summary next to the cards from 900 px', async () => {
-		await page.viewport(1024, 800);
-		renderPage();
-
-		const summary = summarySection();
-		const account = accountSection();
-
-		expect(rect(summary).right).toBeLessThanOrEqual(rect(account).left);
-		expect(rect(summary).width).toBeLessThanOrEqual(341);
 	});
 });

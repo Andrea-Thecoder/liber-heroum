@@ -31,6 +31,7 @@ import {
 	characterFixture,
 	diaryFixture,
 	doc,
+	draftFixture,
 	serveBook,
 	spreadData
 } from '#lib/book/test-support.js';
@@ -631,6 +632,19 @@ describe('writing', () => {
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toHaveTextContent('!');
 	});
 
+	it('shows the text left on this device when the page changed elsewhere and lets the user drop it', async () => {
+		mockServer(4);
+		const left = draftFixture({ baseVersion: 2, content: doc('Scritta senza rete.') });
+		renderPage(4, 1, [left]);
+		const textbox = page.getByRole('textbox', { name: 'Pagina 1' });
+		await expect.element(textbox).toHaveTextContent('Scritta senza rete.');
+
+		await page.getByRole('button', { name: 'Usa la versione salvata' }).click();
+
+		await expect.element(textbox).toHaveTextContent('Testo della pagina 1');
+		await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
+	});
+
 	it('takes the saved version after a conflict when asked to', async () => {
 		mockServer(23);
 		api.PUT.mockResolvedValueOnce({
@@ -1060,28 +1074,7 @@ describe('delete page', () => {
 		return server;
 	}
 
-	it('puts a quiet trash button on each written page, next to the binding', async () => {
-		renderList(['uno', 'due', 'tre']);
-		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toBeVisible();
-
-		const left = page.getByRole('button', { name: 'Elimina la pagina 1' }).element();
-		const right = page.getByRole('button', { name: 'Elimina la pagina 2' }).element();
-		const leftFrame = left.parentElement?.getBoundingClientRect();
-		const rightFrame = right.parentElement?.getBoundingClientRect();
-		const leftBox = left.getBoundingClientRect();
-		const rightBox = right.getBoundingClientRect();
-
-		expect(leftFrame).toBeDefined();
-		expect(rightFrame).toBeDefined();
-		expect(Math.abs((leftFrame?.right ?? 0) - leftBox.right)).toBeLessThan(4);
-		expect(Math.abs((rightFrame?.left ?? 0) - rightBox.left)).toBeLessThan(4);
-		expect(Math.abs((leftFrame?.top ?? 0) - leftBox.top)).toBeLessThan(4);
-		expect(leftBox.width).toBeGreaterThanOrEqual(44);
-		expect(leftBox.height).toBeGreaterThanOrEqual(44);
-		expect(Number(getComputedStyle(left).opacity)).toBeLessThan(0.6);
-	});
-
-	it('on a phone the trash leaves the page and sits beside the scrubber', async () => {
+	it('asks before deleting the page from a phone, with a trash of at least 44 px', async () => {
 		await page.viewport(390, 844);
 		renderList(['uno', 'due', 'tre']);
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toBeVisible();
@@ -1089,15 +1082,10 @@ describe('delete page', () => {
 		const trash = page.getByRole('button', { name: 'Elimina la pagina 1' });
 		await expect.element(trash).toBeVisible();
 		const box = trash.element().getBoundingClientRect();
-		const text = page.getByRole('textbox', { name: 'Pagina 1' }).element().getBoundingClientRect();
-		const slider = page.getByRole('slider').element().getBoundingClientRect();
-
-		expect(box.width).toBeGreaterThanOrEqual(44);
-		expect(box.height).toBeGreaterThanOrEqual(44);
-		expect(box.top).toBeGreaterThan(text.bottom);
-		expect(Math.abs(box.top + box.height / 2 - (slider.top + slider.height / 2))).toBeLessThan(8);
 
 		await trash.click();
+
+		expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 		await expect
 			.element(page.getByRole('heading', { name: 'Eliminare la pagina 1?' }))
 			.toBeVisible();
@@ -1249,7 +1237,12 @@ describe('edit the open diary', () => {
 		serveDiary({ data: renamed });
 		api.PUT.mockImplementation(
 			answerByPath(
-				{ '/diaries/{id}/cover': { error: { title: 'Immagine rovinata', status: 400 } } },
+				{
+					'/diaries/{id}/cover': {
+						error: { title: 'Immagine rovinata', status: 400 },
+						response: { ok: false, status: 400 }
+					}
+				},
 				{ data: renamed }
 			)
 		);

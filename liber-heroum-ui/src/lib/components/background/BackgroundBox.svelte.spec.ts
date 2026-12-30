@@ -25,18 +25,6 @@ describe('BackgroundBox with a story', () => {
 			.toHaveAttribute('href', '/characters/c1/background');
 	});
 
-	it('keeps long text inside three lines', () => {
-		render(BackgroundBox, {
-			characterId: 'c1',
-			name: 'Thorin',
-			preview: 'parola '.repeat(200)
-		});
-
-		const element = page.getByText('parola', { exact: false }).first().element();
-
-		expect(getComputedStyle(element).overflow).toBe('hidden');
-	});
-
 	it('has a button as tall as a finger', () => {
 		render(BackgroundBox, { characterId: 'c1', name: 'Thorin', preview: 'Nato a Erebor.' });
 

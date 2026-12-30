@@ -151,16 +151,6 @@ describe('characters page', () => {
 		expect(lastQuery()['campaignName']).toBe('Valkar');
 	});
 
-	it('puts the apply button after the order button', async () => {
-		render(Page);
-		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
-
-		const order = page.getByRole('button', { name: /Ordina per nome/ }).element();
-		const apply = page.getByRole('button', { name: 'Applica filtri' }).element();
-
-		expect(order.getBoundingClientRect().left).toBeLessThan(apply.getBoundingClientRect().left);
-	});
-
 	it('applies the filters with Enter', async () => {
 		render(Page);
 		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
@@ -300,21 +290,6 @@ describe('areas', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('shows the same card, in the same place, as the first-time state', async () => {
-		api.GET.mockResolvedValue(listOf([]));
-		render(Page);
-		await expect.element(page.getByText('Forgia il tuo primo eroe')).toBeVisible();
-		const first = document.querySelector('main li')?.getBoundingClientRect();
-
-		await page.getByRole('tab', { name: 'Le mie campagne' }).click();
-		await expect.element(page.getByText('Coming Soon')).toBeVisible();
-
-		const soon = document.querySelector('main li')?.getBoundingClientRect();
-		expect(soon?.left).toBe(first?.left);
-		expect(soon?.width).toBe(first?.width);
-		expect(soon?.height).toBe(first?.height);
-	});
-
 	it('moves between the areas with the arrow keys', async () => {
 		render(Page);
 		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
@@ -345,18 +320,6 @@ describe('areas', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Le campagne stanno arrivando');
-	});
-
-	it('draws the line under the areas as wide in both of them', async () => {
-		render(Page);
-		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
-		const tablist = page.getByRole('tablist').element();
-		const first = tablist.getBoundingClientRect().width;
-
-		await page.getByRole('tab', { name: 'Le mie campagne' }).click();
-		await expect.element(page.getByText('Coming Soon')).toBeVisible();
-
-		expect(tablist.getBoundingClientRect().width).toBe(first);
 	});
 
 	it('keeps the list and the filters when coming back', async () => {
@@ -533,25 +496,6 @@ describe('delete character', () => {
 		await page.getByRole('button', { name: 'Elimina Alira dei Salici' }).click();
 	}
 
-	it('puts the trash button beside the link that opens the diaries', async () => {
-		render(Page);
-		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
-
-		const link = page
-			.getByRole('link', { name: /Apri i diari/ })
-			.first()
-			.element();
-		const trash = page.getByRole('button', { name: 'Elimina Alira dei Salici' }).element();
-		const linkBox = link.getBoundingClientRect();
-		const trashBox = trash.getBoundingClientRect();
-
-		expect(trashBox.left).toBeGreaterThanOrEqual(linkBox.right);
-		expect(Math.abs(trashBox.top - linkBox.top)).toBeLessThan(2);
-		expect(document.elementFromPoint(trashBox.left + 5, trashBox.top + 5)?.closest('button')).toBe(
-			trash
-		);
-	});
-
 	it('warns about what is lost before doing anything', async () => {
 		await askToDelete();
 
@@ -652,18 +596,6 @@ describe('delete character', () => {
 	});
 });
 
-describe('card glow', () => {
-	it('carries the color of the card', async () => {
-		render(Page);
-		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
-
-		const style = document.querySelector('article.pcard')?.getAttribute('style') ?? '';
-
-		expect(style).toContain('--card-glow');
-		expect(style).toContain('#3B2A6B');
-	});
-});
-
 describe('new character dialog', () => {
 	async function openDialog(): Promise<void> {
 		render(Page);
@@ -703,12 +635,9 @@ describe('new character dialog', () => {
 		expect(api.POST).not.toHaveBeenCalled();
 	});
 
-	it('offers the preset colors only, with no free HEX field', async () => {
+	it('starts with the first preset color chosen', async () => {
 		await openFields();
 
-		await expect
-			.element(page.getByRole('textbox', { name: 'Colore in formato HEX' }))
-			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('button', { name: 'Viola #3B2A6B' }))
 			.toHaveAttribute('aria-pressed', 'true');

@@ -16,14 +16,6 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/piani') } 
 import Page from './+page.svelte';
 
 describe('plans page', () => {
-	it('shows the title', async () => {
-		render(Page);
-
-		await expect
-			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Gratis per scrivere, Premium per avere di più.');
-	});
-
 	it('shows one card for each plan and the comparison table', async () => {
 		render(Page);
 

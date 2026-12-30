@@ -1,7 +1,7 @@
 import { isAuthError, type AuthError } from '@supabase/auth-js';
 import { getAuthClient } from '#lib/auth/client.js';
 import { sessionStore } from '#lib/auth/session-store.js';
-import type { AccessGateway } from './gateway.js';
+import type { AccessGateway, PasswordOutcome } from './gateway.js';
 import { AccessError, type AccessReason } from './problems.js';
 
 const REASONS: Record<string, AccessReason> = {
@@ -50,6 +50,11 @@ async function confirmPassword(password: string): Promise<void> {
 	check(error);
 }
 
+async function disconnect(scope: 'global' | 'others'): Promise<PasswordOutcome> {
+	const { error } = await getAuthClient().signOut({ scope });
+	return error === null ? 'changed' : 'changed-devices-connected';
+}
+
 export const supabaseGateway: AccessGateway = {
 	async login({ identifier, password, remember }) {
 		sessionStore.rememberSession(remember);
@@ -88,15 +93,13 @@ export const supabaseGateway: AccessGateway = {
 		}
 		check((await client.updateUser({ password })).error);
 		recoveredToken = undefined;
-		check((await client.signOut({ scope: 'global' })).error);
+		return disconnect('global');
 	},
 	async changePassword({ currentPassword, password, logoutOthers }) {
 		const client = getAuthClient();
 		await confirmPassword(currentPassword);
 		check((await client.updateUser({ password, current_password: currentPassword })).error);
-		if (logoutOthers) {
-			check((await client.signOut({ scope: 'others' })).error);
-		}
+		return logoutOthers ? disconnect('others') : 'changed';
 	},
 	confirmPassword
 };
