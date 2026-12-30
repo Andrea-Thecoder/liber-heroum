@@ -10,6 +10,7 @@ Il progetto è una **SPA pura**. SvelteKit si usa solo per router, build e strut
 
 - Vietati: `+page.server.ts`, `+layout.server.ts`, `+server.ts`, `hooks.server.ts`, `$env/*/private`, `src/lib/server`, form actions.
 - `ssr = false` e `prerender = false` in `src/routes/+layout.ts`; adapter statico con fallback `index.html`.
+- Intestazioni di sicurezza: `src/hosting/security-headers.ts` le scrive in `build/_headers` a ogni build (Railway le legge da lì), perché la CSP contiene l'impronta degli script dentro `index.html`, diversa a ogni build. L'anteprima (`npm run preview`, quindi gli e2e) serve la stessa pagina con le stesse intestazioni. La CSP è in prova (`Report-Only`, costante `CSP_HEADER`): si accende togliendo il suffisso, dopo un giro online senza segnalazioni nella console. Un nuovo indirizzo esterno (API, immagini, script) va aggiunto lì. `zod` si importa da `#lib/zod.js`, che spegne l'uso di `eval`.
 - Il browser parla direttamente con Supabase Auth (`@supabase/auth-js`, chiave pubblica `sb_publishable_`, mai quella `sb_secret_`) e con l'API Spring Boot (`liber-heroum-api`).
 - La sessione di Supabase (token e refresh token) sta nel browser, solo tramite `SessionStore` (`lib/auth/session-store.ts`): `localStorage` con «Ricordami», altrimenti `sessionStorage` (scelta di Andrea del 2026-12-23, prima era solo in memoria). Nessun altro codice la legge o la copia. Resta il cookie `lh-theme` con la scelta del tema, che non contiene dati personali.
 
