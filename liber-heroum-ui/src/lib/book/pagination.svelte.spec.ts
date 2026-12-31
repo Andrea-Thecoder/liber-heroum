@@ -206,6 +206,93 @@ describe('splitOverflow', () => {
 	});
 });
 
+describe('splitOverflow with keywords', () => {
+	const text = 'parola '.repeat(150).trim();
+
+	function keyword(value: string, ...others: string[]): JSONContent {
+		return {
+			type: 'text',
+			text: value,
+			marks: ['keyword', ...others].map((type) => ({ type }))
+		};
+	}
+
+	function plain(value: string): JSONContent {
+		return { type: 'text', text: value };
+	}
+
+	function firstCharacterOutside(): number {
+		const editor = make([paragraph(text)]);
+		splitOverflow(editor, BODY_HEIGHT);
+		return editor.state.doc.textContent.length;
+	}
+
+	it('moves a keyword whole when the page would end inside it', () => {
+		const from = firstCharacterOutside() - 7;
+		const editor = make([
+			{
+				type: 'paragraph',
+				content: [plain(text.slice(0, from)), keyword('parola parola'), plain(' alla torre')]
+			}
+		]);
+
+		const split = splitOverflow(editor, BODY_HEIGHT);
+
+		expect(editor.state.doc.textContent).toBe(text.slice(0, from));
+		expect(split?.rest.content).toEqual([
+			expect.objectContaining({ content: [keyword('parola parola'), plain(' alla torre')] })
+		]);
+	});
+
+	it('moves a keyword whole when part of it is bold', () => {
+		const from = firstCharacterOutside() - 7;
+		const editor = make([
+			{
+				type: 'paragraph',
+				content: [plain(text.slice(0, from)), keyword('parola ', 'bold'), keyword('parola')]
+			}
+		]);
+
+		const split = splitOverflow(editor, BODY_HEIGHT);
+
+		expect(editor.state.doc.textContent).toBe(text.slice(0, from));
+		expect(textOf(split?.rest)).toBe('parola \nparola');
+	});
+
+	it('leaves no empty paragraph behind when the keyword opens it', () => {
+		const lines = Array.from({ length: 14 }, (_, index) => paragraph(`riga ${String(index + 1)}`));
+		const value = 'parola '.repeat(9).trim();
+		const editor = make([...lines, { type: 'paragraph', content: [keyword(value)] }]);
+
+		const split = splitOverflow(editor, BODY_HEIGHT);
+
+		expect(editor.state.doc.childCount).toBe(14);
+		expect(textOf(split?.rest)).toBe(value);
+	});
+
+	it('still splits a keyword that fills the page from its start', () => {
+		const editor = make([{ type: 'paragraph', content: [keyword(text)] }]);
+
+		const split = splitOverflow(editor, BODY_HEIGHT);
+
+		expect(split).not.toBeNull();
+		expect(overflows(editor, BODY_HEIGHT)).toBe(false);
+		expect(editor.state.doc.textContent).not.toBe('');
+	});
+
+	it('takes the cursor along with the keyword', () => {
+		const from = firstCharacterOutside() - 7;
+		const editor = make([
+			{ type: 'paragraph', content: [plain(text.slice(0, from)), keyword('parola parola')] }
+		]);
+		editor.commands.setTextSelection(from + 1 + 3);
+
+		const split = splitOverflow(editor, BODY_HEIGHT);
+
+		expect(split?.cursor).toBe(1 + 3);
+	});
+});
+
 describe('a full page', () => {
 	function lines(count: number): JSONContent[] {
 		return Array.from({ length: count }, (_, index) => paragraph(`riga ${String(index + 1)}`));

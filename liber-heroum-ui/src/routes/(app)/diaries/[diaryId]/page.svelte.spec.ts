@@ -903,6 +903,85 @@ describe('overflow', () => {
 		});
 	});
 
+	it('keeps the cursor where the user writes when the text below moves on', async () => {
+		mockServer(23);
+		renderPage(23);
+		const first = page.getByRole('textbox', { name: 'Pagina 1' });
+		await first.click();
+		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await typeLines(enteredLines('nuova', 1, 14));
+		await userEvent.keyboard('{Control>}{Home}{/Control}');
+
+		await typeLines(['A{Enter}', 'B{Enter}', 'C']);
+
+		await expect.element(first).toHaveFocus();
+		await expect.element(first).toHaveTextContent(/^ABCTesto della pagina 1/);
+		await expect
+			.element(page.getByRole('textbox', { name: 'Pagina 2' }))
+			.toHaveTextContent('nuova 13nuova 14Testo della pagina 2');
+	});
+
+	it('does not turn the page when both pages on screen are full', async () => {
+		localStorage.removeItem('lh.crowded:d1');
+		mockServer(23);
+		renderPage(23);
+		const first = page.getByRole('textbox', { name: 'Pagina 1' });
+		await page.getByRole('textbox', { name: 'Pagina 2' }).click();
+		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await typeLines(enteredLines('due', 1, 14));
+		await first.click();
+		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await typeLines(enteredLines('uno', 1, 14));
+		await userEvent.keyboard('{Control>}{Home}{/Control}');
+
+		await typeLines(['A{Enter}', 'B']);
+
+		await expect.element(first).toHaveFocus();
+		await expect.element(first).toHaveTextContent(/^ABTesto della pagina 1/);
+		await vi.waitFor(() => {
+			expect(localStorage.getItem('lh.crowded:d1')).toBe('[3]');
+		});
+		await expect.element(page.getByText('Pagine 1 e 2 di 23')).toBeVisible();
+	});
+
+	it('moves on the text that does not fit when a page crowded out of sight is opened', async () => {
+		localStorage.setItem('lh.crowded:d1', '[3]');
+		mockServer(4);
+		const crowded: JSONContent = {
+			type: 'doc',
+			content: Array.from({ length: 17 }, (_, index) => ({
+				type: 'paragraph',
+				content: [{ type: 'text', text: `riga ${String(index + 1)}` }]
+			}))
+		};
+		const initial = spreadOf(4, 2);
+		setPageUrl('http://localhost/diaries/d1?vista=2');
+
+		render(Page, {
+			data: {
+				diary,
+				character,
+				initial: {
+					...initial,
+					pages: initial.pages.map((entry) => ({
+						...entry,
+						content: { 3: crowded }[entry.pageNumber] ?? entry.content
+					}))
+				},
+				spread: 2,
+				drafts: [],
+				bookmark: null
+			},
+			params: { diaryId: 'd1' }
+		} as never);
+
+		await expect
+			.element(page.getByRole('textbox', { name: 'Pagina 4' }))
+			.toHaveTextContent('riga 16riga 17Testo della pagina 4');
+		await expect.element(page.getByRole('textbox', { name: 'Pagina 3' })).not.toHaveFocus();
+		expect(localStorage.getItem('lh.crowded:d1')).toBeNull();
+	});
+
 	it('refuses the text that does not fit on the hundredth page', async () => {
 		mockServer(100);
 		renderPage(100, 50);

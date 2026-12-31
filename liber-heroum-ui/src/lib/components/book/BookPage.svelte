@@ -170,21 +170,25 @@
 		const measure = requestAnimationFrame(() => {
 			report(created);
 		});
+		const request = untrack(() => takePending?.() ?? null);
+		const cursor = request?.cursor ?? null;
 		void document.fonts.ready.then(() => {
 			if (editor === created) {
+				if (request !== null && cursor === null) {
+					check(created);
+				}
 				report(created);
 			}
 		});
-		const request = untrack(() => takePending?.() ?? null);
 		let frame = 0;
-		if (request !== null) {
+		if (cursor !== null) {
 			frame = requestAnimationFrame(() => {
-				if (request.cursor !== null) {
-					created.commands.setTextSelection(
-						Math.min(Math.max(request.cursor, 1), created.state.doc.content.size - 1)
-					);
-				}
-				created.commands.focus();
+				created.view.focus();
+				created
+					.chain()
+					.setTextSelection(Math.min(Math.max(cursor, 1), created.state.doc.content.size - 1))
+					.scrollIntoView()
+					.run();
 				replay(created, takeTyped?.() ?? []);
 				changed(created);
 			});
@@ -246,7 +250,7 @@
 		style:--diary-font={`'${typography.font}'`}
 		style:--diary-size={`${String(typography.size)}px`}
 	>
-		<div bind:this={element} class="size-full overflow-hidden"></div>
+		<div bind:this={element} data-tour="page-text" class="size-full overflow-hidden"></div>
 		{#if hint !== '' && blank}
 			<p
 				class="pointer-events-none absolute inset-x-0 top-0 m-0 font-body text-[19px] leading-(--lh) text-page-soft italic"

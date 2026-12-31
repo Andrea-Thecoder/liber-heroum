@@ -5,6 +5,7 @@ import type { ApiClient } from '#lib/api/client.js';
 import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { Notice } from '#lib/ui/notice.svelte.js';
 import { removeBookmark, setBookmark, type Bookmark } from './bookmark.js';
+import { crowdedPages, rememberCrowded } from './crowded.js';
 import { judgeDraft, type Draft, type DraftStore } from './draft.js';
 import {
 	ConflictError,
@@ -229,6 +230,9 @@ export class DiaryBook {
 		this.bookmark = options.bookmark ?? null;
 		this.store(initial);
 		this.focus = leftPageOf(Math.max(spread, 1));
+		for (const page of crowdedPages(diaryId)) {
+			this.pending.set(page, { cursor: null });
+		}
 	}
 
 	private store(data: SpreadData): void {
@@ -610,7 +614,15 @@ export class DiaryBook {
 	takePending(page: number): { cursor: number | null } | null {
 		const request = this.pending.get(page) ?? null;
 		this.pending.delete(page);
+		this.keepCrowded();
 		return request;
+	}
+
+	private keepCrowded(): void {
+		rememberCrowded(
+			this.diaryId,
+			[...this.pending].filter(([, { cursor }]) => cursor === null).map(([page]) => page)
+		);
 	}
 
 	setSingle(single: boolean): void {
@@ -1075,6 +1087,12 @@ export class DiaryBook {
 				this.spilled.set(moved, [...rests, ...(this.spilled.get(moved) ?? [])]);
 			}
 		}
+		const waiting = [...this.pending].filter(([page]) => !deleted.includes(page));
+		this.pending.clear();
+		for (const [page, request] of waiting) {
+			this.pending.set(this.shifted(page, deleted), request);
+		}
+		this.keepCrowded();
 		for (const [page, state] of edited) {
 			this.pages.set(page, state);
 			this.dirty.add(page);
@@ -1306,8 +1324,12 @@ export class DiaryBook {
 		this.dirty.add(target);
 		this.keepDraft(target);
 		this.pending.set(target, { cursor });
-		this.startCapture();
 		this.schedule();
+		if (cursor === null) {
+			this.keepCrowded();
+			return;
+		}
+		this.startCapture();
 		if (!this.visible.includes(target)) {
 			const focus = this.single ? target : leftPageOf(spreadOf(target));
 			await this.turn('forward', focus, false);

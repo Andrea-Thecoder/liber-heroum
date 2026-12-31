@@ -31,7 +31,7 @@
 		book.update(page, content);
 	}}
 	onoverflow={(rest: JSONContent, cursor: number | null) => {
-		void book.spill(page, rest, cursor);
+		void book.spill(page, rest, book.activePage === page ? cursor : null);
 	}}
 	onfull={() => {
 		book.notice.show(fillText('Il diario è pieno: la pagina {maxPages} non ha più spazio.'), true);

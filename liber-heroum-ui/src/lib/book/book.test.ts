@@ -51,11 +51,21 @@ function setup(total: number, options: Partial<BookOptions> = {}, spread = 1): S
 	return { book, GET, POST, PUT, DELETE, onview, drafts };
 }
 
+function memoryLocalStorage(): void {
+	const data = new Map<string, string>();
+	vi.stubGlobal('localStorage', {
+		getItem: (key: string) => data.get(key) ?? null,
+		setItem: (key: string, value: string) => data.set(key, value),
+		removeItem: (key: string) => data.delete(key)
+	});
+}
+
 beforeEach(() => {
 	vi.useFakeTimers();
 });
 
 afterEach(() => {
+	vi.unstubAllGlobals();
 	vi.useRealTimers();
 });
 
@@ -570,6 +580,46 @@ describe('overflow into the next page', () => {
 		expect(book.notice.message).toBe('Diario non trovato');
 	});
 
+	it('stays on the page being written when the cursor is not in the moved text', async () => {
+		const { book, PUT } = setup(23);
+		PUT.mockResolvedValue({ data: { id: 'p3', pageNumber: 3, content: {} } });
+
+		await book.spill(2, rest, null);
+
+		expect(book.visible).toEqual([1, 2]);
+		expect(book.capture('a')).toBe(false);
+		expect(book.content(3).content).toEqual([
+			...(rest.content ?? []),
+			...(doc('pagina 3').content ?? [])
+		]);
+
+		await book.flush();
+
+		expect(PUT).toHaveBeenCalledTimes(1);
+	});
+
+	it('remembers after a reload the page that received text out of sight', async () => {
+		memoryLocalStorage();
+		const { book } = setup(23);
+		await book.spill(2, rest, null);
+
+		const reopened = setup(23).book;
+
+		expect(reopened.takePending(3)).toEqual({ cursor: null });
+		expect(setup(23).book.takePending(3)).toBeNull();
+	});
+
+	it('follows the page that received text out of sight when one before it is deleted', async () => {
+		const { book, PUT, DELETE } = setup(23);
+		PUT.mockResolvedValue({ data: { id: 'p3', pageNumber: 3, content: {} } });
+		DELETE.mockResolvedValue({ response: { ok: true } });
+		await book.spill(2, rest, null);
+
+		await book.removePage(1);
+
+		expect(book.pending.get(2)).toEqual({ cursor: null });
+	});
+
 	it('never goes past the hundredth page', async () => {
 		const { book, POST } = setup(100, {}, 50);
 
@@ -599,7 +649,7 @@ describe('typing while the page turns', () => {
 		POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
 		const rest = doc('avanzo');
 
-		const moving = book.spill(2, rest, null);
+		const moving = book.spill(2, rest, 3);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(book.capture('a')).toBe(true);
 		expect(book.capture('\n')).toBe(true);
@@ -614,7 +664,7 @@ describe('typing while the page turns', () => {
 	it('never starts the new page with line breaks typed while it was being prepared', async () => {
 		const { book, POST } = setup(2);
 		POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
-		const moving = book.spill(2, doc('avanzo'), null);
+		const moving = book.spill(2, doc('avanzo'), 3);
 		await vi.advanceTimersByTimeAsync(0);
 		book.capture('\n');
 		book.capture('\n');
@@ -625,7 +675,7 @@ describe('typing while the page turns', () => {
 
 		const other = setup(2);
 		other.POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
-		const again = other.book.spill(2, doc('avanzo'), null);
+		const again = other.book.spill(2, doc('avanzo'), 3);
 		await vi.advanceTimersByTimeAsync(0);
 		other.book.capture('\n');
 		await again;
@@ -634,7 +684,7 @@ describe('typing while the page turns', () => {
 
 	it('stops keeping keys after a few seconds if nobody collects them', async () => {
 		const { book } = setup(2);
-		const moving = book.spill(2, doc('avanzo'), null);
+		const moving = book.spill(2, doc('avanzo'), 3);
 		await vi.advanceTimersByTimeAsync(0);
 
 		await moving;

@@ -1,6 +1,6 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
-import { limitKeywords } from './keyword.js';
+import { keywordStartAround, limitKeywords } from './keyword.js';
 import { hasText } from './pages.js';
 
 export interface Overflow {
@@ -64,10 +64,19 @@ function splitPosition(editor: Editor, candidate: Candidate, bottom: number): nu
 		const end = candidate.pos + candidate.node.nodeSize - 1;
 		const inside = firstLineOutside(editor, start, end, bottom);
 		if (inside > start) {
-			return inside;
+			return beforeKeyword(editor, inside);
 		}
 	}
 	return boundaryBefore(editor, candidate.pos);
+}
+
+function beforeKeyword(editor: Editor, position: number): number {
+	const start = keywordStartAround(editor.state.doc, position);
+	if (start === null) {
+		return position;
+	}
+	const boundary = boundaryBefore(editor, start);
+	return boundary > 0 ? boundary : position;
 }
 
 function scaleOf(editor: Editor): number {
@@ -149,12 +158,18 @@ export function prependToEditor(editor: Editor, rest: JSONContent, cursor: numbe
 		editor.setEditable(true, false);
 	}
 	const merged = prependDoc(editor.getJSON(), rest);
-	const target = isBlankRest(rest) ? 1 : cursor;
-	editor.commands.setContent(merged, { emitUpdate: true });
-	if (target !== null) {
-		editor.commands.setTextSelection(
-			Math.min(Math.max(target, 1), editor.state.doc.content.size - 1)
-		);
+	if (cursor === null) {
+		editor.commands.setContent(merged, { emitUpdate: true });
+		return;
 	}
-	editor.commands.focus();
+	const target = isBlankRest(rest) ? 1 : cursor;
+	editor.view.focus();
+	editor
+		.chain()
+		.setContent(merged, { emitUpdate: true })
+		.command(({ tr, commands }) =>
+			commands.setTextSelection(Math.min(Math.max(target, 1), tr.doc.content.size - 1))
+		)
+		.scrollIntoView()
+		.run();
 }

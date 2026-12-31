@@ -40,6 +40,10 @@ function addRange(ranges: Range[], from: number): Range {
 	return range;
 }
 
+export function keywordStartAround(doc: ProseNode, position: number): number | null {
+	return keywordRanges(doc).find(({ from, to }) => from < position && position < to)?.from ?? null;
+}
+
 function rangesOverLimit(doc: ProseNode): Range[] {
 	const { maxKeywordsPerPage, maxKeywordLength } = siteLimits.value.diary;
 	return keywordRanges(doc).flatMap(({ from, to }, index) => {
