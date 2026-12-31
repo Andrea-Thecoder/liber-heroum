@@ -2,6 +2,7 @@ import type { Attributes, Extensions } from '@tiptap/core';
 import { OrderedList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
+import { KeywordMark } from './keyword.js';
 import { TextColorMark } from './text-color.js';
 import { Title } from './title.js';
 
@@ -24,7 +25,7 @@ const DiaryOrderedList = OrderedList.extend({
 	}
 });
 
-export function diaryExtensions(): Extensions {
+export function proseExtensions(): Extensions {
 	return [
 		StarterKit.configure({
 			heading: false,
@@ -41,4 +42,8 @@ export function diaryExtensions(): Extensions {
 		Title,
 		TextColorMark
 	];
+}
+
+export function diaryExtensions(): Extensions {
+	return [...proseExtensions(), KeywordMark];
 }

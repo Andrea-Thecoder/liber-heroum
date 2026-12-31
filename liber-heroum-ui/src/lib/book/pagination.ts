@@ -1,5 +1,6 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
+import { limitKeywords } from './keyword.js';
 import { hasText } from './pages.js';
 
 export interface Overflow {
@@ -137,7 +138,10 @@ export function prependDoc(existing: JSONContent, rest: JSONContent): JSONConten
 	if (isBlankDoc(existing)) {
 		return rest;
 	}
-	return { type: 'doc', content: [...(rest.content ?? []), ...(existing.content ?? [])] };
+	return limitKeywords({
+		type: 'doc',
+		content: [...(rest.content ?? []), ...(existing.content ?? [])]
+	});
 }
 
 export function prependToEditor(editor: Editor, rest: JSONContent, cursor: number | null): void {

@@ -29,6 +29,16 @@ describe('translateMessage validation constraints', () => {
 			null,
 			'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.'
 		],
+		[
+			'A page can have at most 20 keywords',
+			null,
+			'Una pagina può avere al massimo 20 parole chiave: togline qualcuna'
+		],
+		[
+			'A keyword can have at most 100 characters',
+			null,
+			'Una parola chiave può avere al massimo 100 caratteri'
+		],
 		['size must be between 1 and 30', 'tag', 'Tag: deve essere lungo da 1 a 30 caratteri'],
 		['must not be blank', 'tag', 'Tag: non può essere vuoto'],
 		['size must be between 0 and 30', 'tag', 'Tag: deve essere lungo al massimo 30 caratteri']

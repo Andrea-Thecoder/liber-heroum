@@ -178,7 +178,9 @@ describe('diaries page', () => {
 	it('opens the diary from anywhere on the card, except the edit button', async () => {
 		await ready();
 		const link = page.getByRole('link', { name: 'Apri il diario' }).first().element();
-		const box = (link.closest('article') ?? link).getBoundingClientRect();
+		const card = link.closest('article') ?? link;
+		card.scrollIntoView({ block: 'center', behavior: 'instant' });
+		const box = card.getBoundingClientRect();
 		const edit = page.getByRole('button', { name: 'Modifica Cronache del Nord' }).element();
 		const editBox = edit.getBoundingClientRect();
 
@@ -190,6 +192,27 @@ describe('diaries page', () => {
 
 		expect(middle).toBe(link);
 		expect(onEdit?.closest('button')).toBe(edit);
+	});
+
+	it('finds a page by keyword in the diaries of every character', async () => {
+		const found = {
+			id: 'p8',
+			pageNumber: 8,
+			contentUpdatedAt: '2026-11-12T12:00:00Z',
+			diaryId: 'd-altro',
+			diaryTitle: 'Le nebbie',
+			characterName: 'Borin'
+		};
+		api.GET.mockImplementation(answerByPath({ '/pages': listOf([found]) }, listOf(diaries)));
+		await ready();
+
+		await page.getByRole('searchbox', { name: 'Cerca tra le parole chiave' }).fill('marzo');
+		await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+
+		await expect.element(page.getByText('Diario di Borin')).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Vai alla pagina 8 di Le nebbie' }))
+			.toBeVisible();
 	});
 
 	it('does not search while typing', async () => {

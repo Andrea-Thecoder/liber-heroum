@@ -60,6 +60,15 @@ describe('EditorToolbar', () => {
 		expect(editor.isActive('textColor')).toBe(false);
 	});
 
+	it('has no keyword button where keywords do not exist', async () => {
+		openToolbar();
+
+		await expect.element(page.getByRole('button', { name: 'Grassetto' })).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Segna come parola chiave' }))
+			.not.toBeInTheDocument();
+	});
+
 	it('takes back the last change with Annulla', async () => {
 		const editor = openToolbar((opened) => opened.commands.toggleBold());
 

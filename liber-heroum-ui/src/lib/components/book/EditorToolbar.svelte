@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Editor } from '@tiptap/core';
+	import { KEYWORD, toggleKeyword } from '#lib/book/keyword.js';
 	import { isTextColor, TEXT_COLORS, type TextColor } from '#lib/book/text-color.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ToggleButton from '#lib/components/ui/ToggleButton.svelte';
@@ -7,10 +8,11 @@
 	interface Props {
 		editor: Editor | null;
 		touched: number;
+		onkeywordrefused?: ((message: string) => void) | undefined;
 		class?: string;
 	}
 
-	let { editor, touched, class: className = '' }: Props = $props();
+	let { editor, touched, onkeywordrefused, class: className = '' }: Props = $props();
 
 	const colorsId = $props.id();
 
@@ -43,7 +45,19 @@
 		enabled?: (editor: Editor) => boolean;
 	}
 
-	const groups: readonly (readonly Tool[])[] = [
+	const keywordTool: Tool = {
+		label: 'Segna come parola chiave',
+		path: 'M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z',
+		run: (e) => {
+			const problem = toggleKeyword(e);
+			if (problem !== null) {
+				onkeywordrefused?.(problem);
+			}
+		},
+		active: (e) => e.isActive(KEYWORD)
+	};
+
+	const formatting: readonly (readonly Tool[])[] = [
 		[
 			{
 				label: 'Titolo 1',
@@ -151,10 +165,15 @@
 			}
 		]
 	];
+
+	const groups = $derived(
+		onkeywordrefused === undefined ? formatting : [[keywordTool], ...formatting]
+	);
 </script>
 
 <div
 	role="toolbar"
+	data-tour="editor-toolbar"
 	aria-label="Formattazione del testo"
 	class={[
 		'w-fit max-w-full rounded-[8px] border border-(color:--tool-border) bg-(--tool-bg) p-1.5 shadow-(--card-shadow)',

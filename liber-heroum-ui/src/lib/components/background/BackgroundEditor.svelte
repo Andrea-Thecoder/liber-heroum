@@ -2,7 +2,7 @@
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { untrack } from 'svelte';
 	import { TextLimit } from '#lib/background/limit.js';
-	import { diaryExtensions } from '#lib/book/extensions.js';
+	import { proseExtensions } from '#lib/book/extensions.js';
 	import { isBlankDoc } from '#lib/book/pagination.js';
 	import type { Typography } from '#lib/book/layout.js';
 
@@ -51,7 +51,7 @@
 		const created = new Editor({
 			element,
 			extensions: [
-				...diaryExtensions(),
+				...proseExtensions(),
 				TextLimit.configure({
 					max: untrack(() => maxChars),
 					onRefuse: () => {

@@ -9,6 +9,7 @@
 	import { createDraftStore, holdDrafts, type Draft } from '#lib/book/draft.js';
 	import type { SpreadData } from '#lib/book/pages.js';
 	import { SINGLE_BREAKPOINT } from '#lib/book/layout.js';
+	import { KeywordPageList } from '#lib/book/keyword-pages.svelte.js';
 	import { DiaryTagList } from '#lib/book/tags.svelte.js';
 	import { pageForTag, type DiaryTag } from '#lib/book/tags.js';
 	import {
@@ -30,11 +31,13 @@
 	import { buttonClasses } from '#lib/components/ui/button.js';
 	import DiaryDialog from '#lib/components/diaries/DiaryDialog.svelte';
 	import { deleteDiary, fetchDiary, type DiaryDetail, type SavedDiary } from '#lib/diaries/api.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import BookMessage from './BookMessage.svelte';
 	import DiaryHeader from './DiaryHeader.svelte';
 	import EditorToolbar from './EditorToolbar.svelte';
 	import DiaryTagsPanel from './DiaryTagsPanel.svelte';
+	import KeywordSearch from './KeywordSearch.svelte';
 	import OpenBook from './OpenBook.svelte';
 	import PageScrubber from './PageScrubber.svelte';
 	import PageTagsMessages from './PageTagsMessages.svelte';
@@ -72,6 +75,12 @@
 			})
 	);
 	onMount(() => holdDrafts(diary.id ?? ''));
+	onMount(() => {
+		const asked = Number(page.url.searchParams.get('pagina'));
+		if (book.single && spreadOf(asked) === spreadOf(book.focus)) {
+			void book.goTo(asked);
+		}
+	});
 	untrack(() => {
 		book.setSingle(!wide.matches);
 		book.restore(drafts);
@@ -79,6 +88,15 @@
 
 	const tagList = untrack(() => new DiaryTagList(getApi(), diary.id ?? ''));
 
+	const keywordPages = untrack(
+		() =>
+			new KeywordPageList(getApi(), {
+				diaryId: diary.id ?? '',
+				beforeSearch: () => book.flush()
+			})
+	);
+
+	let desk = $state<HTMLDivElement | null>(null);
 	let deleting = $state<number | null>(null);
 	let current = $state<DiaryDetail>(untrack(() => diary));
 	let editingDiary = $state(false);
@@ -121,6 +139,12 @@
 		const target = pageForTag(tag.pageNumbers, book.visible);
 		if (target !== null) {
 			void book.goTo(target);
+		}
+	}
+
+	async function goToFound(target: number): Promise<void> {
+		if (await book.goTo(target)) {
+			desk?.scrollIntoView({ block: 'start' });
 		}
 	}
 
@@ -271,24 +295,29 @@
 		}}
 	>
 		{#snippet status()}
-			<SaveStatus state={book.state} />
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={book.state === 'saved' || book.state === 'saving' || book.state === 'conflict'}
-				onclick={() => {
-					void book.flush();
-				}}
-			>
-				Salva
-			</Button>
+			<div data-tour="save-status" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<SaveStatus state={book.state} />
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={book.state === 'saved' || book.state === 'saving' || book.state === 'conflict'}
+					onclick={() => {
+						void book.flush();
+					}}
+				>
+					Salva
+				</Button>
+			</div>
 		{/snippet}
 	</DiaryHeader>
 
-	<div class="mt-5 flex flex-col gap-5">
+	<div bind:this={desk} class="mt-5 flex flex-col gap-5">
 		<EditorToolbar
 			editor={book.toolbarEditor}
 			touched={book.touched}
+			onkeywordrefused={(message: string) => {
+				book.notice.show(message, true);
+			}}
 			class="self-center max-[759px]:sticky max-[759px]:bottom-3 max-[759px]:z-20 max-[759px]:order-last min-[760px]:max-[1109px]:sticky min-[760px]:max-[1109px]:top-0 min-[760px]:max-[1109px]:z-20"
 		/>
 		<OpenBook
@@ -374,7 +403,8 @@
 		{/if}
 		{#if book.full}
 			<BookMessage tone="info">
-				Il diario è pieno: 100 pagine su 100. Per scrivere ancora, rilegane uno nuovo.
+				Il diario è pieno: {siteLimits.value.diary.maxPages} pagine su {siteLimits.value.diary
+					.maxPages}. Per scrivere ancora, rilegane uno nuovo.
 				{#snippet action()}
 					<a
 						href={resolve('/(app)/characters/[characterId]', { characterId: character.id ?? '' })}
@@ -410,6 +440,13 @@
 				{/if}
 			{/snippet}
 		</PageScrubber>
+		<KeywordSearch
+			list={keywordPages}
+			hint="Segna le parole importanti con la chiave nella barra e ritrova qui la loro pagina."
+			ongo={(target: number) => {
+				void goToFound(target);
+			}}
+		/>
 		<DiaryTagsPanel list={tagList} ongo={goToTag} />
 		<ShortcutHint class="text-center text-soft" />
 	</div>
