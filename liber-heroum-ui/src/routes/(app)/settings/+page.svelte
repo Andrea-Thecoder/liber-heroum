@@ -115,7 +115,7 @@
 	</nav>
 
 	<form onsubmit={submit} class="flex min-w-0 flex-[2_1_420px] flex-col gap-6">
-		<div id="generale" class="scroll-mt-6">
+		<div id="generale" data-tour="settings-general" class="scroll-mt-6">
 			<SettingsSection title="Generale" intro="Come si comporta l’app mentre lavori.">
 				<FieldRow
 					label="Salvataggio automatico"
@@ -151,7 +151,7 @@
 			</SettingsSection>
 		</div>
 
-		<div id="scrittura" class="scroll-mt-6">
+		<div id="scrittura" data-tour="settings-writing" class="scroll-mt-6">
 			<SettingsSection title="Scrittura" intro="Come si leggono e si scrivono le pagine.">
 				<FieldRow
 					label="Font dei diari"
@@ -200,7 +200,7 @@
 			</SettingsSection>
 		</div>
 
-		<div id="aspetto" class="scroll-mt-6">
+		<div id="aspetto" data-tour="settings-look" class="scroll-mt-6">
 			<SettingsSection title="Aspetto" intro="Impostazioni che riguardano l’aspetto grafico.">
 				<FieldRow label="Tema" help="Sistema segue le impostazioni del tuo dispositivo.">
 					<ThemePicker />

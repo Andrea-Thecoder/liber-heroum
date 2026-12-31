@@ -6,9 +6,10 @@
 		description: string;
 		icon: Snippet;
 		onclick?: () => void;
+		tour?: string | undefined;
 	}
 
-	let { title, description, icon, onclick }: Props = $props();
+	let { title, description, icon, onclick, tour }: Props = $props();
 
 	const shape =
 		'flex h-full min-h-[380px] w-full min-w-0 flex-col items-center justify-center gap-4 rounded-[6px] border-2 border-dashed border-(--ghost-border) bg-(--ghost-bg) p-8 text-center text-ink';
@@ -19,6 +20,7 @@
 	type={onclick === undefined ? undefined : 'button'}
 	role={onclick === undefined ? undefined : 'button'}
 	{onclick}
+	data-tour={tour}
 	class={[shape, onclick !== undefined && 'cursor-pointer hover:opacity-85']}
 >
 	<span

@@ -106,6 +106,17 @@ describe('outsideClick', () => {
 		stop();
 	});
 
+	it('does not call back for clicks on a notice above the page', () => {
+		const { outside, onoutside, stop } = setup();
+		outside.dataset['notice'] = '';
+
+		pointerdown(outside);
+		click(outside);
+
+		expect(onoutside).not.toHaveBeenCalled();
+		stop();
+	});
+
 	it('stops listening after destroy', () => {
 		const { outside, onoutside, stop } = setup();
 		stop();

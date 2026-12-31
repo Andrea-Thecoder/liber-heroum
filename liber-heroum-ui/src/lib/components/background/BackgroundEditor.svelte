@@ -93,7 +93,7 @@
 	style:--diary-font={`'${typography.font}'`}
 	style:--diary-size={`${String(typography.size)}px`}
 >
-	<div bind:this={element} data-background-text></div>
+	<div bind:this={element} data-background-text data-tour="story-text"></div>
 	{#if hint !== '' && blank}
 		<p
 			class="pointer-events-none absolute inset-x-0 top-0 m-0 font-body text-[19px] leading-(--lh) text-page-soft italic"

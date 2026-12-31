@@ -1,5 +1,15 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
+import {
+	CONTINUED,
+	CONTINUES,
+	isCleanCut,
+	joinBlocks,
+	newLink,
+	replaceBlank,
+	skipBlank,
+	withoutEmptySigns
+} from './continuation.js';
 import { keywordStartAround, limitKeywords } from './keyword.js';
 import { hasText } from './pages.js';
 
@@ -100,6 +110,21 @@ export function overflows(editor: Editor, limit: number): boolean {
 	return firstOverflowing(editor, limitOf(editor, limit)) !== null;
 }
 
+function continuedBy(rest: JSONContent, link: string | null): JSONContent {
+	const [first, ...others] = rest.content ?? [];
+	return first === undefined
+		? rest
+		: withoutEmptySigns({
+				...rest,
+				content: [
+					first.type === 'paragraph'
+						? { ...first, attrs: { ...first.attrs, [CONTINUED]: link } }
+						: first,
+					...others
+				]
+			});
+}
+
 export function splitOverflow(editor: Editor, limit: number): Overflow | null {
 	const bottom = limitOf(editor, limit);
 	const candidate = firstOverflowing(editor, bottom);
@@ -116,13 +141,17 @@ export function splitOverflow(editor: Editor, limit: number): Overflow | null {
 	if (position <= 0 || position >= doc.content.size) {
 		return null;
 	}
-	const rest = doc.cut(position).toJSON() as JSONContent;
+	const link = isCleanCut(doc, position) ? newLink() : null;
+	const rest = continuedBy(doc.cut(position).toJSON() as JSONContent, link);
 	if ((rest.content ?? []).length === 0) {
 		return null;
 	}
 	const cursor =
 		selection.head >= position ? selection.head - position + doc.resolve(position).depth : null;
 	const transaction = editor.state.tr.delete(position, doc.content.size);
+	if (doc.resolve(position).depth === 1) {
+		transaction.setNodeAttribute(doc.resolve(position).before(1), CONTINUES, link);
+	}
 	transaction.setMeta('addToHistory', false);
 	editor.view.dispatch(transaction);
 	return { rest, cursor };
@@ -142,14 +171,16 @@ export function isBlankRest(rest: JSONContent): boolean {
 
 export function prependDoc(existing: JSONContent, rest: JSONContent): JSONContent {
 	if (isBlankRest(rest)) {
-		return (existing.content ?? []).length > 0 ? existing : rest;
+		return (existing.content ?? []).length > 0
+			? { ...existing, content: skipBlank(rest.content ?? [], existing.content ?? []) }
+			: rest;
 	}
 	if (isBlankDoc(existing)) {
-		return rest;
+		return { ...rest, content: replaceBlank(rest.content ?? [], existing.content?.[0]) };
 	}
 	return limitKeywords({
 		type: 'doc',
-		content: [...(rest.content ?? []), ...(existing.content ?? [])]
+		content: joinBlocks(rest.content ?? [], existing.content ?? [])
 	});
 }
 

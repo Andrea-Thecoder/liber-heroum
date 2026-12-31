@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { untrack } from 'svelte';
+	import { withoutEmptySigns } from '#lib/book/continuation.js';
 	import { diaryExtensions } from '#lib/book/extensions.js';
 	import {
 		BODY_HEIGHT,
@@ -103,7 +104,7 @@
 	function changed(current: Editor): void {
 		check(current);
 		report(current);
-		const json = current.getJSON();
+		const json = withoutEmptySigns(current.getJSON());
 		blank = isBlankDoc(json);
 		onchange?.(json);
 	}

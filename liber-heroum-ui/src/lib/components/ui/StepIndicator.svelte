@@ -20,9 +20,7 @@
 		class="flex flex-1 gap-1.5"
 	>
 		{#each Array.from({ length: total }, (_, index) => index + 1) as position (position)}
-			<div
-				class={['h-1 flex-1 rounded-[2px]', position <= step ? 'bg-fill' : 'bg-(--track)']}
-			></div>
+			<div class={['h-1 flex-1 rounded-[2px]', position <= step ? 'bg-orn' : 'bg-(--rule)']}></div>
 		{/each}
 	</div>
 	<div

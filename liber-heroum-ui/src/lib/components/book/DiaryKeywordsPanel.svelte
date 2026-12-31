@@ -95,7 +95,7 @@
 					<ul class="m-0 list-none p-0">
 						{#each list.items as { keyword, pageNumbers }, index (index)}
 							<li
-								class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-(--field-border) py-1.5 first:border-t-0"
+								class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-(--field-border) py-1.5 first:border-t-0 [@media(max-height:519px)]:justify-start"
 							>
 								<span class="max-w-full min-w-0 text-[18px] [overflow-wrap:anywhere]"
 									>{keyword}</span

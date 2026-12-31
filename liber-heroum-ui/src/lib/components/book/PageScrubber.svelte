@@ -33,7 +33,7 @@
 </script>
 
 <div class={['flex items-center gap-3.5', className]}>
-	<div class="relative min-w-0 flex-1">
+	<div data-tour="page-scrubber" class="relative min-w-0 flex-1">
 		<input
 			type="range"
 			min={1}

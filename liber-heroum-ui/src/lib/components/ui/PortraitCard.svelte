@@ -7,15 +7,26 @@
 		glow?: string;
 		clampTitle?: boolean;
 		lift?: boolean;
+		tour?: string | undefined;
 		photo: Snippet;
 		subtitle?: Snippet;
 		action: Snippet;
 	}
 
-	let { title, glow, clampTitle = false, lift = true, photo, subtitle, action }: Props = $props();
+	let {
+		title,
+		glow,
+		clampTitle = false,
+		lift = true,
+		tour,
+		photo,
+		subtitle,
+		action
+	}: Props = $props();
 </script>
 
 <article
+	data-tour={tour}
 	style:--card-glow={glow}
 	class={[
 		'pcard group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[6px] border border-(color:--card-border) shadow-(--pcard-shadow) outline-1 -outline-offset-8 outline-(color:--card-outline) surface-card',

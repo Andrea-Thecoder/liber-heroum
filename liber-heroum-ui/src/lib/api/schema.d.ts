@@ -62,7 +62,7 @@ export interface paths {
         get?: never;
         /**
          * Update a page
-         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
+         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
          */
         put: operations["updateDiaryPage"];
         post?: never;
@@ -323,7 +323,7 @@ export interface paths {
         put?: never;
         /**
          * Create a page
-         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
+         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
          */
         post: operations["createDiaryPage"];
         delete?: never;
@@ -750,7 +750,7 @@ export interface components {
         /** @description Data to update a page of a diary */
         UpdateDiaryPageDTO: {
             /**
-             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
+             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign, and continues and continued with the same code of 8 hexadecimal digits on the two halves of a paragraph cut between two pages), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [
@@ -1124,7 +1124,7 @@ export interface components {
         /** @description Data to create a page of a diary. The page number is assigned by the server */
         InsertDiaryPageDTO: {
             /**
-             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
+             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign, and continues and continued with the same code of 8 hexadecimal digits on the two halves of a paragraph cut between two pages), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [

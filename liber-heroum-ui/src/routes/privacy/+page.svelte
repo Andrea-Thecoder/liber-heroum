@@ -11,8 +11,8 @@
 	import OrnamentRule from '#lib/components/ui/OrnamentRule.svelte';
 	import { getPrivacyContact } from '#lib/env.js';
 
-	const UPDATED_ISO = '2026-12-30';
-	const UPDATED_LABEL = '30 dicembre 2026';
+	const UPDATED_ISO = '2026-12-31';
+	const UPDATED_LABEL = '31 dicembre 2026';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -38,7 +38,7 @@
 		{
 			term: 'Profilo e contenuti',
 			detail:
-				'Le impostazioni e tutto ciò che scrivi o carichi: personaggi, storie, schede, diari, pagine, tag, immagini e PDF. Servono a salvarli e a mostrarteli. Base giuridica: esecuzione del servizio (art. 6, par. 1, lett. b, GDPR).'
+				'Le impostazioni, se hai già visto il tutorial, i capitoli che hai completato e tutto ciò che scrivi o carichi: personaggi, storie, schede, diari, pagine, immagini e PDF. Servono a salvarli e a mostrarteli. Base giuridica: esecuzione del servizio (art. 6, par. 1, lett. b, GDPR).'
 		},
 		{
 			term: 'Dati tecnici',
@@ -66,6 +66,11 @@
 			term: 'Bozze delle pagine',
 			detail:
 				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Si cancella quando la pagina è salvata o quando esci con «Esci». Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+		},
+		{
+			term: 'Tutorial',
+			detail:
+				'Il punto a cui sei arrivato (localStorage), per riprendere da lì. Si cancella quando finisci il tutorial o ne esci.'
 		},
 		{
 			term: 'Note temporanee',

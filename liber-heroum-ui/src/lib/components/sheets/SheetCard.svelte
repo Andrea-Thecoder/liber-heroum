@@ -27,7 +27,7 @@
 	const date = $derived(formatDate(sheet.createdAt));
 </script>
 
-<PortraitCard {title} glow={glowColor(color)} clampTitle>
+<PortraitCard tour="sheet-card" {title} glow={glowColor(color)} clampTitle>
 	{#snippet photo()}
 		<div
 			class="relative grid h-[300px] place-items-center overflow-hidden rounded-t-[5px]"

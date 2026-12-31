@@ -6,20 +6,23 @@
 		href: string;
 		count?: number | undefined;
 		countLabel?: string | undefined;
+		tour?: string | undefined;
 	}
 
 	interface Props {
 		label: string;
 		tabs: readonly Tab[];
 		value: T;
+		tour?: string | undefined;
 		class?: string;
 	}
 
-	let { label, tabs, value, class: className = '' }: Props = $props();
+	let { label, tabs, value, tour, class: className = '' }: Props = $props();
 </script>
 
 <nav
 	aria-label={label}
+	data-tour={tour}
 	class={[
 		'flex [scrollbar-width:none] gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--rule)] [&::-webkit-scrollbar]:hidden',
 		className
@@ -30,6 +33,7 @@
 		{@const selected = tab.id === value}
 		<a
 			href={tab.href}
+			data-tour={tab.tour}
 			aria-current={selected ? 'page' : undefined}
 			class={[
 				'inline-flex min-h-[56px] flex-none items-center gap-2 border-b-[3px] px-3.5 font-label text-[13px] font-semibold tracking-[.1em] whitespace-nowrap uppercase no-underline hover:text-ink min-[561px]:gap-2.5 min-[561px]:px-[22px] min-[561px]:text-[14px] min-[561px]:tracking-[.14em]',

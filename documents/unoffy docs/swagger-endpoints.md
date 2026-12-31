@@ -24,6 +24,8 @@ Tutti richiedono un token. `/me` e `/me/**` bastano a un utente autenticato; gli
 - `/diaries/{id}`: `GET`, `PUT`, `DELETE`
 - `/diaries/{id}/cover`: `PUT`, `DELETE`
 - `/diaries/{diaryId}/pages`: `GET`, `POST`
+- `/limits`: `GET` (pubblico, senza token)
+- `/pages`: `GET` (ricerca per parola chiave)
 - `/pages/{id}`: `PUT`, `DELETE`
 
 Note:

@@ -15,6 +15,7 @@
 </script>
 
 <section
+	data-tour="profile-summary"
 	aria-label="Riepilogo dell’account"
 	class="flex flex-col items-center gap-4 rounded-[8px] border border-(color:--card-border) p-[clamp(20px,3vw,32px)] text-center outline-1 -outline-offset-8 outline-(color:--card-outline) surface-card min-[641px]:max-[899px]:grid min-[641px]:max-[899px]:grid-cols-[104px_1fr_auto] min-[641px]:max-[899px]:gap-x-9 min-[641px]:max-[899px]:text-left"
 >

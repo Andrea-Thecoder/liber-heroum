@@ -287,6 +287,7 @@
 					</Button>
 					<Button
 						size="sm"
+						data-tour="finish-story"
 						onclick={() => {
 							void finish();
 						}}
@@ -297,6 +298,7 @@
 					<Button
 						variant="outline"
 						size="sm"
+						data-tour="edit-story"
 						onclick={() => {
 							editing = true;
 						}}
@@ -307,6 +309,7 @@
 				<Button
 					variant="outline"
 					size="sm"
+					data-tour="story-pdf"
 					disabled={exporting || !hasText(background.content)}
 					aria-busy={exporting}
 					onclick={() => {
@@ -425,6 +428,7 @@
 
 		<div class="relative mx-auto w-[min(860px,calc(100%-2*var(--ov)-16px))]">
 			<article
+				data-tour="story-page"
 				aria-label={`Il background di ${name}`}
 				class="relative min-h-[60dvh] overflow-hidden bg-(--page) px-[76px] pt-[78px] pb-[104px] text-page-ink shadow-(--page-shadow) max-[900px]:px-[52px] max-[760px]:px-5 max-[760px]:pt-[62px] max-[760px]:pb-[84px] print:min-h-0 print:p-0 print:shadow-none"
 			>

@@ -2,6 +2,7 @@ import type { Attributes, Extensions } from '@tiptap/core';
 import { OrderedList } from '@tiptap/extension-list';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
+import { Continuation } from './continuation.js';
 import { KeywordMark } from './keyword.js';
 import { TextColorMark } from './text-color.js';
 import { Title } from './title.js';
@@ -45,5 +46,5 @@ export function proseExtensions(): Extensions {
 }
 
 export function diaryExtensions(): Extensions {
-	return [...proseExtensions(), KeywordMark];
+	return [...proseExtensions(), KeywordMark, Continuation];
 }

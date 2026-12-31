@@ -152,7 +152,7 @@ export function limitKeywords(doc: JSONContent): JSONContent {
 	return visit(doc);
 }
 
-function keywordsIn(node: JSONContent | undefined): string[] {
+export function keywordsIn(node: JSONContent | undefined): string[] {
 	const found: string[] = [];
 	let inside = false;
 	for (const child of node?.content ?? []) {

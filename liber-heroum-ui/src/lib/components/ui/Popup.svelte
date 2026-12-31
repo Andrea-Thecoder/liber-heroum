@@ -54,13 +54,14 @@
 <div
 	bind:this={backdrop}
 	role="presentation"
+	data-notice
 	onpointerdown={corner ? undefined : press.onpointerdown}
 	onclick={corner ? undefined : press.onclick}
 	class={[
 		'fixed inset-0 z-50 p-4',
 		corner
 			? 'pointer-events-none flex items-end justify-end pr-[max(16px,env(safe-area-inset-right))] pb-[max(16px,env(safe-area-inset-bottom))]'
-			: 'grid place-items-center'
+			: 'pointer-events-auto grid place-items-center'
 	]}
 >
 	<div

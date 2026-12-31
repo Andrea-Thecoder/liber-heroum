@@ -70,6 +70,7 @@ describe('isAccountPage and placeLabel', () => {
 	it('knows the account pages', () => {
 		expect(isAccountPage('/profile')).toBe(true);
 		expect(isAccountPage('/settings')).toBe(true);
+		expect(isAccountPage('/guide')).toBe(true);
 		expect(isAccountPage('/characters')).toBe(false);
 	});
 

@@ -120,6 +120,14 @@ describe('AppHeader', () => {
 		expect(logout).toHaveBeenCalledTimes(1);
 	});
 
+	it('opens the guide', async () => {
+		await openMenu();
+
+		await expect
+			.element(page.getByRole('link', { name: 'Guida' }))
+			.toHaveAttribute('href', '/guide');
+	});
+
 	for (const width of [280, 320, 390, 768, 1280]) {
 		it(`keeps the open menu inside a ${String(width)} px screen`, async () => {
 			await page.viewport(width, 700);

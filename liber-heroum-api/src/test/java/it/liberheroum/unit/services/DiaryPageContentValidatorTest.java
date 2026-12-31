@@ -108,10 +108,20 @@ class DiaryPageContentValidatorTest {
                 .hasMessage("Invalid page content at $.content[0].content[0].marks[0]: unknown mark type");
     }
 
+    @Test
+    void validateWithoutKeywords_continuationCode_throwsServiceException() {
+        Map<String, Object> content = parse(doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"0a1b2c3d\"}}"));
+
+        assertThatThrownBy(() -> validator.validateWithoutKeywords(content))
+                .isInstanceOf(ServiceException.class)
+                .hasMessageStartingWith("Invalid page content at $.content[0].attrs");
+    }
+
     static Stream<Arguments> editorDocuments() {
         return Stream.of(
                 argumentSet("empty paragraph", "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}"),
                 argumentSet("paragraph with null alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":null},\"content\":[" + text("Day one") + "]}")),
+                argumentSet("halves of paragraphs cut between pages", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":null,\"continues\":null,\"continued\":\"0a1b2c3d\"}},{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"ffffffff\"}}")),
                 argumentSet("all marks on text", textWithMarks("[{\"type\":\"bold\"},{\"type\":\"italic\"},{\"type\":\"underline\"},{\"type\":\"title\",\"attrs\":{\"level\":2}}]")),
                 argumentSet("title without attrs", textWithMarks("[{\"type\":\"title\"}]")),
                 argumentSet("text color", textWithMarks("[{\"type\":\"textColor\",\"attrs\":{\"color\":\"red\"}}]")),
@@ -170,6 +180,9 @@ class DiaryPageContentValidatorTest {
                 argumentSet("css injection in alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":\"left; background:url(https://evil.example/x)\"}}")),
                 argumentSet("unknown alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":\"start\"}}")),
                 argumentSet("numeric alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":1}}")),
+                argumentSet("continuation code too short", doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"0a1b\"}}")),
+                argumentSet("continuation code not hexadecimal", doc("{\"type\":\"paragraph\",\"attrs\":{\"continued\":\"0a1b2c3z\"}}")),
+                argumentSet("continuation code as boolean", doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":true}}")),
                 argumentSet("unknown list type", orderedList("{\"type\":\"disc\"}")),
                 argumentSet("string start", orderedList("{\"start\":\"1\"}")),
                 argumentSet("decimal start", orderedList("{\"start\":1.5}")),

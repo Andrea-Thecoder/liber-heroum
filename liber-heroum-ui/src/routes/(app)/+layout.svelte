@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import AppFooter from '#lib/components/app/AppFooter.svelte';
 	import AppHeader from '#lib/components/app/AppHeader.svelte';
+	import TutorialGuide from '#lib/components/tutorial/TutorialGuide.svelte';
 	import { watchAccount } from '#lib/auth/account-watch.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import { lastPlace } from '#lib/ui/last-place.svelte.js';
@@ -50,4 +51,5 @@
 	{#if !openDiary}
 		<AppFooter />
 	{/if}
+	<TutorialGuide route={page.route.id} />
 </div>

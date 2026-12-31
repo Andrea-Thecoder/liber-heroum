@@ -10,3 +10,4 @@ Disallow: /characters
 Disallow: /diaries
 Disallow: /profile
 Disallow: /settings
+Disallow: /guide

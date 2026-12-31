@@ -5,14 +5,16 @@
 		label: string;
 		help?: string;
 		labelId?: string;
+		tour?: string;
 		class?: string;
 		children: Snippet;
 	}
 
-	let { label, help, labelId, class: className = '', children }: Props = $props();
+	let { label, help, labelId, tour, class: className = '', children }: Props = $props();
 </script>
 
 <div
+	data-tour={tour}
 	class={[
 		'grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-x-8 gap-y-2.5 border-t border-(color:--rule) py-5 first:border-t-0 first:pt-0',
 		className

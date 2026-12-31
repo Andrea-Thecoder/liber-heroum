@@ -9,4 +9,9 @@
 	let { title, onclick }: Props = $props();
 </script>
 
-<NewCard {title} description="Un titolo e una copertina: le pagine vengono dopo." {onclick} />
+<NewCard
+	{title}
+	description="Un titolo e una copertina: le pagine vengono dopo."
+	tour="new-diary"
+	{onclick}
+/>

@@ -6,6 +6,11 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Aggiunto
 
+- Backend: `GET /limits`, pubblico, con i limiti applicati a piani, diari (anche le parole chiave), storie, file e immagini del feedback.
+- Backend: parole chiave nelle pagine dei diari e ricerca `GET /pages?keyword=...` in tutti i diari dell'utente o in uno solo, con la data dell'ultima modifica del testo (migrazione `V1.3`).
+- Frontend: nell'editor del diario il tasto con la chiave segna il testo scelto come parola chiave; dalla lista dei diari si cerca in tutti i diari, con un tasto che porta alla pagina. Una parola chiave a fine pagina non si spezza: passa intera alla pagina dopo.
+- Tendina «Parole chiave del diario» sotto il libro (`GET /diaries/{diaryId}/keywords`): una parola per riga, in ordine alfabetico, con i numeri delle pagine da premere e una ricerca che vale solo per quel diario.
+- Frontend: tutorial interattivo in cinque capitoli («Primi passi», «Il diario», «La storia», «Le schede», «Account»). Il primo è proposto una volta sola al primo ingresso; tutti si avviano dalla nuova pagina «Guida», nel menu dell'account, che segna quelli completati. Durante un passo si può usare solo quello che il passo chiede; si esce quando si vuole. Le azioni si possono saltare: il capitolo prosegue a parole dove non c'è niente da mostrare.
 - Frontend: etichetta «Beta» accanto al nome del sito e avviso nella home e nella registrazione.
 - Frontend: intestazioni di sicurezza del sito, generate a ogni build. La Content-Security-Policy è in modalità prova: segnala nella console senza bloccare. Nuova variabile `VITE_STORAGE_URL`. `robots.txt` esclude le pagine di accesso e quelle private.
 - Backend: accesso con Supabase Auth, con `SUPABASE_URL` e `SUPABASE_SECRET_KEY` dall'ambiente.
@@ -18,12 +23,16 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Rimosso
 
+- Tag delle pagine: post-it, filtro "Cerca per tag" nella lista dei diari, `PUT /pages/{id}/tag`, `GET /diaries/{diaryId}/tags` e limiti `maxTags` e `maxTagLength` di `GET /limits`. Al loro posto ci sono le parole chiave. La migrazione `V1.4` elimina la tabella `diary_page_tag` con i tag già scritti.
+- Variabili `VITE_FREE_*`, `VITE_PREMIUM_*` e `VITE_MAX_BACKGROUND_CHARS`: i limiti arrivano dal backend.
 - Keycloak: provider, estensione, tema, realm, container (anche Mailpit) e librerie. L'accesso è solo di Supabase Auth, anche in locale.
 - Email degli utenti dal database (`app_user.email`, migrazione `V1.2`) e da `GET /me`: sta solo in Supabase. Il profilo la legge dalla sessione, la copia dei dati dal token.
 - Variabili `VITE_KEYCLOAK_*` e `VITE_THEME_COOKIE_DOMAIN`.
 
 ### Corretto
 
+- Un paragrafo diviso fra due pagine del diario torna intero quando il testo si sposta: prima ogni passaggio lasciava un paragrafo in più. Vale per i paragrafi divisi da questa versione in poi.
+- Frontend: scrivendo a metà di una pagina piena il cursore resta dove si scrive. Prima saltava alla pagina successiva insieme al testo spostato, e sul telefono il libro girava pagina.
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
 - Eliminando l'account gli altri dispositivi restavano dentro e al ricaricamento il backend creava un profilo vuoto. Ora il profilo si crea solo se l'account esiste ancora su Supabase, e gli altri dispositivi escono da soli alla prima richiesta che non trova più i dati o quando si torna sulla scheda.
 - Diario e Background: il testo non salvato si recupera alla riapertura, con un avviso. Se la stessa pagina o storia è stata modificata altrove, si sceglie tra versione salvata e propria versione. Due schede aperte sullo stesso diario non si prendono più il testo a vicenda.
@@ -31,6 +40,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Modificato
 
+- Frontend: i limiti mostrati nel sito arrivano da `GET /limits` e i testi li richiamano con un segnaposto; se l'API non risponde valgono i valori predefiniti, che un test confronta con quelli del backend.
 - Registrazione in due passi: prima i dati, poi la password.
 - Il link di conferma dell'email conferma subito, senza un secondo clic. Se è scaduto o già stato usato, la pagina lo dice. In entrambi i casi si torna da soli alla home.
 - Le password nuove devono avere almeno 11 caratteri con minuscole, maiuscole, numeri e simboli (registrazione, recupero e cambio); le regole sotto il campo si spuntano mentre si scrive, come "Le due password coincidono". Le password già in uso continuano a funzionare.

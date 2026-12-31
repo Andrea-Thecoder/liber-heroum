@@ -7,7 +7,7 @@
 		intro?: string;
 		action?: Snippet;
 		class?: string;
-		children: Snippet;
+		children?: Snippet;
 	}
 
 	let { title, intro, action, class: className = '', children }: Props = $props();
@@ -30,12 +30,14 @@
 			{/if}
 		</div>
 		{#if action !== undefined}
-			<div class="flex-none">
+			<div class="max-w-full flex-none">
 				{@render action()}
 			</div>
 		{/if}
 	</div>
-	<div class="mt-6">
-		{@render children()}
-	</div>
+	{#if children !== undefined}
+		<div class="mt-6">
+			{@render children()}
+		</div>
+	{/if}
 </section>

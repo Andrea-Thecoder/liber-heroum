@@ -213,6 +213,7 @@
 						<NewCharacterCard title="Nuovo personaggio" onclick={openDialog} />
 					{:else}
 						<LimitReachedCard
+							tour="characters-full"
 							description={limitDescription(
 								'characters',
 								characterLimit,

@@ -36,6 +36,7 @@
 
 	interface Tool {
 		label: string;
+		tour?: string;
 		glyph?: string;
 		glyphClass?: string;
 		expands?: boolean;
@@ -47,6 +48,7 @@
 
 	const keywordTool: Tool = {
 		label: 'Segna come parola chiave',
+		tour: 'keyword-tool',
 		path: 'M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z',
 		run: (e) => {
 			const problem = toggleKeyword(e);
@@ -191,6 +193,7 @@
 			{#each group as tool (tool.label)}
 				<ToggleButton
 					label={tool.label}
+					data-tour={tool.tour}
 					pressed={tool.active === undefined || editor === null
 						? undefined
 						: touched >= 0 && tool.active(editor)}
