@@ -11,7 +11,8 @@ import {
 	type BookOptions
 } from './book.svelte.js';
 import { createMemoryDraftStore, type DraftStore } from './draft.js';
-import { MAX_PAGES, emptyDoc, hasText, type SpreadData } from './pages.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
+import { emptyDoc, hasText, type SpreadData } from './pages.js';
 import { doc, draftFixture, spreadData } from './test-support.js';
 
 type Call = (...args: unknown[]) => Promise<unknown>;
@@ -1394,7 +1395,7 @@ describe('local drafts', () => {
 	});
 
 	it('keeps the copy and says so when the diary has no room for the text', async () => {
-		const { book, drafts } = setup(MAX_PAGES);
+		const { book, drafts } = setup(DEFAULT_LIMITS.diary.maxPages);
 		await drafts.put({ ...page1, pageId: 'altra', content: doc('scritto prima') });
 
 		book.restore(await drafts.list('d1'));
@@ -1744,12 +1745,12 @@ describe('the next page when the last one is full', () => {
 	});
 
 	it('does not go past the last page of the diary', () => {
-		const { book } = setup(MAX_PAGES);
+		const { book } = setup(DEFAULT_LIMITS.diary.maxPages);
 
-		book.markFull(MAX_PAGES, true);
+		book.markFull(DEFAULT_LIMITS.diary.maxPages, true);
 
 		expect(book.ahead).toBe(false);
-		expect(book.editable(MAX_PAGES + 1)).toBe(false);
+		expect(book.editable(DEFAULT_LIMITS.diary.maxPages + 1)).toBe(false);
 	});
 });
 

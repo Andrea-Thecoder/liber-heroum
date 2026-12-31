@@ -9,7 +9,7 @@
 			"text": "Tutto ciò che serve per scrivere le cronache del tuo personaggio.",
 			"points": [
 				"Fino a {freeMaxCharacters|personaggio|personaggi}, {freeMaxDiaries|diario|diari} ciascuno",
-				"Fino a 100 pagine per diario",
+				"Fino a {maxPages|pagina|pagine} per diario",
 				"{freeMaxSheets|scheda PDF|schede PDF} per personaggio",
 				"{freeStorage} per immagini e PDF"
 			],
@@ -46,7 +46,7 @@
 					"premium": "Illimitati"
 				},
 				{
-					"label": "Fino a 100 pagine per diario",
+					"label": "Fino a {maxPages|pagina|pagine} per diario",
 					"free": true,
 					"premium": true
 				},

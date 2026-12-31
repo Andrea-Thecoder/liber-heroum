@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PLAN_LIMITS } from '#lib/env.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
 import { limitDescription, reachedLimit, type LimitedItem } from './limits.js';
 
 describe('reachedLimit', () => {
@@ -8,30 +8,33 @@ describe('reachedLimit', () => {
 		['diaries', 4, 3],
 		['sheets', 1, 1]
 	])('gives the free limit of the %s when there are %i of them', (item, count, limit) => {
-		expect(reachedLimit(item, false, count, DEFAULT_PLAN_LIMITS)).toBe(limit);
+		expect(reachedLimit(item, false, count, DEFAULT_LIMITS.plans)).toBe(limit);
 	});
 
 	it.each<LimitedItem>(['characters', 'diaries', 'sheets'])(
 		'says nothing for %s under the free limit',
 		(item) => {
-			expect(reachedLimit(item, false, 0, DEFAULT_PLAN_LIMITS)).toBeUndefined();
+			expect(reachedLimit(item, false, 0, DEFAULT_LIMITS.plans)).toBeUndefined();
 		}
 	);
 
 	it.each<LimitedItem>(['characters', 'diaries'])('has no limit of %s for premium', (item) => {
-		expect(reachedLimit(item, true, 500, DEFAULT_PLAN_LIMITS)).toBeUndefined();
+		expect(reachedLimit(item, true, 500, DEFAULT_LIMITS.plans)).toBeUndefined();
 	});
 
 	it('gives the premium limit of the sheets', () => {
-		expect(reachedLimit('sheets', true, 10, DEFAULT_PLAN_LIMITS)).toBe(10);
+		expect(reachedLimit('sheets', true, 10, DEFAULT_LIMITS.plans)).toBe(10);
 	});
 
 	it('says nothing while the plan is not known yet', () => {
-		expect(reachedLimit('characters', null, 30, DEFAULT_PLAN_LIMITS)).toBeUndefined();
+		expect(reachedLimit('characters', null, 30, DEFAULT_LIMITS.plans)).toBeUndefined();
 	});
 
 	it('uses the configured limits', () => {
-		const limits = { ...DEFAULT_PLAN_LIMITS, freeMaxCharacters: 5 };
+		const limits = {
+			...DEFAULT_LIMITS.plans,
+			free: { ...DEFAULT_LIMITS.plans.free, maxCharacters: 5 }
+		};
 
 		expect([
 			reachedLimit('characters', false, 4, limits),

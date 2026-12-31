@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '#lib/api/client.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
 import { MISSING_PAGE_MESSAGE, MissingPageError } from './pages.js';
 import {
 	EMPTY_TAG_MESSAGE,
 	POSTIT_COLORS,
 	POSTIT_TILTS,
 	RejectedTagError,
-	TAG_MAX_LENGTH,
-	TAG_TOO_LONG_MESSAGE,
 	checkTag,
 	cleanTag,
 	fetchDiaryTags,
@@ -49,7 +48,7 @@ describe('sameTag', () => {
 describe('checkTag', () => {
 	it('accepts a name of up to the limit', () => {
 		expect(checkTag('  Erebor ')).toBeNull();
-		expect(checkTag('x'.repeat(TAG_MAX_LENGTH))).toBeNull();
+		expect(checkTag('x'.repeat(DEFAULT_LIMITS.diary.maxTagLength))).toBeNull();
 	});
 
 	it('asks for a name when there is nothing but spaces', () => {
@@ -57,7 +56,9 @@ describe('checkTag', () => {
 	});
 
 	it('refuses a name that is too long', () => {
-		expect(checkTag('x'.repeat(TAG_MAX_LENGTH + 1))).toBe(TAG_TOO_LONG_MESSAGE);
+		expect(checkTag('x'.repeat(DEFAULT_LIMITS.diary.maxTagLength + 1))).toBe(
+			'Un tag può avere al massimo 30 caratteri.'
+		);
 	});
 });
 

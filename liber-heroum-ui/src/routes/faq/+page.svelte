@@ -5,7 +5,7 @@
 	import { buttonClasses } from '#lib/components/ui/button.js';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
-	import { FAQ_GROUPS } from '#lib/info/faq.js';
+	import { currentFaq } from '#lib/info/faq.js';
 
 	let query = $state('');
 </script>
@@ -27,7 +27,7 @@
 		<SearchField label="Cerca nelle domande" bind:value={query} class="max-w-[32rem]" />
 	{/snippet}
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
-		<FaqBrowser groups={FAQ_GROUPS} {query} />
+		<FaqBrowser groups={currentFaq()} {query} />
 		<SettingsSection title="Non trovi quello che cerchi?" intro="Scrivimi.">
 			<div class="flex flex-wrap gap-4">
 				<a href={resolve('/feedback')} class={[buttonClasses('solid', 'md'), 'no-underline']}>

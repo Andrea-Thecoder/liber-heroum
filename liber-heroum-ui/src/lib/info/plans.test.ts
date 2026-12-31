@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PLAN_LIMITS } from '#lib/env.js';
-import { cellLabel, parsePlans, PLAN_GROUPS, PLAN_NOTE, PLANS } from './plans.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
+import { cellLabel, currentPlans, parsePlans } from './plans.js';
+
+const { plans: PLANS, groups: PLAN_GROUPS, note: PLAN_NOTE } = currentPlans();
 
 describe('cellLabel', () => {
 	it('says a feature is included', () => {
@@ -98,10 +100,16 @@ describe('parsePlans', () => {
 
 	it('fills the limits of the plans in the texts, with singular and plural', () => {
 		const limits = {
-			...DEFAULT_PLAN_LIMITS,
-			freeMaxCharacters: 1,
-			freeMaxDiaries: 4,
-			freeStorage: '200 MB'
+			...DEFAULT_LIMITS,
+			plans: {
+				...DEFAULT_LIMITS.plans,
+				free: {
+					...DEFAULT_LIMITS.plans.free,
+					maxCharacters: 1,
+					maxDiariesPerCharacter: 4,
+					maxStorageBytes: 200 * 1024 * 1024
+				}
+			}
 		};
 
 		const parsed = parsePlans(

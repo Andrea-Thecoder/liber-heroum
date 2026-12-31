@@ -62,7 +62,7 @@ export interface paths {
         get?: never;
         /**
          * Update a page
-         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
+         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
          */
         put: operations["updateDiaryPage"];
         post?: never;
@@ -343,7 +343,7 @@ export interface paths {
         put?: never;
         /**
          * Create a page
-         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
+         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
          */
         post: operations["createDiaryPage"];
         delete?: never;
@@ -524,6 +524,26 @@ export interface paths {
         patch: operations["markFeedbackAsAnswered"];
         trace?: never;
     };
+    "/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find pages by keyword
+         * @description Returns the pages of the diaries of the logged-in user that have a keyword containing the given text, ignoring case. A keyword is a text the user marked in the page (mark keyword of the content); the rest of the text is not searched. A page appears once even if several of its keywords match. With diaryId only that diary is searched. The pages are sorted from the one whose text was changed most recently.
+         */
+        get: operations["findAllDiaryPagesByKeyword"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/payments": {
         parameters: {
             query?: never;
@@ -576,6 +596,26 @@ export interface paths {
          * @description Returns a ZIP archive meant to be read by a person: LEGGIMI.txt (account email and what the archive contains), the profile image, and for every character a folder with its image, its background story as storia.pdf, the PDFs of its character sheets and one PDF per diary (every page of the diary on a new sheet, with its cover image next to it); pagamenti.csv with the payments of the account (semicolon separated, for spreadsheets); per-altri-programmi/dati.json with the same texts and data in a structured format for other programs (data portability). Settings, bookmarks and page tags are not included, neither are the feedbacks (they are not linked to the account). Everything is read in a single read-only transaction, so the copy is consistent. It requires a recent login with the password (the auth_time claim of the token, app.user.export-max-auth-age, five minutes by default): otherwise it answers 401 with WWW-Authenticate error insufficient_user_authentication. The response has Content-Disposition attachment with the name liber-heroum-<date>.zip.
          */
         get: operations["getUserExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the limits
+         * @description Public endpoint, no token needed. Returns the limits the API enforces on plans, diaries, background stories, uploaded files and feedback images. The response can be cached for 5 minutes.
+         */
+        get: operations["getLimits"];
         put?: never;
         post?: never;
         delete?: never;
@@ -730,7 +770,7 @@ export interface components {
         /** @description Data to update a page of a diary */
         UpdateDiaryPageDTO: {
             /**
-             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline and title (with level 1 or 2)
+             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [
@@ -1125,7 +1165,7 @@ export interface components {
         /** @description Data to create a page of a diary. The page number is assigned by the server */
         InsertDiaryPageDTO: {
             /**
-             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline and title (with level 1 or 2)
+             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [
@@ -1309,6 +1349,72 @@ export interface components {
             /** @description Images attached to the feedback (empty list if none) */
             attachments?: components["schemas"]["AttachmentFeedbackDTO"][];
         };
+        /** @description A page found by keyword, with the diary and the character it belongs to */
+        BaseKeywordPageDTO: {
+            /**
+             * Format: uuid
+             * @description Page identifier
+             * @example 7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45
+             */
+            id?: string;
+            /**
+             * Format: int32
+             * @description Page number inside the diary
+             * @example 7
+             */
+            pageNumber?: number;
+            /**
+             * Format: date-time
+             * @description When the text of the page was last changed
+             * @example 2026-11-12T20:14:00Z
+             */
+            contentUpdatedAt?: string;
+            /**
+             * Format: uuid
+             * @description Identifier of the diary of the page
+             * @example 5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4
+             */
+            diaryId?: string;
+            /**
+             * @description Title of the diary of the page
+             * @example The road north
+             */
+            diaryTitle?: string;
+            /**
+             * @description Name of the character the diary belongs to
+             * @example Aragorn
+             */
+            characterName?: string;
+        };
+        /** @description Generic paginated response envelope used by all list endpoints */
+        PagedResultDTOBaseKeywordPageDTO: {
+            /** @description Current page of items */
+            list?: components["schemas"]["BaseKeywordPageDTO"][];
+            /**
+             * Format: int64
+             * @description Total number of rows matching the query across all pages
+             * @example 243
+             */
+            totalRows?: number;
+            /**
+             * Format: int32
+             * @description Total number of available pages based on pageSize
+             * @example 3
+             */
+            totalPages?: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items returned per page
+             * @example 100
+             */
+            pageSize?: number;
+            /**
+             * Format: int32
+             * @description Current page number (1-based)
+             * @example 1
+             */
+            page?: number;
+        };
         /** @description The logged-in user */
         DetailAppUserDTO: {
             /**
@@ -1491,6 +1597,112 @@ export interface components {
              * @example IT
              */
             customerCountry?: string | null;
+        };
+        /** @description Limits of the background story of a character */
+        BackgroundLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Characters of the story
+             * @example 50000
+             */
+            maxTextLength?: number;
+        };
+        /** @description Limits of a diary */
+        DiaryLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Pages of a diary
+             * @example 100
+             */
+            maxPages?: number;
+            /**
+             * Format: int32
+             * @description Different tags of a diary, ignoring case
+             * @example 10
+             */
+            maxTags?: number;
+            /**
+             * Format: int32
+             * @description Characters of a tag
+             * @example 30
+             */
+            maxTagLength?: number;
+            /**
+             * Format: int32
+             * @description Keywords of a page
+             * @example 20
+             */
+            maxKeywordsPerPage?: number;
+            /**
+             * Format: int32
+             * @description Characters of a keyword
+             * @example 100
+             */
+            maxKeywordLength?: number;
+        };
+        /** @description Limits of the images of a feedback */
+        FeedbackLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Images of a feedback
+             * @example 3
+             */
+            maxFiles?: number;
+            /**
+             * Format: int64
+             * @description Bytes of all the images of a feedback together
+             * @example 5242880
+             */
+            maxTotalBytes?: number;
+        };
+        /** @description Limits enforced by the API, to be shown by the clients. Sizes are in bytes */
+        LimitsDTO: {
+            plans?: components["schemas"]["PlansLimitsDTO"];
+            diary?: components["schemas"]["DiaryLimitsDTO"];
+            background?: components["schemas"]["BackgroundLimitsDTO"];
+            upload?: components["schemas"]["UploadLimitsDTO"];
+            feedback?: components["schemas"]["FeedbackLimitsDTO"];
+        };
+        /** @description Limits of a plan */
+        PlanLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Characters of the account, players and masters together. Null if unlimited
+             * @example 3
+             */
+            maxCharacters?: number | null;
+            /**
+             * Format: int32
+             * @description Diaries of each character. Null if unlimited
+             * @example 3
+             */
+            maxDiariesPerCharacter?: number | null;
+            /**
+             * Format: int32
+             * @description PDF sheets of each character
+             * @example 1
+             */
+            maxSheetsPerCharacter?: number;
+            /**
+             * Format: int64
+             * @description Bytes for all the files of the account
+             * @example 104857600
+             */
+            maxStorageBytes?: number;
+        };
+        /** @description Limits of each plan */
+        PlansLimitsDTO: {
+            free?: components["schemas"]["PlanLimitsDTO"];
+            premium?: components["schemas"]["PlanLimitsDTO"];
+        };
+        /** @description Limits of the uploaded files */
+        UploadLimitsDTO: {
+            /**
+             * Format: int64
+             * @description Bytes of a single file
+             * @example 10485760
+             */
+            maxFileBytes?: number;
         };
         /** @description Summary of a feedback, as shown in the list */
         BaseFeedbackDTO: {
@@ -4575,6 +4787,67 @@ export interface operations {
             };
         };
     };
+    findAllDiaryPagesByKeyword: {
+        parameters: {
+            query: {
+                /** @description Case-insensitive text contained in a keyword of the page */
+                keyword: string;
+                /** @description Diary to search in. Without it the search covers all the diaries of the logged-in user */
+                diaryId?: string;
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Number of results per page */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of the pages found (empty list if none) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedResultDTOBaseKeywordPageDTO"];
+                };
+            };
+            /** @description Invalid search parameters (for example missing or blank keyword, keyword longer than 100 characters, page below 1, size above 100, or diary identifier that is not a UUID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has neither the user nor the admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diary not found, or its character is owned by another user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+        };
+    };
     findAllPayments: {
         parameters: {
             query?: {
@@ -4721,6 +4994,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+        };
+    };
+    getLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The limits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitsDTO"];
                 };
             };
         };

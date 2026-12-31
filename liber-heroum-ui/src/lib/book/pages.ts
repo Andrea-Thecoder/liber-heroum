@@ -6,7 +6,6 @@ import { titlesFromHeadings } from './title.js';
 
 export type PageDto = components['schemas']['BaseDiaryPageDTO'];
 
-export const MAX_PAGES = 100;
 export const PAGES_PER_SPREAD = 2;
 const NOT_FOUND = 404;
 const REQUEST_TIMEOUT = 408;

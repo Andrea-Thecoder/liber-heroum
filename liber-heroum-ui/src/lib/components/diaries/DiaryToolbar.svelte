@@ -2,7 +2,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ListToolbar from '#lib/components/ui/ListToolbar.svelte';
 	import SearchField from '#lib/components/ui/SearchField.svelte';
-	import { TAG_MAX_LENGTH } from '#lib/book/tags.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { FILTER_MAX_LENGTH } from '#lib/list/paged-list.svelte.js';
 	import type { DiaryList } from '#lib/diaries/diaries.svelte.js';
 
@@ -39,7 +39,7 @@
 	<SearchField
 		label="Cerca per tag"
 		bind:value={list.draftTag}
-		maxlength={TAG_MAX_LENGTH}
+		maxlength={siteLimits.value.diary.maxTagLength}
 		oninput={() => {
 			list.typeTag();
 		}}

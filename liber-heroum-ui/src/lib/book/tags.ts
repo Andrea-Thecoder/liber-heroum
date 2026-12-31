@@ -1,15 +1,15 @@
 import type { ApiClient } from '#lib/api/client.js';
 import { describeApiError } from '#lib/api/client.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
+import { fillText } from '#lib/limits/text.js';
 import { MISSING_PAGE_MESSAGE, MissingPageError } from './pages.js';
 
-export const TAG_MAX_LENGTH = 30;
 export const TAG_LIST_SIZE = 50;
 export const SUGGESTION_SIZE = 8;
 export const POSTIT_COLORS = 4;
 export const POSTIT_TILTS = 5;
 
 export const EMPTY_TAG_MESSAGE = 'Scrivi il nome del tag.';
-export const TAG_TOO_LONG_MESSAGE = `Un tag può avere al massimo ${String(TAG_MAX_LENGTH)} caratteri.`;
 
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
@@ -48,7 +48,9 @@ export function checkTag(text: string): string | null {
 	if (name === '') {
 		return EMPTY_TAG_MESSAGE;
 	}
-	return name.length > TAG_MAX_LENGTH ? TAG_TOO_LONG_MESSAGE : null;
+	return name.length > siteLimits.value.diary.maxTagLength
+		? fillText('Un tag può avere al massimo {maxTagLength} caratteri.')
+		: null;
 }
 
 export function pageForTag(

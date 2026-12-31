@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '#lib/api/client.js';
 import { MISSING_PAGE_MESSAGE } from './pages.js';
 import { SUGGEST_DELAY, DiaryTagList, PageTagStore } from './tags.svelte.js';
-import { EMPTY_TAG_MESSAGE, TAG_MAX_LENGTH, TAG_TOO_LONG_MESSAGE } from './tags.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
+import { EMPTY_TAG_MESSAGE } from './tags.js';
 
 type Call = (...args: unknown[]) => Promise<unknown>;
 
@@ -101,8 +102,8 @@ describe('set and clear', () => {
 	it('refuses a tag that is too long and says why', () => {
 		const { store } = setup();
 
-		expect(store.set('p1', 'x'.repeat(TAG_MAX_LENGTH + 1))).toBe(false);
-		expect(store.errorOf('p1')).toBe(TAG_TOO_LONG_MESSAGE);
+		expect(store.set('p1', 'x'.repeat(DEFAULT_LIMITS.diary.maxTagLength + 1))).toBe(false);
+		expect(store.errorOf('p1')).toBe('Un tag può avere al massimo 30 caratteri.');
 		expect(store.tagOf('p1')).toBeNull();
 	});
 

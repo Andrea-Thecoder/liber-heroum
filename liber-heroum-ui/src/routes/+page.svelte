@@ -10,6 +10,7 @@
 	import SiteHeader from '#lib/components/landing/SiteHeader.svelte';
 	import StepCards from '#lib/components/landing/StepCards.svelte';
 	import WritingSection from '#lib/components/landing/WritingSection.svelte';
+	import { fillText } from '#lib/limits/text.js';
 
 	$effect(() => {
 		void auth.init();
@@ -26,7 +27,9 @@
 	<title>Liber Heroum · Le cronache dei tuoi eroi</title>
 	<meta
 		name="description"
-		content="Scrivi le cronache del tuo personaggio su un diario vero: una copertina, cento pagine e il piacere di sfogliarle."
+		content={fillText(
+			'Scrivi le cronache del tuo personaggio su un diario vero: una copertina, {maxPages|pagina|pagine} e il piacere di sfogliarle.'
+		)}
 	/>
 </svelte:head>
 

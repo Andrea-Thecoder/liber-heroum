@@ -1,4 +1,6 @@
-import { getPlanLimits, type PlanLimits } from '#lib/env.js';
+import { fillText, limitValues } from '#lib/limits/text.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
+import type { Limits } from '#lib/limits/values.js';
 import data from './plans.json';
 
 export type PlanCell = { kind: 'yes' } | { kind: 'no' } | { kind: 'text'; text: string };
@@ -80,24 +82,10 @@ function optionalString(value: unknown, path: string): string {
 
 type Fill = (text: string, path: string) => string;
 
-const PLACEHOLDER = /\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
-
-function placeholders(limits: PlanLimits): Fill {
-	const values: Readonly<Record<string, number | string>> = limits as unknown as Record<
-		string,
-		number | string
-	>;
+function placeholders(limits: Limits): Fill {
+	const values = limitValues(limits);
 	return (text, path) =>
-		text.replace(PLACEHOLDER, (_match, key: string, singular?: string, plural?: string) => {
-			const value = values[key];
-			if (value === undefined) {
-				return fail(path, `un testo con segnaposto noti (${key} non esiste)`);
-			}
-			if (singular === undefined || plural === undefined) {
-				return String(value);
-			}
-			return `${String(value)} ${value === 1 ? singular : plural}`;
-		});
+		fillText(text, values, (key) => fail(path, `un testo con segnaposto noti (${key} non esiste)`));
 }
 
 function parseCell(value: unknown, path: string, fill: Fill): PlanCell {
@@ -156,7 +144,7 @@ function parseGroup(value: unknown, index: number, fill: Fill): PlanGroup {
 	};
 }
 
-export function parsePlans(raw: unknown, limits: PlanLimits = getPlanLimits()): PlansData {
+export function parsePlans(raw: unknown, limits: Limits = siteLimits.value): PlansData {
 	const root = asRecord<keyof PlansData>(raw, 'il file');
 	const fill = placeholders(limits);
 	return {
@@ -166,13 +154,9 @@ export function parsePlans(raw: unknown, limits: PlanLimits = getPlanLimits()): 
 	};
 }
 
-const PARSED: PlansData = parsePlans(data);
-
-export const PLANS: readonly Plan[] = PARSED.plans;
-
-export const PLAN_GROUPS: readonly PlanGroup[] = PARSED.groups;
-
-export const PLAN_NOTE: string = PARSED.note;
+export function currentPlans(): PlansData {
+	return parsePlans(data);
+}
 
 export function cellLabel(cell: PlanCell): string {
 	switch (cell.kind) {

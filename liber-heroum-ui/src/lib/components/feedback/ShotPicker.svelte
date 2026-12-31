@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { formatSize, SHOT_TYPES, SHOTS_MAX } from '#lib/feedback/feedback.js';
+	import { formatSize, SHOT_TYPES } from '#lib/feedback/feedback.js';
+	import { fillText } from '#lib/limits/text.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 
 	interface Props {
 		shots: readonly File[];
@@ -11,6 +13,10 @@
 	}
 
 	let { shots, problem, onadd, onremove }: Props = $props();
+
+	const limitHint = $derived(
+		fillText('PNG, JPEG o WebP, al massimo {maxShots} e fino a {maxShotsSize} in tutto.')
+	);
 
 	const labelId = $props.id();
 	let input = $state<HTMLInputElement | null>(null);
@@ -100,7 +106,7 @@
 				</li>
 			{/each}
 		</ul>
-		{#if shots.length < SHOTS_MAX}
+		{#if shots.length < siteLimits.value.feedback.maxFiles}
 			<Button variant="outline" size="sm" onclick={choose} class="mt-3">Aggiungi un’altra</Button>
 		{/if}
 	{:else}
@@ -128,7 +134,6 @@
 		<p role="alert" class="mt-2 mb-0 text-base text-label">{problem}</p>
 	{/if}
 	<p class="mt-2 mb-0 text-[15px] text-soft">
-		PNG, JPEG o WebP, al massimo {SHOTS_MAX} e fino a 5 MB in tutto. Se nella schermata c’è il testo del
-		tuo diario, lo leggo anch’io.
+		{limitHint} Se nella schermata c’è il testo del tuo diario, lo leggo anch’io.
 	</p>
 </div>

@@ -6,7 +6,9 @@
 	import { buttonClasses } from '#lib/components/ui/button.js';
 	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import SubHeading from '#lib/components/ui/SubHeading.svelte';
-	import { PLAN_GROUPS, PLAN_NOTE, PLANS } from '#lib/info/plans.js';
+	import { currentPlans } from '#lib/info/plans.js';
+
+	const data = $derived(currentPlans());
 </script>
 
 <svelte:head>
@@ -24,7 +26,7 @@
 >
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
 		<div class="grid gap-7 min-[761px]:grid-cols-2">
-			{#each PLANS as plan (plan.id)}
+			{#each data.plans as plan (plan.id)}
 				<PlanCard {plan} />
 			{/each}
 		</div>
@@ -33,7 +35,7 @@
 			<p class="m-0 text-soft">
 				Le voci e i limiti di questa tabella sono ancora provvisori: non sono una promessa.
 			</p>
-			<PlanTable groups={PLAN_GROUPS} note={PLAN_NOTE} />
+			<PlanTable groups={data.groups} note={data.note} />
 		</section>
 		<SettingsSection
 			title="Hai dubbi su cosa ti serve?"

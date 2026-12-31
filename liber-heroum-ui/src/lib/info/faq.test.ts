@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAQ_GROUPS, filterFaq, type FaqGroup } from './faq.js';
+import { currentFaq, fillFaq, filterFaq, type FaqGroup } from './faq.js';
 
 const groups: FaqGroup[] = [
 	{
@@ -51,14 +51,24 @@ describe('filterFaq', () => {
 	});
 });
 
-describe('FAQ_GROUPS', () => {
+describe('fillFaq', () => {
+	it('writes the limits in the questions and in the answers', () => {
+		const items = [{ question: 'Bastano {maxPages} pagine?', answer: 'Sono {maxPages}.' }];
+
+		const filled = fillFaq([{ id: 'a', title: 'A', items }], { maxPages: 200 });
+
+		expect(filled[0]?.items).toEqual([{ question: 'Bastano 200 pagine?', answer: 'Sono 200.' }]);
+	});
+});
+
+describe('currentFaq', () => {
 	it('has unique group ids, usable as anchors', () => {
-		const ids = FAQ_GROUPS.map((group) => group.id);
+		const ids = currentFaq().map((group) => group.id);
 
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 
 	it('has at least one question in every group', () => {
-		expect(FAQ_GROUPS.map((group) => group.items.length > 0)).not.toContain(false);
+		expect(currentFaq().map((group) => group.items.length > 0)).not.toContain(false);
 	});
 });

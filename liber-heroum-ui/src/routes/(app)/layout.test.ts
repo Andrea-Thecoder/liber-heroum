@@ -19,6 +19,9 @@ vi.mock('#lib/api/me.js', async (original) => ({
 	...(await original<typeof MeModule>()),
 	ensureAppUser
 }));
+vi.mock('#lib/limits/limits.svelte.js', () => ({
+	siteLimits: { load: () => Promise.resolve() }
+}));
 vi.mock('#lib/settings/account.js', () => ({ accountSync: { run } }));
 vi.mock('#lib/ui/flash-error.js', () => ({ rememberError: remember, recallError: recall }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));

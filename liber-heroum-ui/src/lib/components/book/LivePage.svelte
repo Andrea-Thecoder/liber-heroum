@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { JSONContent } from '@tiptap/core';
 	import type { DiaryBook, PageHandle, Slot } from '#lib/book/book.svelte.js';
-	import { MAX_PAGES } from '#lib/book/pages.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
+	import { fillText } from '#lib/limits/text.js';
 	import type { Typography } from '#lib/book/layout.js';
 	import BookPage from './BookPage.svelte';
 
@@ -25,7 +26,7 @@
 	{side}
 	{typography}
 	{hint}
-	canSpill={page < MAX_PAGES}
+	canSpill={page < siteLimits.value.diary.maxPages}
 	onchange={(content: JSONContent) => {
 		book.update(page, content);
 	}}
@@ -33,7 +34,7 @@
 		void book.spill(page, rest, cursor);
 	}}
 	onfull={() => {
-		book.notice.show('Il diario è pieno: la pagina 100 non ha più spazio.', true);
+		book.notice.show(fillText('Il diario è pieno: la pagina {maxPages} non ha più spazio.'), true);
 	}}
 	onfocus={() => {
 		book.activate(page);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TAG_MAX_LENGTH } from '#lib/book/tags.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Dialog from '#lib/components/ui/Dialog.svelte';
 	import DialogHeader from '#lib/components/ui/DialogHeader.svelte';
@@ -65,7 +65,7 @@
 			<TextField
 				label="Nome del tag"
 				bind:value={text}
-				maxlength={TAG_MAX_LENGTH}
+				maxlength={siteLimits.value.diary.maxTagLength}
 				autocomplete="off"
 				placeholder="Per esempio: combattimento"
 				{error}

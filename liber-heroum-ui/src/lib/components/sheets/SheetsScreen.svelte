@@ -7,7 +7,7 @@
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
 	import LimitReachedCard from '#lib/components/ui/LimitReachedCard.svelte';
-	import { getPlanLimits } from '#lib/env.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { limitDescription, reachedLimit } from '#lib/plan/limits.js';
 	import { accountPlan } from '#lib/plan/plan.svelte.js';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
@@ -41,10 +41,9 @@
 
 	const name = $derived(character.name ?? 'Il personaggio');
 	const firstTime = $derived(list.status === 'ready' && list.totalRows === 0 && !list.hasFilters);
-	const limits = getPlanLimits();
 	const sheetLimit = $derived(
 		list.status === 'ready' && !list.hasFilters
-			? reachedLimit('sheets', accountPlan.premium, list.totalRows, limits)
+			? reachedLimit('sheets', accountPlan.premium, list.totalRows, siteLimits.value.plans)
 			: undefined
 	);
 	const showToolbar = $derived(!firstTime && !(list.status === 'error' && list.items.length === 0));

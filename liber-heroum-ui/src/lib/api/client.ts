@@ -19,7 +19,7 @@ export class NetworkError extends TypeError {
 
 export interface ApiClientOptions {
 	baseUrl: string;
-	getToken: () => Promise<string>;
+	getToken?: () => Promise<string>;
 	fetch?: typeof globalThis.fetch;
 	onNotFound?: () => void;
 }
@@ -41,7 +41,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 	});
 	const bearerAuth: Middleware = {
 		async onRequest({ request }) {
-			request.headers.set('Authorization', `Bearer ${await options.getToken()}`);
+			if (options.getToken !== undefined) {
+				request.headers.set('Authorization', `Bearer ${await options.getToken()}`);
+			}
 			return request;
 		},
 		onResponse({ response }) {

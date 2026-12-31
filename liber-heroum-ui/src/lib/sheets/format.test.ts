@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-	checkSheetFile,
-	formatDate,
-	isPdf,
-	MAX_SHEET_BYTES,
-	SHEET_NOT_PDF,
-	SHEET_TOO_BIG
-} from '#lib/sheets/format.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
+import { checkSheetFile, formatDate, isPdf, SHEET_NOT_PDF } from '#lib/sheets/format.js';
+
+const MAX_SHEET_BYTES = DEFAULT_LIMITS.upload.maxFileBytes;
 
 function file(name: string, type: string, size = 10): File {
 	return new File([new Uint8Array(size)], name, { type });
@@ -47,7 +43,7 @@ describe('checkSheetFile', () => {
 
 	it('explains that the file is too big', () => {
 		expect(checkSheetFile(file('a.pdf', 'application/pdf', MAX_SHEET_BYTES + 1))).toBe(
-			SHEET_TOO_BIG
+			'Il file pesa troppo: il limite è 10 MB.'
 		);
 	});
 });

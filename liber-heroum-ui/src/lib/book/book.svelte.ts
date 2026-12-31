@@ -2,12 +2,12 @@ import type { Editor, JSONContent } from '@tiptap/core';
 import { tick } from 'svelte';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { ApiClient } from '#lib/api/client.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { Notice } from '#lib/ui/notice.svelte.js';
 import { removeBookmark, setBookmark, type Bookmark } from './bookmark.js';
 import { judgeDraft, type Draft, type DraftStore } from './draft.js';
 import {
 	ConflictError,
-	MAX_PAGES,
 	MISSING_PAGE_MESSAGE,
 	MissingPageError,
 	RejectedPageError,
@@ -175,7 +175,9 @@ export class DiaryBook {
 	});
 
 	readonly ahead = $derived(
-		this.last > 0 && this.last < MAX_PAGES && this.filled.get(this.last) === true
+		this.last > 0 &&
+			this.last < siteLimits.value.diary.maxPages &&
+			this.filled.get(this.last) === true
 	);
 
 	readonly visible = $derived(visiblePages({ single: this.single, focus: this.focus }));
@@ -184,7 +186,7 @@ export class DiaryBook {
 	readonly next = $derived(
 		hasNext({ single: this.single, focus: this.focus }, this.last + (this.ahead ? 1 : 0))
 	);
-	readonly full = $derived(this.last >= MAX_PAGES);
+	readonly full = $derived(this.last >= siteLimits.value.diary.maxPages);
 	readonly spread = $derived(spreadOf(this.focus));
 	readonly held = $derived([...this.spilled.keys()].sort((a, b) => a - b));
 
@@ -393,7 +395,7 @@ export class DiaryBook {
 
 	private adopt(draft: Draft): void {
 		const target = this.last + 1;
-		if (target > MAX_PAGES) {
+		if (target > siteLimits.value.diary.maxPages) {
 			this.notice.show(
 				`La pagina ${String(draft.page)} non esiste più e il diario è pieno: il testo resta salvato su questo dispositivo.`,
 				true
@@ -528,7 +530,7 @@ export class DiaryBook {
 	}
 
 	editable(page: number): boolean {
-		if (page < 1 || page > MAX_PAGES) {
+		if (page < 1 || page > siteLimits.value.diary.maxPages) {
 			return false;
 		}
 		if (!this.pages.has(page) && page > this.total) {
@@ -1127,7 +1129,7 @@ export class DiaryBook {
 		for (const page of this.pages.keys()) {
 			frontier = Math.max(frontier, page);
 		}
-		return Math.min(frontier, MAX_PAGES);
+		return Math.min(frontier, siteLimits.value.diary.maxPages);
 	}
 
 	private animated(): boolean {
@@ -1277,7 +1279,7 @@ export class DiaryBook {
 	async spill(from: number, rest: JSONContent, position: number | null): Promise<void> {
 		const cursor = position !== null && isBlankRest(rest) ? 1 : position;
 		const target = from + 1;
-		if (target > MAX_PAGES) {
+		if (target > siteLimits.value.diary.maxPages) {
 			return;
 		}
 		const handle = this.editors.get(target);

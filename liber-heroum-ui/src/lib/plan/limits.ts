@@ -1,29 +1,24 @@
-import type { PlanLimits } from '#lib/env.js';
+import type { Limits } from '#lib/limits/values.js';
 
 export type LimitedItem = 'characters' | 'diaries' | 'sheets';
 
-function limitFor(item: LimitedItem, premium: boolean, limits: PlanLimits): number | undefined {
-	switch (item) {
-		case 'characters':
-			return premium ? undefined : limits.freeMaxCharacters;
-		case 'diaries':
-			return premium ? undefined : limits.freeMaxDiaries;
-		case 'sheets':
-			return premium ? limits.premiumMaxSheets : limits.freeMaxSheets;
-	}
-}
+const PLAN_FIELDS = {
+	characters: 'maxCharacters',
+	diaries: 'maxDiariesPerCharacter',
+	sheets: 'maxSheetsPerCharacter'
+} as const satisfies Record<LimitedItem, keyof Limits['plans']['free']>;
 
 export function reachedLimit(
 	item: LimitedItem,
 	premium: boolean | null,
 	count: number | undefined,
-	limits: PlanLimits
+	plans: Limits['plans']
 ): number | undefined {
 	if (premium === null || count === undefined) {
 		return undefined;
 	}
-	const limit = limitFor(item, premium, limits);
-	return limit !== undefined && count >= limit ? limit : undefined;
+	const limit = plans[premium ? 'premium' : 'free'][PLAN_FIELDS[item]];
+	return limit !== null && count >= limit ? limit : undefined;
 }
 
 function countOf(value: number, one: string, many: string): string {

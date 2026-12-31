@@ -12,7 +12,7 @@
 	import { fontPixels, lineHeightFor } from '#lib/book/layout.js';
 	import { hasText } from '#lib/book/pages.js';
 	import type { CharacterDetail } from '#lib/characters/api.js';
-	import { getMaxBackgroundChars } from '#lib/env.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import BookMessage from '#lib/components/book/BookMessage.svelte';
 	import EditorToolbar from '#lib/components/book/EditorToolbar.svelte';
 	import SaveStatus from '#lib/components/book/SaveStatus.svelte';
@@ -36,7 +36,7 @@
 
 	let { character, initial, drafts = [] }: Props = $props();
 
-	const maxChars = getMaxBackgroundChars();
+	const maxChars = siteLimits.value.background.maxTextLength;
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 	const background = untrack(

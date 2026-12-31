@@ -1,4 +1,5 @@
-import { MAX_PAGES, PAGES_PER_SPREAD } from './pages.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
+import { PAGES_PER_SPREAD } from './pages.js';
 
 export type TurnDirection = 'forward' | 'backward';
 
@@ -11,7 +12,7 @@ export function leftPageOf(spread: number): number {
 }
 
 export function clampPage(page: number, last: number): number {
-	const top = Math.min(Math.max(last, 1), MAX_PAGES);
+	const top = Math.min(Math.max(last, 1), siteLimits.value.diary.maxPages);
 	return Math.min(Math.max(Math.trunc(page), 1), top);
 }
 
@@ -20,7 +21,7 @@ export function parseSpread(value: string | null): number {
 	if (Number.isNaN(parsed) || parsed < 1) {
 		return 1;
 	}
-	return Math.min(parsed, spreadOf(MAX_PAGES));
+	return Math.min(parsed, spreadOf(siteLimits.value.diary.maxPages));
 }
 
 export interface View {
@@ -43,7 +44,7 @@ export function hasPrevious(view: View): boolean {
 export function hasNext(view: View, last: number): boolean {
 	const pages = visiblePages(view);
 	const edge = pages[pages.length - 1] ?? 1;
-	return edge < Math.min(last, MAX_PAGES);
+	return edge < Math.min(last, siteLimits.value.diary.maxPages);
 }
 
 export function nextFocus(view: View, direction: TurnDirection): number {
@@ -76,6 +77,7 @@ export function counterLabel(view: View, last: number): string {
 
 export function thickness(page: number, last: number): { before: number; after: number } {
 	const total = Math.max(last, 1);
-	const steps = (count: number): number => Math.min(6, Math.ceil((count / MAX_PAGES) * 6 * 4));
+	const steps = (count: number): number =>
+		Math.min(6, Math.ceil((count / siteLimits.value.diary.maxPages) * 6 * 4));
 	return { before: steps(Math.min(page - 1, total)), after: steps(Math.max(total - page, 0)) };
 }
