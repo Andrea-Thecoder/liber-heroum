@@ -22,8 +22,6 @@ export function limitValues(limits: Limits = siteLimits.value): TextValues {
 		premiumMaxSheets: premium.maxSheetsPerCharacter,
 		premiumStorage: formatBytes(premium.maxStorageBytes),
 		maxPages: limits.diary.maxPages,
-		maxTags: limits.diary.maxTags,
-		maxTagLength: limits.diary.maxTagLength,
 		maxKeywordsPerPage: limits.diary.maxKeywordsPerPage,
 		maxKeywordLength: limits.diary.maxKeywordLength,
 		maxBackgroundChars: limits.background.maxTextLength,

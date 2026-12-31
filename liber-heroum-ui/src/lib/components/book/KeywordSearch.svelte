@@ -14,11 +14,10 @@
 	interface Props {
 		list: KeywordPageList;
 		hint: string;
-		ongo?: ((page: number) => void) | undefined;
 		class?: string;
 	}
 
-	let { list, hint, ongo, class: className = '' }: Props = $props();
+	let { list, hint, class: className = '' }: Props = $props();
 
 	const titleId = $props.id();
 
@@ -78,36 +77,23 @@
 					class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[6px] border border-(--field-border) bg-(--field-bg) px-4 py-3"
 				>
 					<div class="min-w-0 flex-[1_1_200px]">
-						{#if ongo === undefined}
-							<p class="m-0 text-[18px] [overflow-wrap:anywhere] text-ink">{page.diaryTitle}</p>
-							<p class="m-0 text-base [overflow-wrap:anywhere] text-soft">
-								Diario di {page.characterName}
-							</p>
-						{/if}
+						<p class="m-0 text-[18px] [overflow-wrap:anywhere] text-ink">{page.diaryTitle}</p>
+						<p class="m-0 text-base [overflow-wrap:anywhere] text-soft">
+							Diario di {page.characterName}
+						</p>
+
 						<p class="m-0 text-base text-soft">
 							Pagina {page.pageNumber} · Scritto in data {formatDate(page.contentUpdatedAt)}
 						</p>
 					</div>
-					{#if ongo === undefined}
-						<a
-							href={resolve(address(page), { diaryId: page.diaryId })}
-							aria-label={`Vai alla pagina ${String(page.pageNumber)} di ${page.diaryTitle}`}
-							class={buttonClasses('outline', 'sm')}
-						>
-							Vai alla pagina
-						</a>
-					{:else}
-						<Button
-							variant="outline"
-							size="sm"
-							aria-label={`Vai alla pagina ${String(page.pageNumber)}`}
-							onclick={() => {
-								ongo(page.pageNumber);
-							}}
-						>
-							Vai alla pagina
-						</Button>
-					{/if}
+
+					<a
+						href={resolve(address(page), { diaryId: page.diaryId })}
+						aria-label={`Vai alla pagina ${String(page.pageNumber)} di ${page.diaryTitle}`}
+						class={buttonClasses('outline', 'sm')}
+					>
+						Vai alla pagina
+					</a>
 				</li>
 			{/each}
 		</ul>

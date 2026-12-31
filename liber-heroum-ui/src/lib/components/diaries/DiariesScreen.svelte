@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { getApi } from '#lib/api/index.js';
 	import type { CharacterDetail } from '#lib/characters/api.js';
 	import { KeywordPageList } from '#lib/book/keyword-pages.svelte.js';
@@ -38,10 +38,6 @@
 	const list = new DiaryList(characterId);
 	const keywordPages = new KeywordPageList(getApi());
 	const notice = new Notice();
-
-	onDestroy(() => {
-		list.dispose();
-	});
 
 	let dialogOpen = $state(false);
 	let editing = $state<DiaryDetail | undefined>(undefined);

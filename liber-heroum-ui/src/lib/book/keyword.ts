@@ -151,3 +151,23 @@ export function limitKeywords(doc: JSONContent): JSONContent {
 	};
 	return visit(doc);
 }
+
+function keywordsIn(node: JSONContent | undefined): string[] {
+	const found: string[] = [];
+	let inside = false;
+	for (const child of node?.content ?? []) {
+		if (!isKeyword(child)) {
+			found.push(...keywordsIn(child));
+			inside = false;
+			continue;
+		}
+		const before = inside ? (found.pop() ?? '') : '';
+		found.push(before + (child.text ?? ''));
+		inside = true;
+	}
+	return found;
+}
+
+export function sameKeywords(a: JSONContent | undefined, b: JSONContent | undefined): boolean {
+	return JSON.stringify(keywordsIn(a)) === JSON.stringify(keywordsIn(b));
+}

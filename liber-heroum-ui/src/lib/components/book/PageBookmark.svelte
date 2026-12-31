@@ -3,16 +3,18 @@
 		side: 'left' | 'right';
 		page: number;
 		marked: boolean;
+		saved: boolean;
 		disabled: boolean;
 		offset?: number;
 		onclick: () => void;
 	}
 
-	let { side, page, marked, disabled, offset = 12, onclick }: Props = $props();
+	let { side, page, marked, saved, disabled, offset = 12, onclick }: Props = $props();
 </script>
 
 <button
 	type="button"
+	data-tour={saved ? 'page-bookmark page-saved' : 'page-bookmark'}
 	aria-label={`Segnalibro, pagina ${String(page)}`}
 	aria-pressed={marked}
 	title={marked ? 'Togli il segnalibro' : 'Metti il segnalibro'}

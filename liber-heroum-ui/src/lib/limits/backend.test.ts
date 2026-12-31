@@ -52,8 +52,6 @@ describe('limits used until the API answers', () => {
 			},
 			diary: {
 				maxPages: constant('services/DiaryPageService.java', 'MAX_PAGES'),
-				maxTags: constant('services/DiaryPageTagService.java', 'MAX_TAGS_PER_DIARY'),
-				maxTagLength: constant('dto/diary_page_tag/UpdateDiaryPageTagDTO.java', 'MAX_TAG_LENGTH'),
 				maxKeywordsPerPage: constant('config/DiaryPageConfig.java', 'maxKeywordsPerPage'),
 				maxKeywordLength: constant('config/DiaryPageConfig.java', 'maxKeywordLength')
 			},

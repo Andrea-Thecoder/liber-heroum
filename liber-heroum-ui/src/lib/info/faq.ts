@@ -122,7 +122,7 @@ const GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Cosa resta gratis?',
 				answer:
-					'Scrivere i diari, usare i tag e caricare e compilare le schede. Ci sono dei limiti sul numero di personaggi, diari e schede e sullo spazio per i file: li trovi tutti nella pagina Piani.'
+					'Scrivere i diari, segnare le parole chiave e caricare e compilare le schede. Ci sono dei limiti sul numero di personaggi, diari e schede e sullo spazio per i file: li trovi tutti nella pagina Piani.'
 			},
 			{
 				question: 'Cosa succede se raggiungo un limite?',

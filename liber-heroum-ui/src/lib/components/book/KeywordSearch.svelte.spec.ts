@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../../../routes/layout.css';
 import type { ApiClient } from '#lib/api/client.js';
-import { KeywordPageList, type KeywordPageOptions } from '#lib/book/keyword-pages.svelte.js';
+import { KeywordPageList } from '#lib/book/keyword-pages.svelte.js';
 import KeywordSearch from './KeywordSearch.svelte';
 
 const GET = vi.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -21,9 +21,9 @@ function answer(...list: unknown[]): void {
 	GET.mockResolvedValue({ data: { list, totalRows: list.length, totalPages: 1, page: 1 } });
 }
 
-function open(options: KeywordPageOptions = {}, ongo?: (page: number) => void): void {
-	const list = new KeywordPageList({ GET } as unknown as ApiClient, options);
-	render(KeywordSearch, { list, hint: 'Cerca qui.', ongo });
+function open(): void {
+	const list = new KeywordPageList({ GET } as unknown as ApiClient);
+	render(KeywordSearch, { list, hint: 'Cerca qui.' });
 }
 
 async function search(text: string): Promise<void> {
@@ -54,35 +54,6 @@ describe('KeywordSearch', () => {
 		expect(GET).toHaveBeenCalledWith('/pages', {
 			params: { query: { keyword: 'marzo', page: 1, size: 10 } }
 		});
-	});
-
-	it('searches one diary after saving it and turns to the page found', async () => {
-		answer(found);
-		const steps: string[] = [];
-		GET.mockImplementation(() => {
-			steps.push('search');
-			return Promise.resolve({ data: { list: [found], totalRows: 1, totalPages: 1, page: 1 } });
-		});
-		const ongo = vi.fn<(page: number) => void>();
-		open(
-			{
-				diaryId: 'd1',
-				beforeSearch: () => {
-					steps.push('save');
-					return Promise.resolve();
-				}
-			},
-			ongo
-		);
-
-		await search('marzo');
-		await page.getByRole('button', { name: 'Vai alla pagina 8' }).click();
-
-		expect(steps).toEqual(['save', 'search']);
-		expect(GET).toHaveBeenCalledWith('/pages', {
-			params: { query: { keyword: 'marzo', page: 1, size: 10, diaryId: 'd1' } }
-		});
-		expect(ongo).toHaveBeenCalledWith(8);
 	});
 
 	it('says when no keyword matches', async () => {

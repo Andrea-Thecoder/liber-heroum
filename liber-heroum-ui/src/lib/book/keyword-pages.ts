@@ -6,24 +6,14 @@ export type KeywordPage = Required<components['schemas']['BaseKeywordPageDTO']>;
 
 export const KEYWORD_PAGES_SIZE = 10;
 
-export interface KeywordPageQuery {
-	keyword: string;
-	diaryId?: string | undefined;
-	page: number;
-}
-
 export async function fetchKeywordPages(
 	api: ApiClient,
-	{ keyword, diaryId, page }: KeywordPageQuery
+	keyword: string,
+	page: number
 ): Promise<PageResult<KeywordPage>> {
 	const { data, error } = await api.GET('/pages', {
 		params: {
-			query: {
-				keyword,
-				page,
-				size: KEYWORD_PAGES_SIZE,
-				...(diaryId === undefined ? {} : { diaryId })
-			}
+			query: { keyword, page, size: KEYWORD_PAGES_SIZE }
 		}
 	});
 	if (data === undefined) {

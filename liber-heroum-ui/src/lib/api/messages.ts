@@ -11,7 +11,6 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 	settings: 'Impostazioni',
 	size: 'Pagina',
 	page: 'Pagina',
-	tag: 'Tag',
 	message: 'Messaggio',
 	email: 'Email'
 };
@@ -104,15 +103,8 @@ function countOf(value: string, one: string, many: string): string {
 	return value === '1' ? one : `${value} ${many}`;
 }
 
-function tagsSentence(message: string): string | undefined {
-	const tags = /^A diary can have at most (\d+) different tags$/.exec(message);
-	return tags?.[1] === undefined
-		? undefined
-		: `Un diario può avere al massimo ${tags[1]} tag diversi: usa uno dei tag già usati.`;
-}
-
 function sentenceFor(message: string): string | undefined {
-	const exact = SENTENCES[message] ?? tagsSentence(message);
+	const exact = SENTENCES[message];
 	if (exact !== undefined) {
 		return exact;
 	}
@@ -229,5 +221,5 @@ export function translateMessage(message: string, field?: string | null): string
 }
 
 export function translateTitle(title: string): string {
-	return TITLES[title] ?? tagsSentence(title) ?? title;
+	return TITLES[title] ?? title;
 }

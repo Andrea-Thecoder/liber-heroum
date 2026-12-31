@@ -5,13 +5,11 @@
 	import { page } from '$app/state';
 	import { getApi } from '#lib/api/index.js';
 	import { DiaryBook } from '#lib/book/book.svelte.js';
+	import { DiaryKeywordList } from '#lib/book/diary-keywords.svelte.js';
 	import type { Bookmark } from '#lib/book/bookmark.js';
 	import { createDraftStore, holdDrafts, type Draft } from '#lib/book/draft.js';
 	import type { SpreadData } from '#lib/book/pages.js';
 	import { SINGLE_BREAKPOINT } from '#lib/book/layout.js';
-	import { KeywordPageList } from '#lib/book/keyword-pages.svelte.js';
-	import { DiaryTagList } from '#lib/book/tags.svelte.js';
-	import { pageForTag, type DiaryTag } from '#lib/book/tags.js';
 	import {
 		counterLabel,
 		leftPageOf,
@@ -36,11 +34,9 @@
 	import BookMessage from './BookMessage.svelte';
 	import DiaryHeader from './DiaryHeader.svelte';
 	import EditorToolbar from './EditorToolbar.svelte';
-	import DiaryTagsPanel from './DiaryTagsPanel.svelte';
-	import KeywordSearch from './KeywordSearch.svelte';
+	import DiaryKeywordsPanel from './DiaryKeywordsPanel.svelte';
 	import OpenBook from './OpenBook.svelte';
 	import PageScrubber from './PageScrubber.svelte';
-	import PageTagsMessages from './PageTagsMessages.svelte';
 	import SaveStatus from './SaveStatus.svelte';
 
 	interface Props {
@@ -86,15 +82,7 @@
 		book.restore(drafts);
 	});
 
-	const tagList = untrack(() => new DiaryTagList(getApi(), diary.id ?? ''));
-
-	const keywordPages = untrack(
-		() =>
-			new KeywordPageList(getApi(), {
-				diaryId: diary.id ?? '',
-				beforeSearch: () => book.flush()
-			})
-	);
+	const keywordList = untrack(() => new DiaryKeywordList(getApi(), diary.id ?? ''));
 
 	let desk = $state<HTMLDivElement | null>(null);
 	let deleting = $state<number | null>(null);
@@ -135,25 +123,18 @@
 		}
 	}
 
-	function goToTag(tag: DiaryTag): void {
-		const target = pageForTag(tag.pageNumbers, book.visible);
-		if (target !== null) {
-			void book.goTo(target);
-		}
-	}
-
 	async function goToFound(target: number): Promise<void> {
 		if (await book.goTo(target)) {
 			desk?.scrollIntoView({ block: 'start' });
 		}
 	}
 
-	const tagsKey = $derived(`${String(book.tags.revision)}:${String(book.generation)}`);
+	const keywordsKey = $derived(`${String(book.keywordsRevision)}:${String(book.generation)}`);
 
 	$effect(() => {
-		if (tagsKey) {
+		if (keywordsKey) {
 			untrack(() => {
-				void tagList.reload();
+				void keywordList.reload();
 			});
 		}
 	});
@@ -223,6 +204,7 @@
 	onDestroy(() => {
 		void book.leave();
 		book.dispose();
+		keywordList.dispose();
 	});
 
 	function keys(event: KeyboardEvent): void {
@@ -330,7 +312,6 @@
 				deleting = page;
 			}}
 		/>
-		<PageTagsMessages {book} />
 		{#if book.conflict !== null}
 			<BookMessage tone="error">
 				La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
@@ -440,14 +421,15 @@
 				{/if}
 			{/snippet}
 		</PageScrubber>
-		<KeywordSearch
-			list={keywordPages}
-			hint="Segna le parole importanti con la chiave nella barra e ritrova qui la loro pagina."
+		<DiaryKeywordsPanel
+			list={keywordList}
+			onopen={() => {
+				void book.flush();
+			}}
 			ongo={(target: number) => {
 				void goToFound(target);
 			}}
 		/>
-		<DiaryTagsPanel list={tagList} ongo={goToTag} />
 		<ShortcutHint class="text-center text-soft" />
 	</div>
 </Container>

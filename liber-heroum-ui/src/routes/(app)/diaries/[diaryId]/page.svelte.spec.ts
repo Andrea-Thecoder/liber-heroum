@@ -750,15 +750,13 @@ describe('a blank page after a page that is not full', () => {
 			id: 'p1',
 			pageNumber: 1,
 			content: doc('Testo'),
-			version: 3,
-			tag: null
+			version: 3
 		};
 		const second = {
 			id: 'p2',
 			pageNumber: 2,
 			content: emptyDoc(),
-			version: 3,
-			tag: null
+			version: 3
 		};
 		api.GET.mockResolvedValue({ data: { list: [first, second], totalRows: 2 } });
 		api.PUT.mockImplementation((_path: unknown, init: unknown) => {
@@ -808,8 +806,7 @@ describe('blank pages', () => {
 					id,
 					pageNumber: index + 1,
 					content: required(texts.get(id), 'Testo'),
-					version: 3,
-					tag: null
+					version: 3
 				}))
 				.filter((item) => item.pageNumber === 2 * number - 1 || item.pageNumber === 2 * number)
 		});
@@ -1114,8 +1111,7 @@ describe('delete page', () => {
 					id: item.id,
 					pageNumber: index + 1,
 					content: doc(item.text),
-					version: 3,
-					tag: null
+					version: 3
 				}))
 				.filter((item) => item.pageNumber === 2 * view - 1 || item.pageNumber === 2 * view);
 			return Promise.resolve({ data: { list: pages, totalRows: list.length } });
@@ -1716,366 +1712,180 @@ describe('bookmark', () => {
 	});
 });
 
-describe('tags', () => {
-	const TAGS_PATH = '/diaries/{diaryId}/tags';
+describe('anchor of the tutorial on a saved page', () => {
+	it('appears only once the first page that was written is saved', async () => {
+		mockServer(0);
+		renderPage(0);
+		const saved = (): Element | null => document.querySelector('[data-tour~="page-saved"]');
+		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
+		await userEvent.keyboard('Primo giorno');
+		await expect.element(page.getByRole('button', { name: 'Segnalibro, pagina 1' })).toBeVisible();
+		expect(saved()).toBeNull();
 
-	function tagged(total: number, tag: string | null): SpreadData {
-		const data = spreadOf(total, 1);
-		return { ...data, pages: data.pages.map((item) => ({ ...item, tag })) };
-	}
+		await page.getByRole('button', { name: 'Salva', exact: true }).click();
 
-	function renderTagged(total: number, tag: string | null): void {
-		setPageUrl('http://localhost/diaries/d1?vista=1');
-		render(Page, {
-			data: {
-				diary,
-				character,
-				initial: tagged(total, tag),
-				spread: 1,
-				drafts: [],
-				bookmark: null
-			},
-			params: { diaryId: 'd1' }
-		} as never);
-	}
+		await expect.poll(saved).not.toBeNull();
+	});
+});
 
-	function answerIndex(answer: unknown): void {
+describe('keywords of the diary', () => {
+	const KEYWORDS_PATH = '/diaries/{diaryId}/keywords';
+
+	function answerKeywords(answer: unknown): void {
 		const pages = api.GET.getMockImplementation() as Call;
 		api.GET.mockImplementation((path: unknown, init: unknown) =>
-			path === TAGS_PATH ? Promise.resolve(answer) : pages(path, init)
+			path === KEYWORDS_PATH ? Promise.resolve(answer) : pages(path, init)
 		);
 	}
 
-	function serveIndex(list: { name: string; pageNumbers: number[] }[]): void {
-		answerIndex({ data: { list, totalRows: list.length, totalPages: 1, page: 1 } });
+	function serveKeywords(list: { keyword: string; pageNumbers: number[] }[]): void {
+		answerKeywords({ data: { list, totalRows: list.length, totalPages: 1, page: 1 } });
 	}
 
-	function note(name: string): ReturnType<typeof page.getByRole> {
-		return page.getByRole('button', { name, exact: true });
+	function keywordCalls(): unknown[][] {
+		return api.GET.mock.calls.filter((call: unknown[]) => call[0] === KEYWORDS_PATH);
 	}
 
-	function addNote(number: number): ReturnType<typeof page.getByRole> {
-		return note(`Metti un tag, pagina ${String(number)}`);
+	async function openKeywords(): Promise<void> {
+		await page.getByRole('button', { name: /^Parole chiave del diario/ }).click();
 	}
 
-	function nameField(): ReturnType<typeof page.getByRole> {
-		return page.getByRole('textbox', { name: 'Nome del tag' });
+	function pageOf(keyword: string, number: number): ReturnType<typeof page.getByRole> {
+		return page.getByRole('button', {
+			name: `${keyword}, vai alla pagina ${String(number)}`,
+			exact: true
+		});
 	}
 
-	function saveForm(): Promise<void> {
-		return page.getByRole('button', { name: 'Salva', exact: true }).last().click();
-	}
-
-	function tagPuts(): unknown[][] {
-		return putCalls().filter((call) => call[0] === '/pages/{id}/tag');
-	}
-
-	it('shows the tag of each written page as a post-it under the page', async () => {
+	it('starts closed with the count and opens one keyword per line', async () => {
 		mockServer(23);
-		renderTagged(23, 'combat');
+		serveKeywords([
+			{ keyword: '5 marzo 1999', pageNumbers: [12] },
+			{ keyword: 'Bree', pageNumbers: [3, 7] }
+		]);
+		renderPage(23);
+		await expect
+			.element(page.getByRole('button', { name: 'Parole chiave del diario (2)' }))
+			.toHaveAttribute('aria-expanded', 'false');
+		expect(pageOf('Bree', 3).elements()).toHaveLength(0);
 
-		await expect.element(note('Tag combat, pagina 1')).toBeVisible();
-		await expect.element(note('Tag combat, pagina 2')).toBeVisible();
-		const text = page.getByRole('textbox', { name: 'Pagina 1' }).element().getBoundingClientRect();
-		const tag = note('Tag combat, pagina 1').element().getBoundingClientRect();
-		expect(tag.top).toBeGreaterThan(text.bottom);
+		await openKeywords();
+
+		await expect.element(pageOf('5 marzo 1999', 12)).toBeVisible();
+		await expect.element(pageOf('Bree', 7)).toBeVisible();
+		expect(pageOf('Bree', 3).element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			pageOf('5 marzo 1999', 12).element().getBoundingClientRect().bottom
+		);
 	});
 
-	it('shows only the dashed post-it on a page that has no tag, one for each page', async () => {
+	it('goes to the page that is pressed and stays open', async () => {
 		mockServer(23);
-		renderTagged(23, null);
+		serveKeywords([{ keyword: 'Bree', pageNumbers: [3, 7] }]);
+		renderPage(23);
+		await openKeywords();
 
-		await expect.element(addNote(1)).toBeVisible();
-		await expect.element(addNote(2)).toBeVisible();
+		await pageOf('Bree', 7).click();
+
+		await expect.element(page.getByText('Pagine 7 e 8 di 23')).toBeVisible();
+		await expect.element(pageOf('Bree', 3)).toBeVisible();
 	});
 
-	it('shows a single post-it for a page: the dashed one goes away once it has its tag', async () => {
+	it('searches among the keywords of the open diary only', async () => {
 		mockServer(4);
-		renderTagged(4, 'combat');
+		serveKeywords([{ keyword: 'Bree', pageNumbers: [3] }]);
+		renderPage(4);
+		await openKeywords();
+		await expect.element(pageOf('Bree', 3)).toBeVisible();
+		serveKeywords([]);
 
-		await expect.element(note('Tag combat, pagina 1')).toBeVisible();
-		expect(addNote(1).elements()).toHaveLength(0);
-	});
-
-	it('has no post-its for a page that does not exist yet', async () => {
-		mockServer(0);
-		renderPage(0);
-		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toBeVisible();
-
-		expect(page.getByRole('group', { name: /Tag della pagina/ }).elements()).toHaveLength(0);
-	});
-
-	it('keeps the dashed post-it closed until a page that was just written is saved', async () => {
-		mockServer(0);
-		renderPage(0);
-		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
-		await userEvent.keyboard('Primo giorno');
-
-		await expect.element(addNote(1)).toBeDisabled();
-	});
-
-	it('opens a form with the name of the tag when the dashed post-it is clicked', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-
-		await addNote(1).click();
-
-		await expect.element(page.getByRole('heading', { name: 'Nuovo tag' })).toBeVisible();
-		await expect.element(nameField()).toHaveValue('');
-		expect(page.getByRole('button', { name: 'Togli il tag' }).elements()).toHaveLength(0);
-	});
-
-	it('puts the tag on the page and saves it at once, without the version', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-
-		await addNote(1).click();
-		await nameField().fill('Erebor');
-		await saveForm();
-		await expect.element(note('Tag Erebor, pagina 1')).toBeVisible();
-		expect(addNote(1).elements()).toHaveLength(0);
-
-		await vi.waitFor(() => {
-			expect(tagPuts()).toHaveLength(1);
-		});
-		expect(tagPuts()[0]?.[1]).toEqual({
-			params: { path: { id: 'p1' } },
-			body: { tag: 'Erebor' }
-		});
-		await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
-	});
-
-	it('asks for a name when the form is sent empty', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-
-		await addNote(1).click();
-		await saveForm();
-
-		await expect.element(page.getByText('Scrivi il nome del tag.')).toBeVisible();
-		await expect.element(page.getByRole('heading', { name: 'Nuovo tag' })).toBeVisible();
-	});
-
-	it('changes the tag from its post-it', async () => {
-		mockServer(4);
-		renderTagged(4, 'combat');
-
-		await note('Tag combat, pagina 1').click();
-		await expect.element(nameField()).toHaveValue('combat');
-		await nameField().fill('scontro');
-		await saveForm();
-
-		await vi.waitFor(() => {
-			expect(tagPuts()).toHaveLength(1);
-		});
-		expect(tagPuts()[0]?.[1]).toEqual({
-			params: { path: { id: 'p1' } },
-			body: { tag: 'scontro' }
-		});
-	});
-
-	it('takes the tag away with the button of the form and sends null', async () => {
-		mockServer(4);
-		renderTagged(4, 'combat');
-
-		await note('Tag combat, pagina 1').click();
-		await page.getByRole('button', { name: 'Togli il tag' }).click();
-		await expect.element(addNote(1)).toBeVisible();
-
-		await vi.waitFor(() => {
-			expect(tagPuts()).toHaveLength(1);
-		});
-		expect(tagPuts()[0]?.[1]).toEqual({ params: { path: { id: 'p1' } }, body: { tag: null } });
-	});
-
-	it('closes the form without changing anything on Annulla', async () => {
-		mockServer(4);
-		renderTagged(4, 'combat');
-
-		await note('Tag combat, pagina 1').click();
-		await nameField().fill('altro');
-		await page.getByRole('button', { name: 'Annulla' }).last().click();
-
-		await expect.element(note('Tag combat, pagina 1')).toBeVisible();
-		expect(page.getByText('Da salvare', { exact: true }).elements()).toHaveLength(0);
-	});
-
-	it('does not take the keys that are typed in the form for the page', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-
-		await addNote(1).click();
-		await nameField().fill('indizi');
+		await page.getByRole('searchbox', { name: 'Cerca in questo diario' }).fill('drago');
 
 		await expect
-			.element(page.getByRole('textbox', { name: 'Pagina 1' }))
-			.toHaveTextContent('Testo della pagina 1');
-		expect(putCalls().filter((call) => call[0] === '/pages/{id}')).toHaveLength(0);
-	});
-
-	it('shows the spelling the diary already uses when the server gives it back', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-		api.PUT.mockResolvedValue({ data: { tag: 'Erebor' } });
-
-		await addNote(1).click();
-		await nameField().fill('erebor');
-		await saveForm();
-		await expect.element(note('Tag Erebor, pagina 1')).toBeVisible();
-		expect(note('Tag erebor, pagina 1').elements()).toHaveLength(0);
-	});
-
-	it('says above the book that the diary already has ten different tags', async () => {
-		mockServer(4);
-		renderTagged(4, null);
-		api.PUT.mockResolvedValue({
-			error: {
-				title: 'BAD_REQUEST',
-				status: 400,
-				violations: [{ message: 'A diary can have at most 10 different tags' }]
-			},
-			response: { status: 400 }
+			.element(page.getByText('Nessuna parola chiave di questo diario contiene «drago».'))
+			.toBeVisible();
+		expect(keywordCalls().at(-1)?.[1]).toEqual({
+			params: { path: { diaryId: 'd1' }, query: { page: 1, size: 50, keyword: 'drago' } }
 		});
-
-		await addNote(1).click();
-		await nameField().fill('undicesimo');
-		await saveForm();
-
 		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent(
-				'Tag della pagina 1: Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.'
-			);
-		await expect.element(note('Tag undicesimo, pagina 1')).toBeVisible();
-		await expect
-			.element(page.getByRole('button', { name: 'Riprova a salvare il tag' }))
+			.element(page.getByRole('button', { name: 'Parole chiave del diario (1)' }))
 			.toBeVisible();
 	});
 
-	it('shows the message of a 400 about the length of the tag', async () => {
+	it('says there are no keywords yet', async () => {
 		mockServer(4);
-		renderTagged(4, null);
-		api.PUT.mockResolvedValue({
-			error: {
-				title: 'BAD_REQUEST',
-				status: 400,
-				violations: [{ field: 'tag', message: 'size must be between 1 and 30' }]
-			},
-			response: { status: 400 }
-		});
+		serveKeywords([]);
+		renderPage(4);
 
-		await addNote(1).click();
-		await nameField().fill('Erebor');
-		await saveForm();
+		await openKeywords();
 
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('Tag: deve essere lungo da 1 a 30 caratteri');
+		await expect.element(page.getByText(/Nessuna parola chiave ancora/)).toBeVisible();
 	});
 
-	it('says the page is gone on a 404 and closes the post-it of the tag', async () => {
+	it('shows the problem and a retry when the keywords cannot be read', async () => {
 		mockServer(4);
-		renderTagged(4, null);
-		api.PUT.mockResolvedValue({ error: { status: 404 }, response: { status: 404 } });
+		answerKeywords({ error: { status: 500 } });
+		renderPage(4);
 
-		await addNote(1).click();
-		await nameField().fill('Erebor');
-		await saveForm();
-
-		await expect.element(page.getByRole('alert')).toHaveTextContent(/eliminata altrove/);
-		await expect.element(note('Tag Erebor, pagina 1')).toBeDisabled();
-		expect(page.getByRole('button', { name: 'Riprova a salvare il tag' }).elements()).toHaveLength(
-			0
-		);
-	});
-
-	it('asks the diary for the tags that contain what is being typed', async () => {
-		mockServer(4);
-		serveIndex([]);
-		renderTagged(4, null);
-
-		await addNote(1).click();
-		await nameField().fill('com');
-
-		await vi.waitFor(() => {
-			expect(api.GET).toHaveBeenCalledWith(TAGS_PATH, {
-				params: { path: { diaryId: 'd1' }, query: { page: 1, size: 8, name: 'com' } }
-			});
-		});
-	});
-
-	it('lists the tags of the diary with the pages that have them', async () => {
-		mockServer(23);
-		serveIndex([
-			{ name: 'combat', pageNumbers: [3, 7] },
-			{ name: 'pnj', pageNumbers: [12] }
-		]);
-		renderTagged(23, null);
-
-		await expect.element(page.getByRole('heading', { name: 'Tag del diario' })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /combat.*pagine 3, 7/ })).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /pnj.*pagina 12/ })).toBeVisible();
-	});
-
-	it('says there are no tags yet', async () => {
-		mockServer(4);
-		serveIndex([]);
-		renderTagged(4, null);
-
-		await expect.element(page.getByText(/Nessun tag ancora/)).toBeVisible();
-	});
-
-	it('opens the first page that has the tag when it is clicked', async () => {
-		mockServer(23);
-		serveIndex([{ name: 'combat', pageNumbers: [3, 7] }]);
-		renderTagged(23, null);
-
-		await page.getByRole('button', { name: /combat.*pagine 3, 7/ }).click();
-
-		await expect.element(page.getByText('Pagine 3 e 4 di 23')).toBeVisible();
-	});
-
-	it('goes on to the next page that has the tag at the next click', async () => {
-		mockServer(23);
-		serveIndex([{ name: 'combat', pageNumbers: [3, 7] }]);
-		renderTagged(23, null);
-		await page.getByRole('button', { name: /combat.*pagine 3, 7/ }).click();
-		await expect.element(page.getByText('Pagine 3 e 4 di 23')).toBeVisible();
-
-		await page.getByRole('button', { name: /combat.*pagine 3, 7/ }).click();
-
-		await expect.element(page.getByText('Pagine 7 e 8 di 23')).toBeVisible();
-	});
-
-	it('shows the problem and a retry when the tags of the diary cannot be read', async () => {
-		mockServer(4);
-		answerIndex({ error: { status: 500 } });
-		renderTagged(4, null);
+		await openKeywords();
 
 		await expect.element(page.getByRole('button', { name: 'Riprova', exact: true })).toBeVisible();
 	});
 
-	it('keeps the tags already shown, with the problem, when more cannot be loaded', async () => {
+	it('keeps the keywords already shown, with the problem, when more cannot be loaded', async () => {
 		mockServer(4);
-		answerIndex({
-			data: { list: [{ name: 'combat', pageNumbers: [3] }], totalRows: 60, totalPages: 2, page: 1 }
+		answerKeywords({
+			data: {
+				list: [{ keyword: 'Bree', pageNumbers: [3] }],
+				totalRows: 60,
+				totalPages: 2,
+				page: 1
+			}
 		});
-		renderTagged(4, null);
-		await expect.element(page.getByRole('button', { name: 'Mostra altri tag' })).toBeVisible();
-		answerIndex({ error: { title: 'Server in pausa', status: 500 } });
+		renderPage(4);
+		await openKeywords();
+		const more = page.getByRole('button', { name: 'Mostra altre parole chiave' });
+		await expect.element(more).toBeVisible();
+		answerKeywords({ error: { title: 'Server in pausa', status: 500 } });
 
-		await page.getByRole('button', { name: 'Mostra altri tag' }).click();
+		await more.click();
 
 		await expect.element(page.getByText('Server in pausa')).toBeVisible();
-		await expect.element(page.getByRole('button', { name: /combat.*pagina 3/ })).toBeVisible();
+		await expect.element(pageOf('Bree', 3)).toBeVisible();
 	});
 
-	it('keeps the post-its within the width of a phone', async () => {
+	it('reads the keywords again only after saving a page whose keywords changed', async () => {
+		mockServer(4);
+		serveKeywords([]);
+		renderPage(4);
+		await expect
+			.element(page.getByRole('button', { name: 'Parole chiave del diario (0)' }))
+			.toBeVisible();
+		const before = keywordCalls().length;
+		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
+		await userEvent.keyboard('Ciao ');
+		await page.getByRole('button', { name: 'Salva', exact: true }).click();
+		await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
+		expect(keywordCalls()).toHaveLength(before);
+		serveKeywords([{ keyword: 'Testo', pageNumbers: [1] }]);
+
+		await userEvent.dblClick(page.getByText(/Testo della pagina 1/));
+		await page.getByRole('button', { name: 'Segna come parola chiave' }).click();
+		await openKeywords();
+
+		await expect.element(pageOf('Testo', 1)).toBeVisible();
+	});
+
+	it('keeps a long keyword on many pages within the width of a phone', async () => {
 		await page.viewport(360, 740);
 		mockServer(4);
-		renderTagged(4, 'un-tag-lungo-lungo-lungo-lunghissimo');
+		serveKeywords([
+			{ keyword: 'lunghissima'.repeat(9), pageNumbers: Array.from({ length: 30 }, (_, i) => i + 1) }
+		]);
+		renderPage(4);
 
-		await expect.element(note('Tag un-tag-lungo-lungo-lungo-lunghissimo, pagina 1')).toBeVisible();
+		await openKeywords();
+
+		await expect.element(pageOf('lunghissima'.repeat(9), 1)).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 	});
 });

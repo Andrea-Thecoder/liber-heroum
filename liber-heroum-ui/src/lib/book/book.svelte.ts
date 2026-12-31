@@ -4,6 +4,7 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { ApiClient } from '#lib/api/client.js';
 import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { Notice } from '#lib/ui/notice.svelte.js';
+import { sameKeywords } from './keyword.js';
 import { removeBookmark, setBookmark, type Bookmark } from './bookmark.js';
 import { crowdedPages, rememberCrowded } from './crowded.js';
 import { judgeDraft, type Draft, type DraftStore } from './draft.js';
@@ -23,7 +24,6 @@ import {
 	type SpreadData
 } from './pages.js';
 import { isBlankRest, prependDoc } from './pagination.js';
-import { PageTagStore } from './tags.svelte.js';
 import {
 	counterLabel,
 	hasNext,
@@ -140,7 +140,7 @@ export class DiaryBook {
 	bookmark = $state<Bookmark | null>(null);
 	marking = $state(false);
 	readonly notice = new Notice();
-	readonly tags: PageTagStore;
+	keywordsRevision = $state(0);
 	readonly pages = new SvelteMap<number, PageState>();
 	readonly dirty = new SvelteSet<number>();
 	readonly editors = new SvelteMap<number, PageHandle>();
@@ -204,7 +204,7 @@ export class DiaryBook {
 		if (this.saving) {
 			return 'saving';
 		}
-		if (this.dirty.size > 0 || this.tags.unsaved) {
+		if (this.dirty.size > 0) {
 			return this.options.autoSave() ? 'pending' : 'unsaved';
 		}
 		return 'saved';
@@ -222,10 +222,6 @@ export class DiaryBook {
 		spread: number,
 		private readonly options: BookOptions
 	) {
-		this.tags = new PageTagStore(api, diaryId);
-		for (const page of initial.pages) {
-			this.tags.seed(page.id, page.tag);
-		}
 		this.total = initial.totalPages;
 		this.bookmark = options.bookmark ?? null;
 		this.store(initial);
@@ -251,12 +247,8 @@ export class DiaryBook {
 		this.applySpills();
 	}
 
-	private async read(spread: number): Promise<SpreadData> {
-		const data = await fetchSpread(this.api, this.diaryId, spread);
-		for (const page of data.pages) {
-			this.tags.seed(page.id, page.tag);
-		}
-		return data;
+	private read(spread: number): Promise<SpreadData> {
+		return fetchSpread(this.api, this.diaryId, spread);
 	}
 
 	restore(found: Draft[]): void {
@@ -671,7 +663,6 @@ export class DiaryBook {
 		}
 		clearTimeout(this.saveTimer);
 		this.pendingSince = null;
-		void this.tags.flush();
 		this.flushDrafts();
 		this.chain = this.chain.then(() => this.round());
 		return this.chain;
@@ -764,6 +755,9 @@ export class DiaryBook {
 					? await createPage(this.api, this.diaryId, content)
 					: await updatePage(this.api, state.id, content, state.version);
 			this.lastSaved.set(page, content);
+			if (!sameKeywords(baseline, content)) {
+				this.keywordsRevision += 1;
+			}
 			const current = this.pages.get(page);
 			if (current !== undefined) {
 				this.pages.set(page, {
@@ -780,7 +774,6 @@ export class DiaryBook {
 			}
 			if (state.id === null) {
 				this.total = Math.max(this.total, saved.pageNumber);
-				this.tags.seed(saved.id, saved.tag);
 			}
 			return 'saved';
 		} catch (cause) {
@@ -955,7 +948,6 @@ export class DiaryBook {
 			for (const [page, state] of blank) {
 				if (state.id !== null) {
 					await deletePage(this.api, state.id);
-					this.tags.forget(state.id);
 					deleted.push(page);
 				}
 			}
@@ -1042,7 +1034,6 @@ export class DiaryBook {
 				return;
 			}
 			await deletePage(this.api, id);
-			this.tags.forget(id);
 			this.renumbered([page]);
 			try {
 				await this.ensure(this.focus);
@@ -1350,8 +1341,7 @@ export class DiaryBook {
 			this.failure !== null ||
 			this.saving ||
 			this.conflict !== null ||
-			this.spilled.size > 0 ||
-			this.tags.unsaved
+			this.spilled.size > 0
 		);
 	}
 
@@ -1368,7 +1358,6 @@ export class DiaryBook {
 		this.dirty.clear();
 		this.leftovers.clear();
 		this.spilled.clear();
-		this.tags.discard();
 		this.failure = null;
 		this.conflict = null;
 		this.offline = false;
@@ -1387,6 +1376,5 @@ export class DiaryBook {
 			clearTimeout(timer);
 		}
 		this.draftTimers.clear();
-		this.tags.dispose();
 	}
 }

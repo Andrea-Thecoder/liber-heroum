@@ -17,8 +17,6 @@ export const limitsSchema = z.object({
 	plans: z.object({ free: planSchema, premium: planSchema }),
 	diary: z.object({
 		maxPages: amount,
-		maxTags: amount,
-		maxTagLength: amount,
 		maxKeywordsPerPage: amount,
 		maxKeywordLength: amount
 	}),
@@ -46,8 +44,6 @@ export const DEFAULT_LIMITS: Limits = {
 	},
 	diary: {
 		maxPages: 100,
-		maxTags: 10,
-		maxTagLength: 30,
 		maxKeywordsPerPage: 20,
 		maxKeywordLength: 100
 	},
