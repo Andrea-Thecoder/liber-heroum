@@ -11,6 +11,9 @@ public record UpdateDiaryPageTagDTO(
                 + "Surrounding spaces are removed. A diary can have at most 10 different tags (ignoring case): "
                 + "if the diary already has the tag with another case, that spelling is kept",
                 nullable = true, examples = {"combat"})
-        @Size(min = 1, max = 30) @Pattern(regexp = "^(?=.*\\S)[^\\p{Cntrl}]*$") @ValidText
+        @Size(min = 1, max = UpdateDiaryPageTagDTO.MAX_TAG_LENGTH) @Pattern(regexp = "^(?=.*\\S)[^\\p{Cntrl}]*$") @ValidText
         String tag) {
+
+    /** Lunghezza della colonna diary_page_tag.name: per alzarla serve una migrazione. */
+    public static final int MAX_TAG_LENGTH = 30;
 }

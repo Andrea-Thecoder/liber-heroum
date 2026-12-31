@@ -2,6 +2,7 @@ package it.liberheroum.dto.search;
 
 import io.ebean.ExpressionList;
 import io.swagger.v3.oas.annotations.media.Schema;
+import it.liberheroum.dto.diary_page_tag.UpdateDiaryPageTagDTO;
 import it.liberheroum.model.DiaryPageTag;
 import it.liberheroum.validation.ValidText;
 import jakarta.validation.constraints.Max;
@@ -16,7 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 @Schema(description = "Search filter and pagination for the tags of a diary, always sorted by the number of the first page that has each tag")
 public class DiaryTagSearchRequest {
 
-    @Size(max = 30)
+    @Size(max = UpdateDiaryPageTagDTO.MAX_TAG_LENGTH)
     @ValidText
     @Schema(description = "Case-insensitive text contained in the tag", examples = {"comb"})
     private String name;
