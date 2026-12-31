@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -31,12 +32,14 @@ public class DiaryPageContentValidator {
     private static final String UNDERLINE = "underline";
     private static final String TITLE = "title";
     private static final String TEXT_COLOR = "textColor";
+    private static final String KEYWORD = "keyword";
 
     private static final Set<String> NODE_KEYS = Set.of("type", "content", "attrs", "marks", "text");
     private static final Set<String> MARK_KEYS = Set.of("type", "attrs");
     private static final Set<String> BLOCKS = Set.of(PARAGRAPH, BLOCKQUOTE, BULLET_LIST, ORDERED_LIST, HORIZONTAL_RULE);
     private static final Set<String> INLINES = Set.of(TEXT, HARD_BREAK);
     private static final Set<String> MARKS = Set.of(BOLD, ITALIC, UNDERLINE, TITLE, TEXT_COLOR);
+    private static final Set<String> MARKS_WITH_KEYWORD = Set.of(BOLD, ITALIC, UNDERLINE, TITLE, TEXT_COLOR, KEYWORD);
     private static final Set<String> TEXT_ALIGNMENTS = Set.of("left", "center", "right", "justify");
     private static final Set<String> LIST_TYPES = Set.of("1", "a", "A", "i", "I");
     private static final Set<String> TEXT_COLORS = Set.of("red", "orange", "green", "teal", "blue", "purple", "magenta", "brown");
@@ -55,10 +58,56 @@ public class DiaryPageContentValidator {
     private final DiaryPageConfig config;
 
     public void validate(Map<String, Object> content) {
-        validateNode(content, "$", 1, true);
+        validateNode(content, "$", 1, true, MARKS_WITH_KEYWORD);
+        validateKeywords(content);
     }
 
-    private void validateNode(Object value, String path, int depth, boolean root) {
+    public void validateWithoutKeywords(Map<String, Object> content) {
+        validateNode(content, "$", 1, true, MARKS);
+    }
+
+    private void validateKeywords(Map<?, ?> content) {
+        List<String> keywords = new ArrayList<>();
+        collectKeywords(content, keywords);
+        if (keywords.size() > config.getMaxKeywordsPerPage()) {
+            throw new ServiceException("A page can have at most " + config.getMaxKeywordsPerPage() + " keywords");
+        }
+        if (keywords.stream().anyMatch(keyword -> keyword.length() > config.getMaxKeywordLength())) {
+            throw new ServiceException("A keyword can have at most " + config.getMaxKeywordLength() + " characters");
+        }
+    }
+
+    /** Pezzi segnati e vicini sono una sola parola chiave, come nella funzione diary_page_keywords del database. */
+    private static void collectKeywords(Map<?, ?> node, List<String> keywords) {
+        if (!(node.get("content") instanceof List<?> children)) {
+            return;
+        }
+        StringBuilder current = new StringBuilder();
+        for (Object item : children) {
+            Map<?, ?> child = (Map<?, ?>) item;
+            if (child.get("text") instanceof String text && hasKeyword(child)) {
+                current.append(text);
+                continue;
+            }
+            addKeyword(current, keywords);
+            collectKeywords(child, keywords);
+        }
+        addKeyword(current, keywords);
+    }
+
+    private static void addKeyword(StringBuilder current, List<String> keywords) {
+        if (!current.isEmpty()) {
+            keywords.add(current.toString());
+            current.setLength(0);
+        }
+    }
+
+    private static boolean hasKeyword(Map<?, ?> node) {
+        return node.get("marks") instanceof List<?> marks
+                && marks.stream().anyMatch(mark -> mark instanceof Map<?, ?> map && KEYWORD.equals(map.get("type")));
+    }
+
+    private void validateNode(Object value, String path, int depth, boolean root, Set<String> allowedMarks) {
         if (!(value instanceof Map<?, ?> node)) {
             throw invalid(path, "a node must be an object");
         }
@@ -74,9 +123,9 @@ public class DiaryPageContentValidator {
         }
         NodeSpec spec = NODES.get(type);
         validateAttrs(type, node, path, spec);
-        validateMarks(node, path, spec);
+        validateMarks(node, path, spec, allowedMarks);
         validateText(type, node, path);
-        validateChildren(type, node, path, depth, spec);
+        validateChildren(type, node, path, depth, spec, allowedMarks);
     }
 
     private void validateAttrs(String type, Map<?, ?> node, String path, NodeSpec spec) {
@@ -100,7 +149,7 @@ public class DiaryPageContentValidator {
         }
     }
 
-    private void validateMarks(Map<?, ?> node, String path, NodeSpec spec) {
+    private void validateMarks(Map<?, ?> node, String path, NodeSpec spec, Set<String> allowedMarks) {
         if (!node.containsKey("marks")) {
             return;
         }
@@ -117,7 +166,7 @@ public class DiaryPageContentValidator {
                 throw invalid(markPath, "a mark must be an object");
             }
             requireKeys(mark, MARK_KEYS, markPath);
-            if (!(mark.get("type") instanceof String markType) || !MARKS.contains(markType)) {
+            if (!(mark.get("type") instanceof String markType) || !allowedMarks.contains(markType)) {
                 throw invalid(markPath, "unknown mark type");
             }
             if (!seen.add(markType)) {
@@ -169,7 +218,7 @@ public class DiaryPageContentValidator {
         }
     }
 
-    private void validateChildren(String type, Map<?, ?> node, String path, int depth, NodeSpec spec) {
+    private void validateChildren(String type, Map<?, ?> node, String path, int depth, NodeSpec spec, Set<String> allowedMarks) {
         if (!node.containsKey("content")) {
             if (spec.minChildren() > 0) {
                 throw invalid(path, "content is required");
@@ -193,7 +242,7 @@ public class DiaryPageContentValidator {
                     throw invalid(childPath, "a " + type + " must start with a " + spec.firstChild());
                 }
             }
-            validateNode(children.get(i), childPath, depth + 1, false);
+            validateNode(children.get(i), childPath, depth + 1, false, allowedMarks);
         }
     }
 

@@ -149,7 +149,7 @@ I feedback arrivano da `POST /feedback` (pubblico) e si gestiscono dalla Swagger
 | Il backend non parte con «Port 8081 was already in use» | Un altro processo usa la porta di Actuator (spesso un'altra istanza del backend). | Fermare l'altra istanza, oppure cambiare `management.server.port` (e il target in `docker-compose/prometheus/prometheus.yml`). |
 | Su `http://localhost:9090/targets` il target `liber-heroum-api` è `DOWN` | Il backend è spento, oppure il firewall del PC blocca le connessioni dalla rete Docker verso la porta `8081` dell'host (Prometheus la raggiunge come `host.docker.internal`). | Avviare il backend; se è acceso, permettere al firewall le connessioni dalle reti Docker sulla `8081`. |
 | Il backend non parte con errori di Flyway o di schema | Il volume del database esisteva già prima dello script `init-db-postgres.sql`, che gira solo alla creazione del volume: lo schema `dev` manca. | Azzerare il database (vedi sezione 2). |
-| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono `V1.0`, `V1.1` e `V1.2`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
+| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono da `V1.0` a `V1.3`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
 
 ### Dati e API
 

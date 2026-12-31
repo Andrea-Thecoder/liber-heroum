@@ -98,7 +98,7 @@ public class CharacterBackgroundService {
         if (objectMapper.writeValueAsBytes(content).length > config.getMaxContentSize().toBytes()) {
             throw new ServiceException("Background content too large");
         }
-        contentValidator.validate(content);
+        contentValidator.validateWithoutKeywords(content);
     }
 
     private CharacterBackground findBackgroundByCharacter(UUID characterId) {

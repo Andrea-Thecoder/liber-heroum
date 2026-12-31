@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.ebean.Database;
@@ -136,7 +137,7 @@ class CharacterBackgroundServiceTest {
         Throwable thrown = catchThrowable(() -> service.updateCharacterBackground(CHARACTER_ID, request));
 
         assertThat(thrown).isInstanceOf(ServiceException.class).hasMessage("Background content too large");
-        verify(contentValidator, never()).validate(any());
+        verifyNoInteractions(contentValidator);
     }
 
     @Test

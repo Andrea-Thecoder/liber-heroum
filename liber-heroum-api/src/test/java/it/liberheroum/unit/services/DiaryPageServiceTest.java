@@ -35,6 +35,9 @@ import it.liberheroum.unit.support.QueryStub;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -78,7 +81,7 @@ class DiaryPageServiceTest {
     @BeforeEach
     void setUp() {
         service = new DiaryPageService(database, JsonMapper.builder().build(), config, contentValidator, tagService, new ResourceAccessGuard(database, jwtInspector),
-                new PessimisticLocks(database));
+                new PessimisticLocks(database), Clock.fixed(Instant.parse("2026-12-31T10:00:00Z"), ZoneOffset.UTC));
     }
 
     private Diary diary() {

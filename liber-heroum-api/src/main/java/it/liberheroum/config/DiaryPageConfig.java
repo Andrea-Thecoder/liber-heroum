@@ -23,6 +23,12 @@ public class DiaryPageConfig {
     @Positive
     private int maxPageContentDepth = 50;
 
+    @Positive
+    private int maxKeywordLength = 100;
+
+    @Positive
+    private int maxKeywordsPerPage = 20;
+
     @AssertTrue(message = "app.diary.max-page-content-size must be greater than zero")
     public boolean isMaxPageContentSizePositive() {
         return maxPageContentSize == null || maxPageContentSize.toBytes() > 0;

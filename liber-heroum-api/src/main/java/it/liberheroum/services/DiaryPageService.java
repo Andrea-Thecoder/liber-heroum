@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +32,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DiaryPageService {
 
-    private static final int MAX_PAGES = 100;
+    /** Anche nel database (ck_diary_page_page_number): per alzarlo serve una migrazione. */
+    static final int MAX_PAGES = 100;
     private static final int PAGES_PER_VIEW = 2;
     private static final Set<String> CONCURRENT_INSERT_STATES =
             Set.of(SqlStates.UNIQUE_VIOLATION, SqlStates.CHECK_VIOLATION, SqlStates.DEADLOCK);
@@ -43,6 +45,7 @@ public class DiaryPageService {
     private final DiaryPageTagService tagService;
     private final ResourceAccessGuard accessGuard;
     private final PessimisticLocks pessimisticLocks;
+    private final Clock clock;
 
     public PagedResultDTO<BaseDiaryPageDTO> findAllDiaryPagesByDiary(UUID diaryId, int page) {
         if (page < 1) {
@@ -66,6 +69,7 @@ public class DiaryPageService {
         DiaryPage page = new DiaryPage();
         page.setDiary(diary);
         page.setContent(request.content());
+        page.setContentUpdatedAt(clock.instant());
         try (Transaction transaction = database.beginTransaction()) {
             pessimisticLocks.lockDiary(diary.getId());
             int count = database.find(DiaryPage.class).setLabel("createDiaryPage").where().eq("diary.id", diary.getId()).findCount();
@@ -93,7 +97,10 @@ public class DiaryPageService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The page was modified elsewhere, reload it");
         }
         validateContent(request.content());
-        page.setContent(request.content());
+        if (!request.content().equals(page.getContent())) {
+            page.setContent(request.content());
+            page.setContentUpdatedAt(clock.instant());
+        }
         database.save(page);
         return BaseDiaryPageDTO.from(page, tagService.findTagByPages(List.of(page.getId())).get(page.getId()));
     }
