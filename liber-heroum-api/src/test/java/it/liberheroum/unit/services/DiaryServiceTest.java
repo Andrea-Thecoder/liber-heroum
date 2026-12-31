@@ -81,7 +81,7 @@ class DiaryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DiaryService(database, jwtInspector, documentService, new ResourceAccessGuard(database, jwtInspector),
+        service = new DiaryService(database, documentService, new ResourceAccessGuard(database, jwtInspector),
                 new DocumentSlots(database, documentService),
                 new PessimisticLocks(database), planLimits);
         when(jwtInspector.getSubject()).thenReturn(SUBJECT);

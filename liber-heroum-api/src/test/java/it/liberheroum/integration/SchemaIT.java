@@ -70,59 +70,6 @@ class SchemaIT extends AbstractIntegrationTest {
         });
     }
 
-    private UUID insertDiary() {
-        UUID userId = UUID.randomUUID();
-        UUID characterId = UUID.randomUUID();
-        UUID diaryId = UUID.randomUUID();
-        jdbc.update("insert into app_user (id, is_premium, created_at, updated_at, version, subject, created_by, updated_by) "
-                + "values (?, false, now(), now(), 0, 'kc-schema-test', 'test', 'test')", userId);
-        jdbc.update("insert into game_character (id, owner_id, created_at, updated_at, version, name, kind, created_by, updated_by) "
-                + "values (?, ?, now(), now(), 0, 'Aragorn', 'PLAYER', 'test', 'test')", characterId, userId);
-        jdbc.update("insert into diary (id, character_id, created_at, updated_at, version, title, created_by, updated_by) "
-                + "values (?, ?, now(), now(), 0, 'Chapter', 'test', 'test')", diaryId, characterId);
-        return diaryId;
-    }
-
-    private UUID insertPage(UUID diaryId, int pageNumber) {
-        UUID pageId = UUID.randomUUID();
-        jdbc.update("insert into diary_page (id, page_number, diary_id, created_at, updated_at, version, content, created_by, updated_by) "
-                + "values (?, ?, ?, now(), now(), 0, '{}'::jsonb, 'test', 'test')", pageId, pageNumber, diaryId);
-        return pageId;
-    }
-
-    private void insertTag(UUID diaryId, UUID pageId, String name) {
-        jdbc.update("insert into diary_page_tag (id, diary_id, page_id, created_at, updated_at, version, name, created_by, updated_by) "
-                + "values (?, ?, ?, now(), now(), 0, ?, 'test', 'test')", UUID.randomUUID(), diaryId, pageId, name);
-    }
-
-    private void insertTwoTagsOnSamePage(String first, String second) {
-        transactions.executeWithoutResult(status -> {
-            UUID diaryId = insertDiary();
-            UUID pageId = insertPage(diaryId, 1);
-            insertTag(diaryId, pageId, first);
-            insertTag(diaryId, pageId, second);
-            status.setRollbackOnly();
-        });
-    }
-
-    private void insertSameTagOnTwoPages(String first, String second) {
-        transactions.executeWithoutResult(status -> {
-            UUID diaryId = insertDiary();
-            insertTag(diaryId, insertPage(diaryId, 1), first);
-            insertTag(diaryId, insertPage(diaryId, 2), second);
-            status.setRollbackOnly();
-        });
-    }
-
-    private void insertTagWithDiaryOfAnotherDiary() {
-        transactions.executeWithoutResult(status -> {
-            UUID diaryId = insertDiary();
-            UUID otherDiaryId = insertDiary();
-            insertTag(otherDiaryId, insertPage(diaryId, 1), "combat");
-            status.setRollbackOnly();
-        });
-    }
-
     private void insertPayment(String providerPaymentId, long amountCents, String currency, String country) {
         jdbc.update("insert into payment (id, provider, provider_payment_id, status, amount_cents, currency, description, customer_email, "
                 + "customer_country, retain_until, created_at, updated_at, version, created_by, updated_by) "
@@ -198,43 +145,6 @@ class SchemaIT extends AbstractIntegrationTest {
     @Test
     void characterSheetDocument_sharedByTwoSheets_isRejectedByUniqueConstraint() {
         assertThatThrownBy(this::insertTwoSheetsWithSameDocument).isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void diaryPageTagDiaryForeignKey_schema_cascadesOnDelete() {
-        assertThat(deleteRuleOf("fk_diary_page_tag_diary_id")).isEqualTo("c");
-    }
-
-    @Test
-    void diaryPageTagPageForeignKey_schema_cascadesOnDelete() {
-        assertThat(deleteRuleOf("fk_diary_page_tag_page_id_diary_id")).isEqualTo("c");
-    }
-
-    @Test
-    void diaryPageTagNameIndex_schema_isTrigramGin() {
-        String definition = jdbc.queryForObject("select indexdef from pg_indexes where indexname = 'ix_diary_page_tag_name_trgm'", String.class);
-
-        assertThat(definition).contains("gin_trgm_ops");
-    }
-
-    @Test
-    void diaryPageTag_twoTagsOnSamePage_isRejectedByUniqueIndex() {
-        assertThatThrownBy(() -> insertTwoTagsOnSamePage("combat", "clues")).isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void diaryPageTag_sameNameOnTwoPages_isAccepted() {
-        assertThatCode(() -> insertSameTagOnTwoPages("combat", "combat")).doesNotThrowAnyException();
-    }
-
-    @Test
-    void diaryPageTag_diaryDifferentFromTheDiaryOfThePage_isRejectedByCompositeForeignKey() {
-        assertThatThrownBy(this::insertTagWithDiaryOfAnotherDiary).isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void diaryPageTagName_longerThanThirtyCharacters_isRejected() {
-        assertThatThrownBy(() -> insertSameTagOnTwoPages("a".repeat(31), "b")).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private void insertFeedback(String type, String status, String email, boolean privacyAccepted, String message) {

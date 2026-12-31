@@ -77,13 +77,13 @@ class DiaryControllerTest {
         ArgumentCaptor<DiarySearchRequest> request = ArgumentCaptor.forClass(DiarySearchRequest.class);
 
         MvcTestResult result = mvc.get()
-                .uri("/characters/{characterId}/diaries?title=chap&tag=combat&sort=title&descending=true", CHARACTER_ID).exchange();
+                .uri("/characters/{characterId}/diaries?title=chap&sort=title&descending=true", CHARACTER_ID).exchange();
 
         assertThat(result).bodyJson().extractingPath("$.list[0].title").isEqualTo("Chapter one");
         verify(service).findAllDiariesByCharacter(eq(CHARACTER_ID), request.capture());
         assertThat(request.getValue())
-                .extracting(DiarySearchRequest::getTitle, DiarySearchRequest::getTag, DiarySearchRequest::getSort, DiarySearchRequest::isDescending)
-                .containsExactly("chap", "combat", "title", true);
+                .extracting(DiarySearchRequest::getTitle, DiarySearchRequest::getSort, DiarySearchRequest::isDescending)
+                .containsExactly("chap", "title", true);
     }
 
     @ParameterizedTest
@@ -98,17 +98,9 @@ class DiaryControllerTest {
     static Stream<Arguments> invalidSearchQueries() {
         return Stream.of(
                 Arguments.of("title=" + "a".repeat(256), "title"),
-                Arguments.of("tag=" + "a".repeat(31), "tag"),
                 Arguments.of("page=0", "page"),
                 Arguments.of("size=0", "size"),
                 Arguments.of("size=101", "size"));
-    }
-
-    @Test
-    void findAllDiariesByCharacter_tagOfThirtyCharacters_returnsOk() {
-        when(service.findAllDiariesByCharacter(eq(CHARACTER_ID), any())).thenReturn(PagedResultDTO.of(List.of(), 0, 1, 20));
-
-        assertThat(mvc.get().uri("/characters/{characterId}/diaries?tag=" + "a".repeat(30), CHARACTER_ID)).hasStatusOk();
     }
 
     @Test

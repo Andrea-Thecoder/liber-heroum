@@ -40,12 +40,6 @@ public record LimitsDTO(
             @Schema(description = "Pages of a diary", examples = {"100"})
             int maxPages,
 
-            @Schema(description = "Different tags of a diary, ignoring case", examples = {"10"})
-            int maxTags,
-
-            @Schema(description = "Characters of a tag", examples = {"30"})
-            int maxTagLength,
-
             @Schema(description = "Keywords of a page", examples = {"20"})
             int maxKeywordsPerPage,
 

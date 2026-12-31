@@ -20,7 +20,7 @@ class LimitsIT extends AbstractIntegrationTest {
                             "free": {"maxCharacters": 3, "maxDiariesPerCharacter": 3, "maxSheetsPerCharacter": 1, "maxStorageBytes": 104857600},
                             "premium": {"maxCharacters": null, "maxDiariesPerCharacter": null, "maxSheetsPerCharacter": 10, "maxStorageBytes": 5368709120}
                           },
-                          "diary": {"maxPages": 100, "maxTags": 10, "maxTagLength": 30, "maxKeywordsPerPage": 20, "maxKeywordLength": 100},
+                          "diary": {"maxPages": 100, "maxKeywordsPerPage": 20, "maxKeywordLength": 100},
                           "background": {"maxTextLength": 50000},
                           "upload": {"maxFileBytes": 10485760},
                           "feedback": {"maxFiles": 3, "maxTotalBytes": 5242880}

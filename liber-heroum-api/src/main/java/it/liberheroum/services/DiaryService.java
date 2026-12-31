@@ -14,13 +14,10 @@ import it.liberheroum.dto.search.DiarySearchRequest;
 import it.liberheroum.exception.SqlStates;
 import it.liberheroum.model.Diary;
 import it.liberheroum.model.DiaryPage;
-import it.liberheroum.model.DiaryPageTag;
 import it.liberheroum.model.Document;
 import it.liberheroum.model.GameCharacter;
-import it.liberheroum.security.JwtInspector;
 import jakarta.persistence.PersistenceException;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,7 +31,6 @@ import java.util.UUID;
 public class DiaryService {
 
     private final Database database;
-    private final JwtInspector jwtInspector;
     private final DocumentService documentService;
     private final ResourceAccessGuard accessGuard;
     private final DocumentSlots documentSlots;
@@ -48,20 +44,9 @@ public class DiaryService {
                 .fetch("coverDocument")
                 .where().eq("character.id", character.getId());
         request.applyFilter(query);
-        applyTagFilter(query, request.getTag());
         request.applySortAndPagination(query, "title");
         return PagedResultDTO.of(query.findPagedList(),
                 diary -> BaseDiaryDTO.from(diary, documentService.getDocumentUrl(diary.getCoverDocument())));
-    }
-
-    private void applyTagFilter(ExpressionList<Diary> query, String tag) {
-        if (StringUtils.isNotBlank(tag)) {
-            query.in("id", database.find(DiaryPageTag.class)
-                    .setLabel("findDiaryIdsByTag")
-                    .select("diary.id")
-                    .where().icontains("name", tag.trim()).eq("diary.character.owner.subject", jwtInspector.getSubject())
-                    .query());
-        }
     }
 
     public DetailDiaryDTO getDiaryById(UUID id) {

@@ -1,6 +1,5 @@
 package it.liberheroum.dto.search;
 
-import it.liberheroum.dto.diary_page_tag.UpdateDiaryPageTagDTO;
 import it.liberheroum.validation.ValidText;
 import io.ebean.ExpressionList;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,11 +22,6 @@ public class DiarySearchRequest extends BaseSearchRequest {
     @ValidText
     @Schema(description = "Case-insensitive text contained in the diary title", examples = {"Chapter"})
     private String title;
-
-    @Size(max = UpdateDiaryPageTagDTO.MAX_TAG_LENGTH)
-    @ValidText
-    @Schema(description = "Case-insensitive text contained in a tag of at least one page of the diary", examples = {"combat"})
-    private String tag;
 
     public void applyFilter(ExpressionList<Diary> exl) {
         if (StringUtils.isNotBlank(title)) {

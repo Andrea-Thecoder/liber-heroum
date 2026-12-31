@@ -36,7 +36,7 @@ class LimitsServiceTest {
                 new LimitsDTO.PlansLimitsDTO(
                         new LimitsDTO.PlanLimitsDTO(5, 6, 2, 209_715_200L),
                         new LimitsDTO.PlanLimitsDTO(null, 40, 20, 10_737_418_240L)),
-                new LimitsDTO.DiaryLimitsDTO(100, 10, 30, 15, 60),
+                new LimitsDTO.DiaryLimitsDTO(100, 15, 60),
                 new LimitsDTO.BackgroundLimitsDTO(8000),
                 new LimitsDTO.UploadLimitsDTO(104_857_600L),
                 new LimitsDTO.FeedbackLimitsDTO(4, 7_340_032L)));

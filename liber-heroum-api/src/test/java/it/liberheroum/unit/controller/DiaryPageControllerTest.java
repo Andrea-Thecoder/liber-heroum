@@ -53,7 +53,7 @@ class DiaryPageControllerTest {
     }
 
     private BaseDiaryPageDTO page(int number, long version) {
-        return new BaseDiaryPageDTO(PAGE_ID, (short) number, CONTENT, version, null);
+        return new BaseDiaryPageDTO(PAGE_ID, (short) number, CONTENT, version);
     }
 
     @Test

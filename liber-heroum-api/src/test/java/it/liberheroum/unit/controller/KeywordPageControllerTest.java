@@ -24,6 +24,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class KeywordPageControllerTest {
 
+    private static final String KEYWORDS = "/diaries/5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4/keywords";
+
     @Mock
     private KeywordPageService service;
 
@@ -43,12 +45,15 @@ class KeywordPageControllerTest {
                 argumentSet("keyword too long", "/pages?keyword=" + "a".repeat(101), "keyword"),
                 argumentSet("diary that is not a UUID", "/pages?keyword=bree&diaryId=x", "diaryId"),
                 argumentSet("page below 1", "/pages?keyword=bree&page=0", "page"),
-                argumentSet("size over the maximum", "/pages?keyword=bree&size=101", "size"));
+                argumentSet("size over the maximum", "/pages?keyword=bree&size=101", "size"),
+                argumentSet("text searched in the keywords too long", KEYWORDS + "?keyword=" + "a".repeat(101), "keyword"),
+                argumentSet("keywords page below 1", KEYWORDS + "?page=0", "page"),
+                argumentSet("keywords size over the maximum", KEYWORDS + "?size=101", "size"));
     }
 
     @ParameterizedTest
     @MethodSource("invalidParameters")
-    void findAllDiaryPagesByKeyword_invalidParameter_returnsBadRequestOnThatFieldWithoutCallingService(String uri, String field) {
+    void keywordEndpoints_invalidParameter_returnsBadRequestOnThatFieldWithoutCallingService(String uri, String field) {
         MvcTestResult result = mvc.get().uri(URI.create(uri)).exchange();
 
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.violations[0].field").isEqualTo(field);

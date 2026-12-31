@@ -220,6 +220,60 @@ class KeywordPageIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void findAllDiaryKeywordsByDiary_sameKeywordOnMorePagesAndCases_returnsItOnceWithItsPagesInAlphabeticalOrder() {
+        UUID diaryId = createDiaryWithOwner();
+        createPage(diaryId, doc(paragraph(keyword("Rivendell"), text(" and "), keyword("Bree"), text(" again "), keyword("bree"))));
+        createPage(diaryId, doc(paragraph(text("Nothing here"))));
+        createPage(diaryId, doc(paragraph(keyword("Aragorn"), text(" in "), keyword(" BREE "))));
+
+        MvcTestResult result = mvc.get().uri("/diaries/{diaryId}/keywords", diaryId).exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.list").isEqualTo(List.of(
+                Map.of("keyword", "Aragorn", "pageNumbers", List.of(3)),
+                Map.of("keyword", "Bree", "pageNumbers", List.of(1, 3)),
+                Map.of("keyword", "Rivendell", "pageNumbers", List.of(1))));
+    }
+
+    @Test
+    void findAllDiaryKeywordsByDiary_partOfKeyword_returnsOnlyMatchingKeywordsOfThatDiary() {
+        createAppUser();
+        UUID characterId = createGameCharacter("Aragorn");
+        UUID diaryId = createDiary(characterId, "North");
+        createPage(diaryId, doc(paragraph(keyword("5 March 1999"), text(" in "), keyword("Bree"))));
+        createPage(createDiary(characterId, "South"), doc(paragraph(keyword("marching"))));
+
+        MvcTestResult result = mvc.get().uri("/diaries/{diaryId}/keywords", diaryId).param("keyword", " MARCH ").exchange();
+
+        assertThat(result).bodyJson().extractingPath("$.list")
+                .isEqualTo(List.of(Map.of("keyword", "5 March 1999", "pageNumbers", List.of(1))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,2", "2,1", "3,0"})
+    void findAllDiaryKeywordsByDiary_pagination_returnsRequestedSliceAndTotal(int page, int expected) {
+        UUID diaryId = createDiaryWithOwner();
+        createPage(diaryId, doc(paragraph(keyword("Bree")), paragraph(keyword("Moria")), paragraph(keyword("Shire"))));
+
+        MvcTestResult result = mvc.get().uri("/diaries/{diaryId}/keywords", diaryId).param("size", "2").param("page", String.valueOf(page)).exchange();
+
+        assertThat(JsonPath.<List<String>>read(responseBody(result), "$.list[*].keyword")).hasSize(expected);
+        assertThat(result).bodyJson().extractingPath("$['totalRows','totalPages','page']")
+                .isEqualTo(Map.of("totalRows", 3, "totalPages", 2, "page", page));
+    }
+
+    @Test
+    void findAllDiaryKeywordsByDiary_diaryOfOtherUser_returnsNotFound() {
+        createDiaryWithOwner();
+        RequestPostProcessor other = TestJwt.otherUser();
+        UUID otherDiary = createDiaryWithOwner(other);
+        createPage(otherDiary, doc(paragraph(keyword("Bree"))), other);
+
+        MvcTestResult result = mvc.get().uri("/diaries/{diaryId}/keywords", otherDiary).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void updateDiaryPage_newText_updatesDateOfText() {
         UUID pageId = createPage(createDiaryWithOwner(), doc(paragraph(text("Draft"))));
         setContentUpdatedAt(pageId, LONG_AGO);

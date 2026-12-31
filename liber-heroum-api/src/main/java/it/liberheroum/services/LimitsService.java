@@ -4,7 +4,6 @@ import it.liberheroum.config.CharacterBackgroundConfig;
 import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.config.FeedbackConfig;
 import it.liberheroum.config.PlanLimitsConfig;
-import it.liberheroum.dto.diary_page_tag.UpdateDiaryPageTagDTO;
 import it.liberheroum.dto.limits.LimitsDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.servlet.autoconfigure.MultipartProperties;
@@ -25,8 +24,7 @@ public class LimitsService {
                 new LimitsDTO.PlansLimitsDTO(
                         LimitsDTO.PlanLimitsDTO.from(plans.getFree()),
                         LimitsDTO.PlanLimitsDTO.from(plans.getPremium())),
-                new LimitsDTO.DiaryLimitsDTO(DiaryPageService.MAX_PAGES, DiaryPageTagService.MAX_TAGS_PER_DIARY,
-                        UpdateDiaryPageTagDTO.MAX_TAG_LENGTH, diaryPage.getMaxKeywordsPerPage(),
+                new LimitsDTO.DiaryLimitsDTO(DiaryPageService.MAX_PAGES, diaryPage.getMaxKeywordsPerPage(),
                         diaryPage.getMaxKeywordLength()),
                 new LimitsDTO.BackgroundLimitsDTO(background.getMaxTextLength()),
                 new LimitsDTO.UploadLimitsDTO(multipart.getMaxFileSize().toBytes()),

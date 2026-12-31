@@ -157,9 +157,9 @@ class DtoMappingTest {
         page.setContent(Map.of("type", "doc"));
         page.setVersion(7L);
 
-        BaseDiaryPageDTO dto = BaseDiaryPageDTO.from(page, "elfo");
+        BaseDiaryPageDTO dto = BaseDiaryPageDTO.from(page);
 
-        assertThat(dto).isEqualTo(new BaseDiaryPageDTO(pageId, (short) 3, Map.of("type", "doc"), 7L, "elfo"));
+        assertThat(dto).isEqualTo(new BaseDiaryPageDTO(pageId, (short) 3, Map.of("type", "doc"), 7L));
     }
 
     @Test

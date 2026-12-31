@@ -3,7 +3,6 @@ package it.liberheroum.services;
 import io.ebean.Database;
 import io.ebean.DuplicateKeyException;
 import io.ebean.ExpressionList;
-import io.ebean.PagedList;
 import io.ebean.Transaction;
 import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.dto.PagedResultDTO;
@@ -42,7 +41,6 @@ public class DiaryPageService {
     private final ObjectMapper objectMapper;
     private final DiaryPageConfig config;
     private final DiaryPageContentValidator contentValidator;
-    private final DiaryPageTagService tagService;
     private final ResourceAccessGuard accessGuard;
     private final PessimisticLocks pessimisticLocks;
     private final Clock clock;
@@ -58,9 +56,7 @@ public class DiaryPageService {
                 .orderBy("pageNumber")
                 .setFirstRow((int) Math.min((page - 1L) * PAGES_PER_VIEW, Integer.MAX_VALUE))
                 .setMaxRows(PAGES_PER_VIEW);
-        PagedList<DiaryPage> pages = query.findPagedList();
-        Map<UUID, String> tags = tagService.findTagByPages(pages.getList().stream().map(DiaryPage::getId).toList());
-        return PagedResultDTO.of(pages, found -> BaseDiaryPageDTO.from(found, tags.get(found.getId())));
+        return PagedResultDTO.of(query.findPagedList(), BaseDiaryPageDTO::from);
     }
 
     public BaseDiaryPageDTO createDiaryPage(UUID diaryId, InsertDiaryPageDTO request) {
@@ -88,7 +84,7 @@ public class DiaryPageService {
             }
             throw e;
         }
-        return BaseDiaryPageDTO.from(page, null);
+        return BaseDiaryPageDTO.from(page);
     }
 
     public BaseDiaryPageDTO updateDiaryPage(UUID id, UpdateDiaryPageDTO request) {
@@ -102,7 +98,7 @@ public class DiaryPageService {
             page.setContentUpdatedAt(clock.instant());
         }
         database.save(page);
-        return BaseDiaryPageDTO.from(page, tagService.findTagByPages(List.of(page.getId())).get(page.getId()));
+        return BaseDiaryPageDTO.from(page);
     }
 
     public void deleteDiaryPage(UUID id) {

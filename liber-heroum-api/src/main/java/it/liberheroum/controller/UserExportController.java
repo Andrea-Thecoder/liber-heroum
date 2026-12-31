@@ -38,7 +38,7 @@ public class UserExportController {
                     + "PDFs of its character sheets and one PDF per diary (every page of the diary on a new sheet, with its cover "
                     + "image next to it); pagamenti.csv with the payments of the account (semicolon separated, for spreadsheets); "
                     + "per-altri-programmi/dati.json with the same texts and data in a structured format for other programs (data "
-                    + "portability). Settings, bookmarks and page tags are not included, neither are the feedbacks (they are not "
+                    + "portability). Settings and bookmarks are not included, neither are the feedbacks (they are not "
                     + "linked to the account). Everything is read in a single read-only transaction, so the copy is consistent. It "
                     + "requires a recent login with the password (the auth_time claim of the token, app.user.export-max-auth-age, "
                     + "five minutes by default): otherwise it answers 401 with WWW-Authenticate error "
