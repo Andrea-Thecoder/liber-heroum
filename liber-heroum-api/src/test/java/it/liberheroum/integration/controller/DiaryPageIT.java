@@ -42,6 +42,10 @@ class DiaryPageIT extends AbstractIntegrationTest {
               {"type":"horizontalRule"}]}
             """;
 
+    private static final String TITLED = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Chapter\","
+            + "\"marks\":[{\"type\":\"title\",\"attrs\":{\"level\":1}}]}]}]}";
+    private static final String NUMBERED_LIST = "{\"type\":\"doc\",\"content\":[{\"type\":\"orderedList\",\"attrs\":{\"start\":3},\"content\":"
+            + "[{\"type\":\"listItem\",\"content\":[{\"type\":\"paragraph\"}]}]}]}";
     private static final String NOT_FROM_EDITOR = "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"src\":\"javascript:alert(1)\"}}]}";
     private static final String LOCK_DIARY = "select id from diary where id = ? for update";
     private static final int PARALLEL_REQUESTS = 8;
@@ -397,6 +401,17 @@ class DiaryPageIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void updateDiaryPage_sameRequestTwice_secondReturnsTheSamePage() throws Exception {
+        UUID pageId = createDiaryPage(createDiaryWithOwner(), "Draft");
+        String body = "{\"content\":" + TITLED + ",\"version\":" + storedVersion(pageId) + "}";
+        String firstAnswer = putPage(pageId, body).getResponse().getContentAsString();
+
+        MvcTestResult again = putPage(pageId, body);
+
+        assertThat(again).hasStatusOk().bodyJson().isStrictlyEqualTo(firstAnswer);
+    }
+
+    @Test
     void updateDiaryPage_contentNotFromEditor_returnsBadRequestAndKeepsContent() {
         UUID diaryId = createDiaryWithOwner();
         UUID pageId = createDiaryPage(diaryId, "Draft");
@@ -650,6 +665,20 @@ class DiaryPageIT extends AbstractIntegrationTest {
 
         assertThat(again).hasStatusOk().bodyJson().isStrictlyEqualTo(firstAnswer);
         assertThat(storedTexts(diaryId)).containsExactly("new one", "two");
+    }
+
+    @Test
+    void saveDiaryPages_sameRequestWithNumbersTwice_secondReturnsSamePagesWithoutAddingAgain() throws Exception {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        String body = "{\"pageCount\":1,\"updated\":[{\"id\":\"" + first + "\",\"content\":" + TITLED + ",\"version\":" + storedVersion(first)
+                + "}],\"added\":[{\"content\":" + NUMBERED_LIST + "}]}";
+        String firstAnswer = patchPages(diaryId, body).getResponse().getContentAsString();
+
+        MvcTestResult again = patchPages(diaryId, body);
+
+        assertThat(again).hasStatusOk().bodyJson().isStrictlyEqualTo(firstAnswer);
+        assertThat(storedPageNumbers(diaryId)).containsExactly((short) 1, (short) 2);
     }
 
     @Test

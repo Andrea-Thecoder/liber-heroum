@@ -89,16 +89,18 @@ public class DiaryPageService {
         return BaseDiaryPageDTO.from(page);
     }
 
+    /** Una richiesta ripetuta, con la prima risposta persa per strada, trova il testo gia' scritto e non e' un conflitto. */
     public BaseDiaryPageDTO updateDiaryPage(UUID id, UpdateDiaryPageDTO request) {
         DiaryPage page = accessGuard.getDiaryPageByIdAndOwner(id);
+        if (JsonContent.same(request.content(), page.getContent())) {
+            return BaseDiaryPageDTO.from(page);
+        }
         if (!Objects.equals(page.getVersion(), request.version())) {
             throw modifiedElsewhere();
         }
         validateContent(request.content());
-        if (!request.content().equals(page.getContent())) {
-            page.setContent(request.content());
-            page.setContentUpdatedAt(clock.instant());
-        }
+        page.setContent(request.content());
+        page.setContentUpdatedAt(clock.instant());
         database.save(page);
         return BaseDiaryPageDTO.from(page);
     }
@@ -132,7 +134,7 @@ public class DiaryPageService {
             if (page == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Page not found");
             }
-            if (!update.content().equals(page.getContent())) {
+            if (!JsonContent.same(update.content(), page.getContent())) {
                 if (!Objects.equals(page.getVersion(), update.version())) {
                     throw modifiedElsewhere();
                 }
@@ -157,7 +159,7 @@ public class DiaryPageService {
                 .orderBy("pageNumber")
                 .findList();
         List<Map<String, Object>> contents = additions.stream().map(InsertDiaryPageDTO::content).toList();
-        if (following.stream().map(DiaryPage::getContent).toList().equals(contents)) {
+        if (JsonContent.same(following.stream().map(DiaryPage::getContent).toList(), contents)) {
             return following;
         }
         int count = database.find(DiaryPage.class).setLabel("saveDiaryPagesCount").where().eq("diary.id", diary.getId()).findCount();
