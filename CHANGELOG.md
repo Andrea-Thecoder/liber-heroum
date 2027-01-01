@@ -11,6 +11,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Frontend: nell'editor del diario il tasto con la chiave segna il testo scelto come parola chiave; dalla lista dei diari si cerca in tutti i diari, con un tasto che porta alla pagina. Una parola chiave a fine pagina non si spezza: passa intera alla pagina dopo.
 - Tendina «Parole chiave del diario» sotto il libro (`GET /diaries/{diaryId}/keywords`): una parola per riga, in ordine alfabetico, con i numeri delle pagine da premere e una ricerca che vale solo per quel diario.
 - Frontend: tutorial interattivo in cinque capitoli («Primi passi», «Il diario», «La storia», «Le schede», «Account»). Il primo è proposto una volta sola al primo ingresso; tutti si avviano dalla nuova pagina «Guida», nel menu dell'account, che segna quelli completati. Durante un passo si può usare solo quello che il passo chiede; si esce quando si vuole. Le azioni si possono saltare: il capitolo prosegue a parole dove non c'è niente da mostrare.
+- Frontend: la pagina Privacy dice durata e cancellazione di tema, accesso e tutorial.
 - Frontend: etichetta «Beta» accanto al nome del sito e avviso nella home e nella registrazione.
 - Frontend: intestazioni di sicurezza del sito, generate a ogni build. La Content-Security-Policy è in modalità prova: segnala nella console senza bloccare. Nuova variabile `VITE_STORAGE_URL`. `robots.txt` esclude le pagine di accesso e quelle private.
 - Backend: accesso con Supabase Auth, con `SUPABASE_URL` e `SUPABASE_SECRET_KEY` dall'ambiente.
@@ -35,6 +36,12 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Diario: «Annulla» nella pagina che aveva appena ricevuto una riga da quella prima la cancellava.
 - Diario: se la connessione cade mentre del testo passa da una pagina alla successiva, quel testo non può più mancare da entrambe. Le pagine legate si salvano insieme, tutte o nessuna (`PATCH /diaries/{diaryId}/pages`), anche dopo aver chiuso il browser.
 - Diario e Background: un salvataggio riuscito proprio mentre si chiudeva il browser diventava un falso conflitto alla riapertura.
+- Diario: di più pagine nuove scritte senza rete tornava solo la prima se si chiudeva il browser prima del salvataggio. Ora tornano tutte, in ordine.
+- Diario: se un salvataggio arrivava al server ma la risposta si perdeva, il testo scritto dopo su una pagina nuova andava perso o si duplicava, e su una pagina già salvata compariva un falso conflitto.
+- Diario: con una pagina eliminata altrove e una pagina nuova da salvare, «Tieni la mia versione» ripeteva il conflitto senza fine.
+- Diario: testo duplicato dopo aver aperto una pagina che non stava più nel foglio; due pagine nuove che si scambiavano di posto; doppia domanda per due pagine legate in conflitto.
+- Ricerca per parola chiave: i risultati si aggiornano quando un diario viene eliminato o rinominato. Nelle liste «Mostra altri» non mescola più i risultati mentre cambia il filtro.
+- Eliminando l'account restavano nel browser le note delle pagine da risistemare (`lh.crowded:*`).
 - «Esci» cancellava il testo non ancora salvato senza dirlo. Ora prima lo salva e, se non riesce, chiede.
 - Un paragrafo diviso fra due pagine del diario torna intero quando il testo si sposta: prima ogni passaggio lasciava un paragrafo in più. Vale per i paragrafi divisi da questa versione in poi.
 - Frontend: scrivendo a metà di una pagina piena il cursore resta dove si scrive. Prima saltava alla pagina successiva insieme al testo spostato, e sul telefono il libro girava pagina.
