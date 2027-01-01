@@ -24,6 +24,14 @@ function exists(place: TutorialPlace): boolean {
 	);
 }
 
+export function forgetPlace(): void {
+	try {
+		localStorage.removeItem(STORAGE_KEY);
+	} catch {
+		return;
+	}
+}
+
 export class DevicePlace implements PlaceStore {
 	constructor(private readonly user: () => string) {}
 
@@ -38,12 +46,12 @@ export class DevicePlace implements PlaceStore {
 	}
 
 	write(place: TutorialPlace | null): void {
+		if (place === null) {
+			forgetPlace();
+			return;
+		}
 		try {
-			if (place === null) {
-				localStorage.removeItem(STORAGE_KEY);
-			} else {
-				localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...place, user: this.user() }));
-			}
+			localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...place, user: this.user() }));
 		} catch {
 			return;
 		}

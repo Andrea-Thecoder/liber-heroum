@@ -26,6 +26,7 @@
 	let { route }: Props = $props();
 
 	const PATIENCE = 6000;
+	const LOADING = 400;
 	const GROWTH = 8;
 
 	const notice = new Notice();
@@ -115,7 +116,13 @@
 					lock.release();
 					box = null;
 					missingSince ??= performance.now();
-					if (performance.now() - missingSince > PATIENCE) {
+					const missing = performance.now() - missingSince;
+					const { opener } = tutorial;
+					if (missing > LOADING && opener !== null && findAnchor(opener.anchor) !== null) {
+						tutorial.reopen();
+						return;
+					}
+					if (missing > PATIENCE) {
 						giveUp();
 						return;
 					}

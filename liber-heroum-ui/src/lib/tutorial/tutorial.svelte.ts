@@ -44,6 +44,11 @@ export class Tutorial {
 		);
 	});
 
+	readonly opener = $derived.by<TutorialStep | null>(() => {
+		const before = this.chapter?.steps[this.index - 1];
+		return before?.route === this.route && before.advance.by === this.step?.anchor ? before : null;
+	});
+
 	readonly count = $derived.by<{ position: number; total: number } | null>(() => {
 		if (this.chapter === null || this.step === null || this.step.setup === true) {
 			return null;
@@ -95,6 +100,12 @@ export class Tutorial {
 		if (this.chapter !== null && this.previous !== null) {
 			const again = this.previous.id === this.place?.skipped;
 			this.goTo(this.chapter, this.previous, again ? undefined : this.place?.skipped);
+		}
+	}
+
+	reopen(): void {
+		if (this.chapter !== null && this.opener !== null) {
+			this.goTo(this.chapter, this.opener);
 		}
 	}
 

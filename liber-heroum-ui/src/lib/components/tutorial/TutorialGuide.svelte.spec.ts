@@ -17,6 +17,7 @@ import TutorialGuide from './TutorialGuide.svelte';
 const HOME = '/(app)/characters';
 const CHARACTER = '/(app)/characters/[characterId]';
 const DIARY = '/(app)/diaries/[diaryId]';
+const PROFILE = '/(app)/profile';
 
 const stage = document.createElement('div');
 
@@ -148,6 +149,44 @@ describe('TutorialGuide', () => {
 		dialog.close();
 
 		await expect.element(bubble('Rilega il primo diario')).toBeVisible();
+	});
+
+	it('keeps Escape from closing what the step needs', async () => {
+		const pressed: string[] = [];
+		const note = (event: KeyboardEvent): void => {
+			pressed.push(event.key);
+		};
+		show('open-settings');
+		openAt('open-settings', PROFILE, 'account');
+		await expect.element(page.getByText('Premi «Impostazioni».')).toBeVisible();
+		required(stage.querySelector('button')).focus();
+		window.addEventListener('keydown', note);
+
+		await userEvent.keyboard('{Escape}');
+
+		window.removeEventListener('keydown', note);
+		expect(pressed).toEqual([]);
+	});
+
+	it('lets Escape close a modal window opened by the step', async () => {
+		show('new-diary');
+		openAt('create-diary', CHARACTER);
+		await expect.element(bubble('Rilega il primo diario')).toBeVisible();
+		const dialog = document.createElement('dialog');
+		stage.append(dialog);
+		dialog.showModal();
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect.poll(() => dialog.open).toBe(false);
+	});
+
+	it('goes back to open the menu when the entry of the step is not there', async () => {
+		show('account-menu');
+
+		openAt('open-settings', PROFILE, 'account');
+
+		await expect.element(page.getByText('Premi qui per aprire il menu.')).toBeVisible();
 	});
 
 	it('takes the focus at every step, so that a screen reader reads it', async () => {
@@ -300,6 +339,7 @@ describe('TutorialGuide', () => {
 	it('does not move the page of who is writing', async () => {
 		show('diary-page');
 		stage.style.padding = '300px 0 2000px';
+		stage.style.setProperty('overflow-anchor', 'none');
 		const text = document.createElement('div');
 		text.contentEditable = 'true';
 		text.dataset['tour'] = 'page-text';
@@ -307,13 +347,13 @@ describe('TutorialGuide', () => {
 		openAt('write', DIARY);
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await pause();
+		window.scrollTo({ top: 38, behavior: 'instant' });
 		text.focus({ preventScroll: true });
-		const before = window.scrollY;
 
 		required(stage.querySelector('button')).style.cssText = 'display:block;height:1200px';
 		await pause();
 
-		expect(window.scrollY).toBe(before);
+		expect(window.scrollY).toBe(38);
 	});
 
 	it.each([

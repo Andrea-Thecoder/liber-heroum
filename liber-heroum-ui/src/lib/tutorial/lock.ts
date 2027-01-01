@@ -65,12 +65,12 @@ export class PageLock {
 	};
 
 	private readonly stopKey = (event: KeyboardEvent): void => {
-		if (modalOpen() || event.key === 'Escape') {
+		if (modalOpen()) {
 			return;
 		}
 		if (event.key === 'Tab') {
 			this.moveFocus(event);
-		} else if (!isUsable(event.target)) {
+		} else if (event.key === 'Escape' || !isUsable(event.target)) {
 			event.stopImmediatePropagation();
 		}
 	};
