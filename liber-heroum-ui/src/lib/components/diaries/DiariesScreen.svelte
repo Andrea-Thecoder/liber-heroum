@@ -100,7 +100,7 @@
 		await deleteDiary(getApi(), target.id);
 		deleting = null;
 		notice.show(`${target.title ?? 'Il diario'} è stato eliminato.`);
-		await list.reload();
+		await Promise.all([list.reload(), keywordPages.refresh()]);
 	}
 
 	function saved(result: SavedDiary): void {
@@ -120,6 +120,9 @@
 			);
 		}
 		void list.reload();
+		if (wasEditing) {
+			void keywordPages.refresh();
+		}
 	}
 </script>
 

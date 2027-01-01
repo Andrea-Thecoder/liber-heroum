@@ -91,6 +91,18 @@ describe('PagedList loadMore', () => {
 		expect(list.requests).toHaveLength(1);
 	});
 
+	it('does nothing while the list is being loaded again', async () => {
+		const list = await readyList();
+		const reloading = list.reload();
+
+		await list.loadMore();
+
+		list.requests[1]?.resolve(result(['fresh'], 1, 1));
+		await reloading;
+		expect(list.items).toEqual(['fresh']);
+		expect(list.status).toBe('ready');
+	});
+
 	it('does nothing while another page is loading', async () => {
 		const list = await readyList();
 		const first = list.loadMore();

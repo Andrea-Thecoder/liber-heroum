@@ -52,7 +52,7 @@ export abstract class PagedList<T> {
 	}
 
 	async loadMore(): Promise<void> {
-		if (!this.hasMore || this.loadingMore) {
+		if (!this.hasMore || this.loadingMore || this.status === 'loading') {
 			return;
 		}
 		const ticket = ++this.ticket;

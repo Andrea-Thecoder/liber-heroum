@@ -20,6 +20,12 @@ export class KeywordPageList extends PagedList<KeywordPage> {
 		}
 	}
 
+	async refresh(): Promise<void> {
+		if (this.keyword !== '') {
+			await this.reload();
+		}
+	}
+
 	clear(): void {
 		this.draft = '';
 		this.keyword = '';

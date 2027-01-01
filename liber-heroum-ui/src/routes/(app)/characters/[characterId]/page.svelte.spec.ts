@@ -215,6 +215,55 @@ describe('diaries page', () => {
 			.toBeVisible();
 	});
 
+	describe('with the results of a keyword on screen', () => {
+		const result = {
+			id: 'p8',
+			pageNumber: 8,
+			contentUpdatedAt: '2026-11-12T12:00:00Z',
+			diaryId: 'd-cronache',
+			diaryTitle: 'Le nebbie',
+			characterName: 'Borin'
+		};
+
+		async function searchThenServe(after: unknown[]): Promise<void> {
+			let changed = false;
+			api.GET.mockImplementation((path: unknown) =>
+				answerByPath(
+					{ '/diaries/{id}': { data: detail }, '/pages': listOf(changed ? after : [result]) },
+					listOf(diaries)
+				)(path)
+			);
+			const change = (answer: unknown) => (): Promise<unknown> => {
+				changed = true;
+				return Promise.resolve(answer);
+			};
+			api.DELETE.mockImplementation(change({ response: { ok: true } }));
+			api.PUT.mockImplementation(change({ data: detail, response: { ok: true } }));
+			await ready();
+			await page.getByRole('searchbox', { name: 'Cerca tra le parole chiave' }).fill('marzo');
+			await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+			await expect.element(page.getByText('Le nebbie')).toBeVisible();
+		}
+
+		it('drops the pages of a diary that is deleted', async () => {
+			await searchThenServe([]);
+
+			await page.getByRole('button', { name: 'Elimina Cronache del Nord' }).click();
+			await page.getByRole('dialog').getByRole('button', { name: 'Elimina' }).click();
+
+			await expect.element(page.getByText('Le nebbie')).not.toBeInTheDocument();
+		});
+
+		it('shows the new title of a diary that is renamed', async () => {
+			await searchThenServe([{ ...result, diaryTitle: 'Le nuove nebbie' }]);
+
+			await page.getByRole('button', { name: 'Modifica Cronache del Nord' }).click();
+			await page.getByRole('button', { name: 'Salva' }).click();
+
+			await expect.element(page.getByText('Le nuove nebbie')).toBeVisible();
+		});
+	});
+
 	it('does not search while typing', async () => {
 		await ready();
 		const calls = listCalls().length;
