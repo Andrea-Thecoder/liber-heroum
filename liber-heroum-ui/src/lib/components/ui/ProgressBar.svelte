@@ -19,9 +19,12 @@
 		aria-valuemin={0}
 		aria-valuemax={max}
 		aria-valuenow={value}
-		class="h-1 flex-1 rounded-[2px] bg-(--track)"
+		class={['h-1 flex-1 rounded-[2px]', tone === 'page' ? 'bg-(--track)' : 'bg-(--rule)']}
 	>
-		<div class="h-1 min-w-1.5 rounded-[2px] bg-fill" style:width={`${String(percent)}%`}></div>
+		<div
+			class={['h-1 min-w-1.5 rounded-[2px]', tone === 'page' ? 'bg-fill' : 'bg-orn']}
+			style:width={`${String(percent)}%`}
+		></div>
 	</div>
 	<div
 		class={['text-[13px] whitespace-nowrap', tone === 'page' ? 'text-page-soft' : 'text-stage-ink']}

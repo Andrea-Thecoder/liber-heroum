@@ -2,7 +2,7 @@
 	import { Editor, type JSONContent } from '@tiptap/core';
 	import { untrack } from 'svelte';
 	import { TextLimit } from '#lib/background/limit.js';
-	import { diaryExtensions } from '#lib/book/extensions.js';
+	import { proseExtensions } from '#lib/book/extensions.js';
 	import { isBlankDoc } from '#lib/book/pagination.js';
 	import type { Typography } from '#lib/book/layout.js';
 
@@ -51,7 +51,7 @@
 		const created = new Editor({
 			element,
 			extensions: [
-				...diaryExtensions(),
+				...proseExtensions(),
 				TextLimit.configure({
 					max: untrack(() => maxChars),
 					onRefuse: () => {
@@ -93,7 +93,7 @@
 	style:--diary-font={`'${typography.font}'`}
 	style:--diary-size={`${String(typography.size)}px`}
 >
-	<div bind:this={element} data-background-text></div>
+	<div bind:this={element} data-background-text data-tour="story-text"></div>
 	{#if hint !== '' && blank}
 		<p
 			class="pointer-events-none absolute inset-x-0 top-0 m-0 font-body text-[19px] leading-(--lh) text-page-soft italic"

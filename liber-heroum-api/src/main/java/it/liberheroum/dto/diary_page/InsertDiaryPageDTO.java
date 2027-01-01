@@ -7,6 +7,6 @@ import java.util.Map;
 
 @Schema(description = "Data to create a page of a diary. The page number is assigned by the server")
 public record InsertDiaryPageDTO(
-        @Schema(description = "Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline and title (with level 1 or 2)", examples = {"{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Day one on the road to Erebor.\"}]}]}"}, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign, and continues and continued with the same code of 8 hexadecimal digits on the two halves of a paragraph cut between two pages), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)", examples = {"{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Day one on the road to Erebor.\"}]}]}"}, requiredMode = Schema.RequiredMode.REQUIRED)
         @NotEmpty Map<String, Object> content) {
 }

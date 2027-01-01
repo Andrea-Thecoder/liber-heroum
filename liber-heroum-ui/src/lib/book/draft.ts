@@ -8,6 +8,10 @@ export interface Draft {
 	baseVersion: number;
 	content: JSONContent;
 	savedAt: number;
+	tied?: boolean;
+	moved?: boolean;
+	overflow?: JSONContent[];
+	sent?: string[];
 }
 
 export interface DraftStore {
@@ -38,8 +42,8 @@ export function judgeDraft(
 		}
 		return draft.baseVersion < server.version ? 'conflict' : 'apply';
 	}
-	if (draft.pageId === null) {
-		return draft.page === total + 1 && hasText(draft.content) ? 'apply' : 'drop';
+	if (draft.pageId === null && draft.page > total) {
+		return hasText(draft.content) ? 'apply' : 'drop';
 	}
 	return draft.page <= total ? 'wait' : 'search';
 }
@@ -133,7 +137,9 @@ function isDraft(value: unknown): value is Draft {
 		typeof row['baseVersion'] === 'number' &&
 		typeof row['content'] === 'object' &&
 		row['content'] !== null &&
-		typeof row['savedAt'] === 'number'
+		typeof row['savedAt'] === 'number' &&
+		(row['overflow'] === undefined || Array.isArray(row['overflow'])) &&
+		(row['sent'] === undefined || Array.isArray(row['sent']))
 	);
 }
 
@@ -144,7 +150,11 @@ function withoutKey(row: Draft): Draft {
 		pageId: row.pageId,
 		baseVersion: row.baseVersion,
 		content: row.content,
-		savedAt: row.savedAt
+		savedAt: row.savedAt,
+		...(row.tied === true ? { tied: true } : {}),
+		...(row.moved === true ? { moved: true } : {}),
+		...(row.overflow === undefined ? {} : { overflow: row.overflow }),
+		...(row.sent === undefined ? {} : { sent: row.sent })
 	};
 }
 
@@ -208,6 +218,18 @@ export async function loadDrafts(
 		return (await openElsewhere(diaryId)) ? [] : await store.list(diaryId);
 	} catch {
 		return [];
+	}
+}
+
+export async function countDrafts(): Promise<number> {
+	if (typeof indexedDB === 'undefined') {
+		return 0;
+	}
+	try {
+		const database = await connect();
+		return await requested(database.transaction(STORE).objectStore(STORE).count());
+	} catch {
+		return 0;
 	}
 }
 

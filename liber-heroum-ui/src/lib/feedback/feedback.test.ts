@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NETWORK_MESSAGE } from '#lib/api/client.js';
+import { DEFAULT_LIMITS } from '#lib/limits/values.js';
 import {
 	addShots,
 	BAD_EMAIL_MESSAGE,
@@ -16,7 +17,6 @@ import {
 	secondsLabel,
 	sendFeedback,
 	SERVER_MESSAGE,
-	SHOT_MAX_BYTES,
 	TOO_MANY_MESSAGE,
 	type FeedbackDraft
 } from './feedback.js';
@@ -100,7 +100,7 @@ describe('addShots', () => {
 	});
 
 	it('refuses an image over 5 MB', () => {
-		const result = addShots([], [png('grande.png', SHOT_MAX_BYTES + 1)]);
+		const result = addShots([], [png('grande.png', DEFAULT_LIMITS.feedback.maxTotalBytes + 1)]);
 
 		expect(result.shots).toHaveLength(0);
 		expect(result.rejected).toContain('«grande.png» pesa più di 5 MB');

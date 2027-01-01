@@ -62,7 +62,7 @@ export interface paths {
         get?: never;
         /**
          * Update a page
-         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
+         * @description Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size. The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. The response carries the new version, to be used for the next update.
          */
         put: operations["updateDiaryPage"];
         post?: never;
@@ -71,26 +71,6 @@ export interface paths {
          * @description Deletes a page of a diary of a character owned by the logged-in user. The pages that follow are renumbered, so the numbers stay consecutive. The identifiers of the pages do not change.
          */
         delete: operations["deleteDiaryPage"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/pages/{id}/tag": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Set the tag of a page
-         * @description Replaces the tag of a page of a diary of a character owned by the logged-in user. A page has at most one tag, 1 to 30 characters without control characters; a null tag removes it. A diary can have at most 10 different tags (ignoring case): if the diary already has the tag with another case, that spelling is kept. The tag is not part of the page content: saving it does not change the version of the page. The response gives the tag the page has now (null if none).
-         */
-        put: operations["updateDiaryPageTag"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -343,13 +323,17 @@ export interface paths {
         put?: never;
         /**
          * Create a page
-         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
+         * @description Adds a page at the end of a diary of a character owned by the logged-in user. The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. The content must not exceed the configured maximum size.
          */
         post: operations["createDiaryPage"];
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Save more pages together
+         * @description Updates some pages of a diary of a character owned by the logged-in user and adds new ones at the end, all in one transaction: if one of them cannot be saved, none is. It is meant for text that moves from a page to the next, which must never be missing from both. The contents follow the same rules as the update of a single page. If a page was modified in the meantime, or pages are to be added and the diary has a different number of pages from the one the client read, nothing is saved and the response is 409. Sending the same request again is safe: pages already saved with that content are returned as they are and no page is added twice. The response lists the updated pages and then the added ones, in the order of the request, with their new versions.
+         */
+        patch: operations["saveDiaryPages"];
         trace?: never;
     };
     "/characters": {
@@ -409,7 +393,7 @@ export interface paths {
         };
         /**
          * List the diaries of a character
-         * @description Returns a page of the diaries of a character owned by the logged-in user, filtered and sorted according to the search parameters (default order: title). The tag filter keeps the diaries that have at least one page with a tag containing the given text.
+         * @description Returns a page of the diaries of a character owned by the logged-in user, filtered and sorted according to the search parameters (default order: title).
          */
         get: operations["findAllDiariesByCharacter"];
         put?: never;
@@ -524,6 +508,26 @@ export interface paths {
         patch: operations["markFeedbackAsAnswered"];
         trace?: never;
     };
+    "/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find pages by keyword
+         * @description Returns the pages of the diaries of the logged-in user that have a keyword containing the given text, ignoring case. A keyword is a text the user marked in the page (mark keyword of the content); the rest of the text is not searched. A page appears once even if several of its keywords match. With diaryId only that diary is searched. The pages are sorted from the one whose text was changed most recently.
+         */
+        get: operations["findAllDiaryPagesByKeyword"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/payments": {
         parameters: {
             query?: never;
@@ -573,9 +577,29 @@ export interface paths {
         };
         /**
          * Download a copy of all the data of the logged-in user
-         * @description Returns a ZIP archive meant to be read by a person: LEGGIMI.txt (account email and what the archive contains), the profile image, and for every character a folder with its image, its background story as storia.pdf, the PDFs of its character sheets and one PDF per diary (every page of the diary on a new sheet, with its cover image next to it); pagamenti.csv with the payments of the account (semicolon separated, for spreadsheets); per-altri-programmi/dati.json with the same texts and data in a structured format for other programs (data portability). Settings, bookmarks and page tags are not included, neither are the feedbacks (they are not linked to the account). Everything is read in a single read-only transaction, so the copy is consistent. It requires a recent login with the password (the auth_time claim of the token, app.user.export-max-auth-age, five minutes by default): otherwise it answers 401 with WWW-Authenticate error insufficient_user_authentication. The response has Content-Disposition attachment with the name liber-heroum-<date>.zip.
+         * @description Returns a ZIP archive meant to be read by a person: LEGGIMI.txt (account email and what the archive contains), the profile image, and for every character a folder with its image, its background story as storia.pdf, the PDFs of its character sheets and one PDF per diary (every page of the diary on a new sheet, with its cover image next to it); pagamenti.csv with the payments of the account (semicolon separated, for spreadsheets); per-altri-programmi/dati.json with the same texts and data in a structured format for other programs (data portability). Settings and bookmarks are not included, neither are the feedbacks (they are not linked to the account). Everything is read in a single read-only transaction, so the copy is consistent. It requires a recent login with the password (the auth_time claim of the token, app.user.export-max-auth-age, five minutes by default): otherwise it answers 401 with WWW-Authenticate error insufficient_user_authentication. The response has Content-Disposition attachment with the name liber-heroum-<date>.zip.
          */
         get: operations["getUserExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the limits
+         * @description Public endpoint, no token needed. Returns the limits the API enforces on plans, diaries, background stories, uploaded files and feedback images. The response can be cached for 5 minutes.
+         */
+        get: operations["getLimits"];
         put?: never;
         post?: never;
         delete?: never;
@@ -608,7 +632,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/diaries/{diaryId}/tags": {
+    "/diaries/{diaryId}/keywords": {
         parameters: {
             query?: never;
             header?: never;
@@ -616,10 +640,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the tags of a diary
-         * @description Returns a page of the tags used in the pages of a diary of a character owned by the logged-in user, each with the numbers of the pages that have it (a diary has at most 10 different tags). Tags that differ only by case are grouped. The tags are always sorted by the number of the first page that has them (the first tag of the diary comes first).
+         * List the keywords of a diary
+         * @description Returns the keywords marked in the pages of a diary of the logged-in user, each with the numbers of the pages that have it. Keywords that differ only by case are one, with the spelling of the first time. They are in alphabetical order and can be filtered by a text they contain.
          */
-        get: operations["findAllDiaryTagsByDiary"];
+        get: operations["findAllDiaryKeywordsByDiary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -730,7 +754,7 @@ export interface components {
         /** @description Data to update a page of a diary */
         UpdateDiaryPageDTO: {
             /**
-             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline and title (with level 1 or 2)
+             * @description New content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign, and continues and continued with the same code of 8 hexadecimal digits on the two halves of a paragraph cut between two pages), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [
@@ -796,27 +820,6 @@ export interface components {
              * @example 3
              */
             version?: number;
-            /**
-             * @description Tag of the page, null if the page has no tag
-             * @example combat
-             */
-            tag?: string | null;
-        };
-        /** @description Tag of a page of a diary. It replaces the tag the page has now */
-        UpdateDiaryPageTagDTO: {
-            /**
-             * @description New tag of the page, 1 to 30 characters without control characters, or null to remove the tag. Surrounding spaces are removed. A diary can have at most 10 different tags (ignoring case): if the diary already has the tag with another case, that spelling is kept
-             * @example combat
-             */
-            tag?: string | null;
-        };
-        /** @description Tag of a page of a diary */
-        DetailDiaryPageTagDTO: {
-            /**
-             * @description Tag of the page, null if the page has no tag
-             * @example combat
-             */
-            tag?: string | null;
         };
         /** @description Generic single-item response envelope used by all non-paginated endpoints */
         SimpleResultDTOString: {
@@ -1125,7 +1128,7 @@ export interface components {
         /** @description Data to create a page of a diary. The page number is assigned by the server */
         InsertDiaryPageDTO: {
             /**
-             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline and title (with level 1 or 2)
+             * @description Content of the page as a rich text document (JSON). Only the nodes and marks of the diary editor are accepted: doc, paragraph (with textAlign, and continues and continued with the same code of 8 hexadecimal digits on the two halves of a paragraph cut between two pages), blockquote, bulletList, orderedList (with start and type), listItem, horizontalRule, hardBreak and text, with the marks bold, italic, underline, title (with level 1 or 2), textColor (a color of the palette) and keyword (at most 100 characters each and 20 per page)
              * @example {
              *       "type": "doc",
              *       "content": [
@@ -1308,6 +1311,126 @@ export interface components {
             createdAt?: string;
             /** @description Images attached to the feedback (empty list if none) */
             attachments?: components["schemas"]["AttachmentFeedbackDTO"][];
+        };
+        /** @description Pages of a diary to save together, for example because some text moved from one to the next: all of them are saved or none */
+        SaveDiaryPagesDTO: {
+            /**
+             * Format: int32
+             * @description Number of pages of the diary the client last read. The pages to add go right after them
+             * @example 2
+             */
+            pageCount: number;
+            /** @description Pages that already exist and have a new content */
+            updated: components["schemas"]["UpdatedPage"][];
+            /** @description Pages to add at the end of the diary, in order */
+            added: components["schemas"]["InsertDiaryPageDTO"][];
+        };
+        /** @description New content of an existing page */
+        UpdatedPage: {
+            /**
+             * Format: uuid
+             * @description Page identifier
+             * @example 7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45
+             */
+            id: string;
+            /**
+             * @description New content of the page as a rich text document (JSON), with the same rules as the update of a single page
+             * @example {
+             *       "type": "doc",
+             *       "content": [
+             *         {
+             *           "type": "paragraph",
+             *           "content": [
+             *             {
+             *               "type": "text",
+             *               "text": "Day one on the road to Erebor."
+             *             }
+             *           ]
+             *         }
+             *       ]
+             *     }
+             */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description Version of the page the client last read
+             * @example 3
+             */
+            version: number;
+            /**
+             * @description True if the user did not write in this page and only received or gave text because the pages shifted: the date of the last change of its text stays the same
+             * @default false
+             * @example false
+             */
+            moved: boolean;
+        };
+        /** @description A page found by keyword, with the diary and the character it belongs to */
+        BaseKeywordPageDTO: {
+            /**
+             * Format: uuid
+             * @description Page identifier
+             * @example 7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45
+             */
+            id?: string;
+            /**
+             * Format: int32
+             * @description Page number inside the diary
+             * @example 7
+             */
+            pageNumber?: number;
+            /**
+             * Format: date-time
+             * @description When the text of the page was last changed
+             * @example 2026-11-12T20:14:00Z
+             */
+            contentUpdatedAt?: string;
+            /**
+             * Format: uuid
+             * @description Identifier of the diary of the page
+             * @example 5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4
+             */
+            diaryId?: string;
+            /**
+             * @description Title of the diary of the page
+             * @example The road north
+             */
+            diaryTitle?: string;
+            /**
+             * @description Name of the character the diary belongs to
+             * @example Aragorn
+             */
+            characterName?: string;
+        };
+        /** @description Generic paginated response envelope used by all list endpoints */
+        PagedResultDTOBaseKeywordPageDTO: {
+            /** @description Current page of items */
+            list?: components["schemas"]["BaseKeywordPageDTO"][];
+            /**
+             * Format: int64
+             * @description Total number of rows matching the query across all pages
+             * @example 243
+             */
+            totalRows?: number;
+            /**
+             * Format: int32
+             * @description Total number of available pages based on pageSize
+             * @example 3
+             */
+            totalPages?: number;
+            /**
+             * Format: int32
+             * @description Maximum number of items returned per page
+             * @example 100
+             */
+            pageSize?: number;
+            /**
+             * Format: int32
+             * @description Current page number (1-based)
+             * @example 1
+             */
+            page?: number;
         };
         /** @description The logged-in user */
         DetailAppUserDTO: {
@@ -1492,6 +1615,100 @@ export interface components {
              */
             customerCountry?: string | null;
         };
+        /** @description Limits of the background story of a character */
+        BackgroundLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Characters of the story
+             * @example 50000
+             */
+            maxTextLength?: number;
+        };
+        /** @description Limits of a diary */
+        DiaryLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Pages of a diary
+             * @example 100
+             */
+            maxPages?: number;
+            /**
+             * Format: int32
+             * @description Keywords of a page
+             * @example 20
+             */
+            maxKeywordsPerPage?: number;
+            /**
+             * Format: int32
+             * @description Characters of a keyword
+             * @example 100
+             */
+            maxKeywordLength?: number;
+        };
+        /** @description Limits of the images of a feedback */
+        FeedbackLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Images of a feedback
+             * @example 3
+             */
+            maxFiles?: number;
+            /**
+             * Format: int64
+             * @description Bytes of all the images of a feedback together
+             * @example 5242880
+             */
+            maxTotalBytes?: number;
+        };
+        /** @description Limits enforced by the API, to be shown by the clients. Sizes are in bytes */
+        LimitsDTO: {
+            plans?: components["schemas"]["PlansLimitsDTO"];
+            diary?: components["schemas"]["DiaryLimitsDTO"];
+            background?: components["schemas"]["BackgroundLimitsDTO"];
+            upload?: components["schemas"]["UploadLimitsDTO"];
+            feedback?: components["schemas"]["FeedbackLimitsDTO"];
+        };
+        /** @description Limits of a plan */
+        PlanLimitsDTO: {
+            /**
+             * Format: int32
+             * @description Characters of the account, players and masters together. Null if unlimited
+             * @example 3
+             */
+            maxCharacters?: number | null;
+            /**
+             * Format: int32
+             * @description Diaries of each character. Null if unlimited
+             * @example 3
+             */
+            maxDiariesPerCharacter?: number | null;
+            /**
+             * Format: int32
+             * @description PDF sheets of each character
+             * @example 1
+             */
+            maxSheetsPerCharacter?: number;
+            /**
+             * Format: int64
+             * @description Bytes for all the files of the account
+             * @example 104857600
+             */
+            maxStorageBytes?: number;
+        };
+        /** @description Limits of each plan */
+        PlansLimitsDTO: {
+            free?: components["schemas"]["PlanLimitsDTO"];
+            premium?: components["schemas"]["PlanLimitsDTO"];
+        };
+        /** @description Limits of the uploaded files */
+        UploadLimitsDTO: {
+            /**
+             * Format: int64
+             * @description Bytes of a single file
+             * @example 10485760
+             */
+            maxFileBytes?: number;
+        };
         /** @description Summary of a feedback, as shown in the list */
         BaseFeedbackDTO: {
             /**
@@ -1558,20 +1775,10 @@ export interface components {
              */
             page?: number;
         };
-        /** @description A tag of a diary with the pages that have it, used in the list of the tags of a diary */
-        BaseDiaryTagDTO: {
-            /**
-             * @description Tag as written on the first page that has it. Tags that differ only by case are grouped
-             * @example combat
-             */
-            name?: string;
-            /** @description Numbers of the pages of the diary that have the tag, in ascending order */
-            pageNumbers?: number[];
-        };
         /** @description Generic paginated response envelope used by all list endpoints */
-        PagedResultDTOBaseDiaryTagDTO: {
+        PagedResultDTOBaseDiaryPageDTO: {
             /** @description Current page of items */
-            list?: components["schemas"]["BaseDiaryTagDTO"][];
+            list?: components["schemas"]["BaseDiaryPageDTO"][];
             /**
              * Format: int64
              * @description Total number of rows matching the query across all pages
@@ -1597,10 +1804,20 @@ export interface components {
              */
             page?: number;
         };
+        /** @description A keyword of a diary with the pages that have it, used in the list of the keywords of a diary */
+        BaseDiaryKeywordDTO: {
+            /**
+             * @description Keyword as written the first time it appears in the diary. Keywords that differ only by case are grouped
+             * @example 5 March 1999
+             */
+            keyword?: string;
+            /** @description Numbers of the pages of the diary that have the keyword, in ascending order */
+            pageNumbers?: number[];
+        };
         /** @description Generic paginated response envelope used by all list endpoints */
-        PagedResultDTOBaseDiaryPageDTO: {
+        PagedResultDTOBaseDiaryKeywordDTO: {
             /** @description Current page of items */
-            list?: components["schemas"]["BaseDiaryPageDTO"][];
+            list?: components["schemas"]["BaseDiaryKeywordDTO"][];
             /**
              * Format: int64
              * @description Total number of rows matching the query across all pages
@@ -2245,68 +2462,6 @@ export interface operations {
             };
             /** @description A page of the diary was modified at the same time by another request: nothing is deleted, try again */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExceptionResponse"];
-                };
-            };
-        };
-    };
-    updateDiaryPageTag: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /**
-                 * @description Page identifier
-                 * @example 7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45
-                 */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateDiaryPageTagDTO"];
-            };
-        };
-        responses: {
-            /** @description Tag replaced, with the tag the page has now */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DetailDiaryPageTagDTO"];
-                };
-            };
-            /** @description Invalid request body (blank or too long tag, control characters, characters that cannot be stored), a new tag when the diary already has 10 different tags, or page identifier that is not a UUID */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExceptionResponse"];
-                };
-            };
-            /** @description Missing, expired or invalid token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The user has neither the user nor the admin role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Page not found, its character is owned by another user, or the page was deleted at the same time */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3853,6 +4008,77 @@ export interface operations {
             };
         };
     };
+    saveDiaryPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identifier of the diary the pages belong to
+                 * @example 5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4
+                 */
+                diaryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDiaryPagesDTO"];
+            };
+        };
+        responses: {
+            /** @description Pages saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseDiaryPageDTO"][];
+                };
+            };
+            /** @description Invalid request body (no page, same page twice, empty content or missing version), content that is not a valid diary document or is too large, diary full (100 pages), or diary identifier that is not a UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has neither the user nor the admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diary not found, its character is owned by another user, or one of the pages is not in the diary */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description A page was modified or the number of pages changed in the meantime: nothing is saved and the pages must be read again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+        };
+    };
     findAllGameCharacters: {
         parameters: {
             query?: {
@@ -4121,8 +4347,6 @@ export interface operations {
             query?: {
                 /** @description Case-insensitive text contained in the diary title */
                 title?: string;
-                /** @description Case-insensitive text contained in a tag of at least one page of the diary */
-                tag?: string;
                 /** @description Page number (1-based) */
                 page?: number;
                 /** @description Number of results per page */
@@ -4575,6 +4799,67 @@ export interface operations {
             };
         };
     };
+    findAllDiaryPagesByKeyword: {
+        parameters: {
+            query: {
+                /** @description Case-insensitive text contained in a keyword of the page */
+                keyword: string;
+                /** @description Diary to search in. Without it the search covers all the diaries of the logged-in user */
+                diaryId?: string;
+                /** @description Page number (1-based) */
+                page?: number;
+                /** @description Number of results per page */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of the pages found (empty list if none) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedResultDTOBaseKeywordPageDTO"];
+                };
+            };
+            /** @description Invalid search parameters (for example missing or blank keyword, keyword longer than 100 characters, page below 1, size above 100, or diary identifier that is not a UUID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has neither the user nor the admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diary not found, or its character is owned by another user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+        };
+    };
     findAllPayments: {
         parameters: {
             query?: {
@@ -4725,6 +5010,26 @@ export interface operations {
             };
         };
     };
+    getLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The limits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitsDTO"];
+                };
+            };
+        };
+    };
     getFeedbackById: {
         parameters: {
             query?: never;
@@ -4841,11 +5146,11 @@ export interface operations {
             };
         };
     };
-    findAllDiaryTagsByDiary: {
+    findAllDiaryKeywordsByDiary: {
         parameters: {
             query?: {
-                /** @description Case-insensitive text contained in the tag */
-                name?: string;
+                /** @description Case-insensitive text contained in the keyword. Without it all the keywords of the diary are returned */
+                keyword?: string;
                 /** @description Page number (1-based) */
                 page?: number;
                 /** @description Number of results per page */
@@ -4855,7 +5160,7 @@ export interface operations {
             path: {
                 /**
                  * @description Diary identifier
-                 * @example 5c1e8a42-93d7-4f0b-8a16-0d6b7e2f9a31
+                 * @example 5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4
                  */
                 diaryId: string;
             };
@@ -4863,16 +5168,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Page of tags of the diary (empty list if none) */
+            /** @description Page of the keywords of the diary (empty list if none) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PagedResultDTOBaseDiaryTagDTO"];
+                    "application/json": components["schemas"]["PagedResultDTOBaseDiaryKeywordDTO"];
                 };
             };
-            /** @description Invalid search parameters (for example page below 1, size above 100 or name longer than 30 characters), or diary identifier that is not a UUID */
+            /** @description Keyword too long or with characters that cannot be stored, invalid pagination (page below 1, size outside 1-100) or diary identifier that is not a UUID */
             400: {
                 headers: {
                     [name: string]: unknown;

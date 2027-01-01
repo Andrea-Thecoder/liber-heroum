@@ -36,6 +36,34 @@ describe('account closing', () => {
 		expect(rememberNotice).toHaveBeenCalledWith(ACCOUNT_DELETED);
 	});
 
+	it('forgets where the tutorial was on this device', async () => {
+		const kept = new Map([['lh.tutorial', '{"user":"lyra"}']]);
+		vi.stubGlobal('localStorage', { removeItem: (key: string) => kept.delete(key) });
+
+		await closeAccount();
+
+		expect([...kept.keys()]).toEqual([]);
+	});
+
+	it('forgets the pages to tidy up of every diary and nothing else', async () => {
+		const kept = new Map([
+			['lh.crowded:d1', '[3]'],
+			['lh.altro', 'resta'],
+			['lh.crowded:d2', '[5,6]']
+		]);
+		vi.stubGlobal('localStorage', {
+			get length() {
+				return kept.size;
+			},
+			key: (index: number) => [...kept.keys()][index] ?? null,
+			removeItem: (key: string) => kept.delete(key)
+		});
+
+		await closeAccount();
+
+		expect([...kept.keys()]).toEqual(['lh.altro']);
+	});
+
 	it('goes back to the home without passing through the login page', async () => {
 		await closeAccount();
 

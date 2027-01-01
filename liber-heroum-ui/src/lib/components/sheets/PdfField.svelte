@@ -1,7 +1,8 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { checkSheetFile, MAX_SHEET_LABEL } from '#lib/sheets/format.js';
+	import { fillText } from '#lib/limits/text.js';
+	import { checkSheetFile } from '#lib/sheets/format.js';
 
 	interface Current {
 		name: string;
@@ -127,7 +128,9 @@
 		class="sr-only"
 		tabindex="-1"
 	/>
-	<p class="mx-0 mt-2 mb-0 text-base text-soft">Solo file PDF, fino a {MAX_SHEET_LABEL}.</p>
+	<p class="mx-0 mt-2 mb-0 text-base text-soft">
+		{fillText('Solo file PDF, fino a {maxSheetSize}.')}
+	</p>
 	{#if message !== null}
 		<p id={errorId} role="alert" class="mx-0 mt-1.5 mb-0 text-base text-label">{message}</p>
 	{/if}

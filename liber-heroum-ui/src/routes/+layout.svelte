@@ -3,6 +3,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { errorNotice } from '#lib/ui/error-notice.svelte.js';
 	import { recallError, recallNotice } from '#lib/ui/flash-error.js';
 	import type { LayoutProps } from './$types';
@@ -10,6 +11,7 @@
 	let { children }: LayoutProps = $props();
 
 	onMount(() => {
+		void siteLimits.load();
 		const message = recallError();
 		if (message !== null) {
 			errorNotice.show(message, true);

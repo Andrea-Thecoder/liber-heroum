@@ -1,6 +1,7 @@
 package it.liberheroum.unit.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -53,7 +54,7 @@ class DiaryPageControllerTest {
     }
 
     private BaseDiaryPageDTO page(int number, long version) {
-        return new BaseDiaryPageDTO(PAGE_ID, (short) number, CONTENT, version, null);
+        return new BaseDiaryPageDTO(PAGE_ID, (short) number, CONTENT, version);
     }
 
     @Test
@@ -133,5 +134,25 @@ class DiaryPageControllerTest {
 
         assertThat(result).bodyJson().extractingPath("$.message").isEqualTo("Page deleted");
         verify(service).deleteDiaryPage(PAGE_ID);
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidSaveBodies")
+    void saveDiaryPages_invalidBody_returnsBadRequestOnFieldWithoutCallingService(String body, String field) {
+        MvcTestResult result = mvc.patch().uri("/diaries/{diaryId}/pages", DIARY_ID)
+                .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.violations[0].field").isEqualTo(field);
+        verifyNoInteractions(service);
+    }
+
+    static Stream<Arguments> invalidSaveBodies() {
+        String page = "{\"id\":\"" + PAGE_ID + "\",\"content\":" + CONTENT_JSON + ",\"version\":4}";
+        return Stream.of(
+                argumentSet("no page", "{\"pageCount\":1,\"updated\":[],\"added\":[]}", "pagesValid"),
+                argumentSet("same page twice", "{\"pageCount\":1,\"updated\":[" + page + "," + page + "],\"added\":[]}", "pagesValid"),
+                argumentSet("missing page count", "{\"updated\":[" + page + "],\"added\":[]}", "pageCount"),
+                argumentSet("missing version", "{\"pageCount\":1,\"updated\":[{\"id\":\"" + PAGE_ID + "\",\"content\":" + CONTENT_JSON + "}],\"added\":[]}", "updated[0].version"),
+                argumentSet("empty content of an added page", "{\"pageCount\":1,\"updated\":[],\"added\":[{\"content\":{}}]}", "added[0].content"));
     }
 }

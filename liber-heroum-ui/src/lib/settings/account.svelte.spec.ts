@@ -11,6 +11,7 @@ function storedTheme(): string | null {
 }
 
 import { profileAvatar } from '#lib/profile/avatar.svelte.js';
+import { tutorial } from '#lib/tutorial/tutorial.svelte.js';
 import { AccountSync } from '#lib/settings/account.js';
 
 function freshSync(): () => Promise<void> {
@@ -78,6 +79,16 @@ describe('AccountSync', () => {
 		await sync();
 
 		expect(profileAvatar.url).toBe('http://img.test/a.png');
+	});
+
+	it('does not offer the tutorial again to who already saw it', async () => {
+		api.GET.mockResolvedValue({ data: { settings: { tutorial: { offered: true } } } });
+		const sync = freshSync();
+		tutorial.enter('/(app)/characters');
+
+		await sync();
+
+		expect(tutorial.offering).toBe(false);
 	});
 
 	it('has no profile image when the account has none', async () => {

@@ -118,6 +118,8 @@ Il backend controlla i limiti a ogni creazione, leggendo dal database se l'utent
 | `app.plan.free.max-storage` | `100MB` (tutti i file dell'account: immagini e PDF) |
 | `app.plan.premium.max-storage` | `5GB` |
 
+Il sito legge questi e gli altri limiti da `GET /limits` (pubblico, cache di 5 minuti).
+
 ### Proprietà principali
 
 | Proprietà | Valore locale | Significato |
@@ -139,7 +141,7 @@ Panoramica delle directory principali dell'applicativo:
 | Directory | Contenuto |
 |---|---|
 | `/docker-compose` | Tutti i file necessari per l'avvio dei container Docker e la loro inizializzazione per far partire il progetto in locale. |
-| `/resources/dbinit/postgres` | Le migrazioni che ***Flyway*** esegue all'avvio dell'applicativo: `V1.0__schema.sql` (tabelle, chiavi esterne e indici, generata da `GenerateDbMigration` a partire dalle entity) e `V1.1__constraints.sql` (vincoli e indici scritti a mano che il generatore non produce), `V1.2__drop_app_user_email.sql` (toglie l'email dagli utenti). |
+| `/resources/dbinit/postgres` | Le migrazioni che ***Flyway*** esegue all'avvio dell'applicativo: `V1.0__schema.sql` (tabelle, chiavi esterne e indici, generata da `GenerateDbMigration` a partire dalle entity) e `V1.1__constraints.sql` (vincoli e indici scritti a mano che il generatore non produce), `V1.2__drop_app_user_email.sql` (toglie l'email dagli utenti) e `V1.3__diary_page_keywords.sql` (parole chiave e data del testo delle pagine). |
 | `/java/.../controller` | Le classi che espongono gli endpoint dell'applicativo. |
 | `/java/.../config` | Le classi di configurazione dell'applicativo. |
 | `/java/.../dto` | I `Data Transfer Object` utilizzati per lo scambio dati tra i componenti. |

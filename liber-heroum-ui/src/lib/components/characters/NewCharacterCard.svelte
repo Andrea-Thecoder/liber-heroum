@@ -9,4 +9,9 @@
 	let { title, onclick }: Props = $props();
 </script>
 
-<NewCard {title} description="Un nome, un volto e la campagna a cui appartiene." {onclick} />
+<NewCard
+	{title}
+	description="Un nome, un volto e la campagna a cui appartiene."
+	tour="new-character"
+	{onclick}
+/>

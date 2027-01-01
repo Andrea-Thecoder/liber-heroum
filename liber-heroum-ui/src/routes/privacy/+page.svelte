@@ -11,8 +11,8 @@
 	import OrnamentRule from '#lib/components/ui/OrnamentRule.svelte';
 	import { getPrivacyContact } from '#lib/env.js';
 
-	const UPDATED_ISO = '2026-12-30';
-	const UPDATED_LABEL = '30 dicembre 2026';
+	const UPDATED_ISO = '2027-01-01';
+	const UPDATED_LABEL = '1 gennaio 2027';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -38,7 +38,7 @@
 		{
 			term: 'Profilo e contenuti',
 			detail:
-				'Le impostazioni e tutto ciò che scrivi o carichi: personaggi, storie, schede, diari, pagine, tag, immagini e PDF. Servono a salvarli e a mostrarteli. Base giuridica: esecuzione del servizio (art. 6, par. 1, lett. b, GDPR).'
+				'Le impostazioni, se hai già visto il tutorial, i capitoli che hai completato e tutto ciò che scrivi o carichi: personaggi, storie, schede, diari, pagine, immagini e PDF. Servono a salvarli e a mostrarteli. Base giuridica: esecuzione del servizio (art. 6, par. 1, lett. b, GDPR).'
 		},
 		{
 			term: 'Dati tecnici',
@@ -56,16 +56,27 @@
 		{
 			term: 'Sessione di accesso',
 			detail:
-				'I codici di accesso e i dati dell’account, mai la password. Con «Ricordami» restano anche dopo aver chiuso il browser (localStorage), altrimenti fino alla chiusura della scheda (sessionStorage). Si cancellano con «Esci».'
+				'I codici di accesso e i dati dell’account, mai la password. Solo se scegli «Ricordami» restano anche dopo aver chiuso il browser (localStorage), finché non esci; altrimenti fino alla chiusura della scheda (sessionStorage). Si cancellano con «Esci».'
 		},
 		{
 			term: 'Tema',
-			detail: 'Il cookie lh-theme ricorda se preferisci il tema chiaro o scuro.'
+			detail:
+				'Il cookie lh-theme ricorda se hai scelto il tema chiaro o scuro. Dura un anno, che riparte quando cambi tema o rientri nell’app. Si cancella se scegli «Sistema».'
 		},
 		{
 			term: 'Bozze delle pagine',
 			detail:
-				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Si cancella quando la pagina è salvata o quando esci con «Esci». Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Resta anche se chiudi il browser, così ritrovi il testo quando riapri il diario da qui. Si cancella quando la pagina è salvata o quando esci con «Esci»: se c’è testo non ancora salvato, prima te lo chiedo. Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+		},
+		{
+			term: 'Pagine da risistemare',
+			detail:
+				'I numeri delle pagine di un diario che hanno ricevuto testo dalla pagina prima (localStorage), senza il loro contenuto. Servono a segnalarti le pagine da rivedere. Non hanno una scadenza: si cancellano quando apri quelle pagine o elimini l’account.'
+		},
+		{
+			term: 'Tutorial',
+			detail:
+				'Solo se avvii un capitolo del tutorial: il punto a cui sei arrivato e il codice del tuo account (localStorage), per riprendere da lì. Non ha una scadenza: si cancella quando finisci il capitolo, esci dal tutorial o elimini l’account.'
 		},
 		{
 			term: 'Note temporanee',

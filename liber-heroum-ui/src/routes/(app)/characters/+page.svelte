@@ -10,7 +10,7 @@
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
 	import LimitReachedCard from '#lib/components/ui/LimitReachedCard.svelte';
-	import { getPlanLimits } from '#lib/env.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { limitDescription, reachedLimit } from '#lib/plan/limits.js';
 	import { accountPlan } from '#lib/plan/plan.svelte.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -44,10 +44,9 @@
 
 	const area = $derived(areaChoice.value);
 	const campaigns = $derived(area === 'campaigns');
-	const limits = getPlanLimits();
 	const characterLimit = $derived(
 		list.status === 'ready' && !list.hasFilters
-			? reachedLimit('characters', accountPlan.premium, list.totalRows, limits)
+			? reachedLimit('characters', accountPlan.premium, list.totalRows, siteLimits.value.plans)
 			: undefined
 	);
 	const firstTime = $derived(
@@ -214,6 +213,7 @@
 						<NewCharacterCard title="Nuovo personaggio" onclick={openDialog} />
 					{:else}
 						<LimitReachedCard
+							tour="characters-full"
 							description={limitDescription(
 								'characters',
 								characterLimit,

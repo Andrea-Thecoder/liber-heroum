@@ -1,4 +1,4 @@
-import { MAX_SHEET_LABEL } from '#lib/sheets/format.js';
+import { fillText, limitValues } from '#lib/limits/text.js';
 
 export interface FaqItem {
 	question: string;
@@ -11,7 +11,7 @@ export interface FaqGroup {
 	items: readonly FaqItem[];
 }
 
-export const FAQ_GROUPS: readonly FaqGroup[] = [
+const GROUPS: readonly FaqGroup[] = [
 	{
 		id: 'iniziare',
 		title: 'Per cominciare',
@@ -45,7 +45,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Quante pagine può avere un diario?',
 				answer:
-					'Fino a cento. Non devi aggiungerle tu: quando una pagina è piena, si apre la successiva.'
+					'Fino a {maxPages}. Non devi aggiungerle tu: quando una pagina è piena, si apre la successiva.'
 			},
 			{
 				question: 'Come si formatta il testo?',
@@ -70,7 +70,8 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 		items: [
 			{
 				question: 'Posso caricare la scheda del mio personaggio?',
-				answer: `Sì, in PDF e fino a ${MAX_SHEET_LABEL}. Apri il personaggio e vai in «Schede del personaggio». Quante puoi tenerne dipende dal piano: i numeri sono nella pagina Piani.`
+				answer:
+					'Sì, in PDF e fino a {maxSheetSize}. Apri il personaggio e vai in «Schede del personaggio». Quante puoi tenerne dipende dal piano: i numeri sono nella pagina Piani.'
 			},
 			{
 				question: 'Posso compilare la scheda dentro l’app?',
@@ -121,7 +122,7 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Cosa resta gratis?',
 				answer:
-					'Scrivere i diari, usare i tag e caricare e compilare le schede. Ci sono dei limiti sul numero di personaggi, diari e schede e sullo spazio per i file: li trovi tutti nella pagina Piani.'
+					'Scrivere i diari, segnare le parole chiave e caricare e compilare le schede. Ci sono dei limiti sul numero di personaggi, diari e schede e sullo spazio per i file: li trovi tutti nella pagina Piani.'
 			},
 			{
 				question: 'Cosa succede se raggiungo un limite?',
@@ -131,6 +132,20 @@ export const FAQ_GROUPS: readonly FaqGroup[] = [
 		]
 	}
 ];
+
+export function fillFaq(groups: readonly FaqGroup[], values = limitValues()): FaqGroup[] {
+	return groups.map((group) => ({
+		...group,
+		items: group.items.map((item) => ({
+			question: fillText(item.question, values),
+			answer: fillText(item.answer, values)
+		}))
+	}));
+}
+
+export function currentFaq(): FaqGroup[] {
+	return fillFaq(GROUPS);
+}
 
 function normalize(text: string): string {
 	return text

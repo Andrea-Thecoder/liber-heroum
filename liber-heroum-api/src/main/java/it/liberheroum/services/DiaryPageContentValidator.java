@@ -7,10 +7,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Component
 @RequiredArgsConstructor
@@ -31,19 +33,24 @@ public class DiaryPageContentValidator {
     private static final String UNDERLINE = "underline";
     private static final String TITLE = "title";
     private static final String TEXT_COLOR = "textColor";
+    private static final String KEYWORD = "keyword";
 
     private static final Set<String> NODE_KEYS = Set.of("type", "content", "attrs", "marks", "text");
     private static final Set<String> MARK_KEYS = Set.of("type", "attrs");
     private static final Set<String> BLOCKS = Set.of(PARAGRAPH, BLOCKQUOTE, BULLET_LIST, ORDERED_LIST, HORIZONTAL_RULE);
     private static final Set<String> INLINES = Set.of(TEXT, HARD_BREAK);
     private static final Set<String> MARKS = Set.of(BOLD, ITALIC, UNDERLINE, TITLE, TEXT_COLOR);
+    private static final Set<String> MARKS_WITH_KEYWORD = Set.of(BOLD, ITALIC, UNDERLINE, TITLE, TEXT_COLOR, KEYWORD);
+    private static final Rules DIARY = new Rules(MARKS_WITH_KEYWORD, Set.of("textAlign", "continues", "continued"));
+    private static final Rules BACKGROUND = new Rules(MARKS, Set.of("textAlign"));
+    private static final Pattern LINK = Pattern.compile("[0-9a-f]{8}");
     private static final Set<String> TEXT_ALIGNMENTS = Set.of("left", "center", "right", "justify");
     private static final Set<String> LIST_TYPES = Set.of("1", "a", "A", "i", "I");
     private static final Set<String> TEXT_COLORS = Set.of("red", "orange", "green", "teal", "blue", "purple", "magenta", "brown");
 
     private static final Map<String, NodeSpec> NODES = Map.of(
             DOC, new NodeSpec(BLOCKS, 1, null, false, Set.of()),
-            PARAGRAPH, new NodeSpec(INLINES, 0, null, false, Set.of("textAlign")),
+            PARAGRAPH, new NodeSpec(INLINES, 0, null, false, Set.of()),
             BLOCKQUOTE, new NodeSpec(BLOCKS, 1, null, false, Set.of()),
             BULLET_LIST, new NodeSpec(Set.of(LIST_ITEM), 1, null, false, Set.of()),
             ORDERED_LIST, new NodeSpec(Set.of(LIST_ITEM), 1, null, false, Set.of("start", "type")),
@@ -55,10 +62,56 @@ public class DiaryPageContentValidator {
     private final DiaryPageConfig config;
 
     public void validate(Map<String, Object> content) {
-        validateNode(content, "$", 1, true);
+        validateNode(content, "$", 1, true, DIARY);
+        validateKeywords(content);
     }
 
-    private void validateNode(Object value, String path, int depth, boolean root) {
+    public void validateWithoutKeywords(Map<String, Object> content) {
+        validateNode(content, "$", 1, true, BACKGROUND);
+    }
+
+    private void validateKeywords(Map<?, ?> content) {
+        List<String> keywords = new ArrayList<>();
+        collectKeywords(content, keywords);
+        if (keywords.size() > config.getMaxKeywordsPerPage()) {
+            throw new ServiceException("A page can have at most " + config.getMaxKeywordsPerPage() + " keywords");
+        }
+        if (keywords.stream().anyMatch(keyword -> keyword.length() > config.getMaxKeywordLength())) {
+            throw new ServiceException("A keyword can have at most " + config.getMaxKeywordLength() + " characters");
+        }
+    }
+
+    /** Pezzi segnati e vicini sono una sola parola chiave, come nella funzione diary_page_keywords del database. */
+    private static void collectKeywords(Map<?, ?> node, List<String> keywords) {
+        if (!(node.get("content") instanceof List<?> children)) {
+            return;
+        }
+        StringBuilder current = new StringBuilder();
+        for (Object item : children) {
+            Map<?, ?> child = (Map<?, ?>) item;
+            if (child.get("text") instanceof String text && hasKeyword(child)) {
+                current.append(text);
+                continue;
+            }
+            addKeyword(current, keywords);
+            collectKeywords(child, keywords);
+        }
+        addKeyword(current, keywords);
+    }
+
+    private static void addKeyword(StringBuilder current, List<String> keywords) {
+        if (!current.isEmpty()) {
+            keywords.add(current.toString());
+            current.setLength(0);
+        }
+    }
+
+    private static boolean hasKeyword(Map<?, ?> node) {
+        return node.get("marks") instanceof List<?> marks
+                && marks.stream().anyMatch(mark -> mark instanceof Map<?, ?> map && KEYWORD.equals(map.get("type")));
+    }
+
+    private void validateNode(Object value, String path, int depth, boolean root, Rules rules) {
         if (!(value instanceof Map<?, ?> node)) {
             throw invalid(path, "a node must be an object");
         }
@@ -73,22 +126,26 @@ public class DiaryPageContentValidator {
             throw invalid(path, root ? "the root must be a doc" : "a doc cannot be nested");
         }
         NodeSpec spec = NODES.get(type);
-        validateAttrs(type, node, path, spec);
-        validateMarks(node, path, spec);
+        validateAttrs(type, node, path, PARAGRAPH.equals(type) ? rules.paragraphAttrs() : spec.attrKeys());
+        validateMarks(node, path, spec, rules);
         validateText(type, node, path);
-        validateChildren(type, node, path, depth, spec);
+        validateChildren(type, node, path, depth, spec, rules);
     }
 
-    private void validateAttrs(String type, Map<?, ?> node, String path, NodeSpec spec) {
+    private void validateAttrs(String type, Map<?, ?> node, String path, Set<String> allowed) {
         if (!node.containsKey("attrs")) {
             return;
         }
         if (!(node.get("attrs") instanceof Map<?, ?> attrs)) {
             throw invalid(path, "attrs must be an object");
         }
-        requireKeys(attrs, spec.attrKeys(), path + ".attrs");
+        requireKeys(attrs, allowed, path + ".attrs");
         switch (type) {
-            case PARAGRAPH -> requireNullOr(attrs, "textAlign", TEXT_ALIGNMENTS, path);
+            case PARAGRAPH -> {
+                requireNullOr(attrs, "textAlign", TEXT_ALIGNMENTS, path);
+                requireNullOrLink(attrs, "continues", path);
+                requireNullOrLink(attrs, "continued", path);
+            }
             case ORDERED_LIST -> {
                 requireNullOr(attrs, "type", LIST_TYPES, path);
                 if (attrs.get("start") != null && !isInteger(attrs.get("start"))) {
@@ -100,7 +157,7 @@ public class DiaryPageContentValidator {
         }
     }
 
-    private void validateMarks(Map<?, ?> node, String path, NodeSpec spec) {
+    private void validateMarks(Map<?, ?> node, String path, NodeSpec spec, Rules rules) {
         if (!node.containsKey("marks")) {
             return;
         }
@@ -117,7 +174,7 @@ public class DiaryPageContentValidator {
                 throw invalid(markPath, "a mark must be an object");
             }
             requireKeys(mark, MARK_KEYS, markPath);
-            if (!(mark.get("type") instanceof String markType) || !MARKS.contains(markType)) {
+            if (!(mark.get("type") instanceof String markType) || !rules.marks().contains(markType)) {
                 throw invalid(markPath, "unknown mark type");
             }
             if (!seen.add(markType)) {
@@ -169,7 +226,7 @@ public class DiaryPageContentValidator {
         }
     }
 
-    private void validateChildren(String type, Map<?, ?> node, String path, int depth, NodeSpec spec) {
+    private void validateChildren(String type, Map<?, ?> node, String path, int depth, NodeSpec spec, Rules rules) {
         if (!node.containsKey("content")) {
             if (spec.minChildren() > 0) {
                 throw invalid(path, "content is required");
@@ -193,13 +250,21 @@ public class DiaryPageContentValidator {
                     throw invalid(childPath, "a " + type + " must start with a " + spec.firstChild());
                 }
             }
-            validateNode(children.get(i), childPath, depth + 1, false);
+            validateNode(children.get(i), childPath, depth + 1, false, rules);
         }
     }
 
     private static void requireNullOr(Map<?, ?> attrs, String key, Set<String> allowed, String path) {
         Object value = attrs.get(key);
         if (value != null && !(value instanceof String text && allowed.contains(text))) {
+            throw invalid(path + ".attrs", key + " has a value that is not allowed");
+        }
+    }
+
+    /** Le due meta' di un paragrafo tagliato fra due pagine hanno lo stesso codice: "continues" la prima, "continued" la seconda. */
+    private static void requireNullOrLink(Map<?, ?> attrs, String key, String path) {
+        Object value = attrs.get(key);
+        if (value != null && !(value instanceof String text && LINK.matcher(text).matches())) {
             throw invalid(path + ".attrs", key + " has a value that is not allowed");
         }
     }
@@ -236,6 +301,9 @@ public class DiaryPageContentValidator {
 
     private static ServiceException invalid(String path, String reason) {
         return new ServiceException("Invalid page content at " + path + ": " + reason);
+    }
+
+    private record Rules(Set<String> marks, Set<String> paragraphAttrs) {
     }
 
     private record NodeSpec(Set<String> children, int minChildren, String firstChild, boolean inline, Set<String> attrKeys) {

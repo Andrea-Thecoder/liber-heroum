@@ -19,6 +19,7 @@
 {#if text !== ''}
 	<section
 		data-background-box
+		data-tour="story-box"
 		aria-label="La storia del personaggio"
 		class={[
 			'flex max-w-[44em] flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-[8px] border border-(color:--card-border) px-5 py-4 surface-card',
@@ -33,12 +34,15 @@
 				{text}
 			</p>
 		</div>
-		<a {href} class={[buttonClasses('outline', 'sm'), 'no-underline']}>Leggi tutto</a>
+		<a {href} data-tour="open-story" class={[buttonClasses('outline', 'sm'), 'no-underline']}
+			>Leggi tutto</a
+		>
 	</section>
 {:else}
 	<a
 		{href}
 		data-background-invite
+		data-tour="story-box open-story"
 		class={[
 			'flex min-h-[44px] max-w-[44em] items-center justify-between gap-x-6 rounded-[8px] border-2 border-dashed border-(--ghost-border) bg-(--ghost-bg) px-5 py-4 text-[18px] text-ink no-underline hover:opacity-85',
 			className

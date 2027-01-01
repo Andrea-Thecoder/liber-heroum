@@ -129,7 +129,7 @@
 	</div>
 
 	{#if progress !== null}
-		<ProgressBar class="mt-5" value={percent} max={100} label={progressLabel} />
+		<ProgressBar tone="stage" class="mt-5" value={percent} max={100} label={progressLabel} />
 	{/if}
 
 	{#if submitError !== null}

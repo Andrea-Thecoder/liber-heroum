@@ -140,16 +140,15 @@ class UserExportIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void getUserExport_diaryWithBookmarkAndTags_leavesThemOut() throws IOException {
+    void getUserExport_diaryWithBookmark_leavesItOut() throws IOException {
         UUID diaryId = createDiaryWithOwner();
         UUID pageId = createDiaryPage(diaryId, "The ambush");
-        mvc.put().uri("/pages/{id}/tag", pageId).contentType(MediaType.APPLICATION_JSON).content("{\"tag\":\"Combattimento\"}").exchange();
         mvc.put().uri("/diaries/{id}/bookmark", diaryId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"pageId\":\"" + pageId + "\"}").exchange();
 
         String data = data(unzip(export()));
 
-        assertThat(data).contains("The ambush").doesNotContain("Combattimento", "bookmark", pageId.toString());
+        assertThat(data).contains("The ambush").doesNotContain("bookmark", pageId.toString());
     }
 
     @Test

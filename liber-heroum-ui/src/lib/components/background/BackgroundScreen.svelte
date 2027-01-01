@@ -2,6 +2,7 @@
 	import type { Editor, JSONContent } from '@tiptap/core';
 	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { getApi } from '#lib/api/index.js';
 	import { downloadBackgroundPdf, type BackgroundData } from '#lib/background/api.js';
@@ -12,7 +13,7 @@
 	import { fontPixels, lineHeightFor } from '#lib/book/layout.js';
 	import { hasText } from '#lib/book/pages.js';
 	import type { CharacterDetail } from '#lib/characters/api.js';
-	import { getMaxBackgroundChars } from '#lib/env.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import BookMessage from '#lib/components/book/BookMessage.svelte';
 	import EditorToolbar from '#lib/components/book/EditorToolbar.svelte';
 	import SaveStatus from '#lib/components/book/SaveStatus.svelte';
@@ -36,7 +37,7 @@
 
 	let { character, initial, drafts = [] }: Props = $props();
 
-	const maxChars = getMaxBackgroundChars();
+	const maxChars = siteLimits.value.background.maxTextLength;
 	const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 	const background = untrack(
@@ -130,6 +131,8 @@
 		await background.flush();
 	});
 
+	onDestroy(leaveGuard.register(() => background.flush()));
+
 	onDestroy(() => {
 		void background.flush();
 		background.dispose();
@@ -179,7 +182,7 @@
 	}
 
 	function leaving(event: BeforeUnloadEvent): void {
-		if (background.unsaved) {
+		if (background.unsaved && !leaveGuard.leaving) {
 			event.preventDefault();
 		}
 	}
@@ -287,6 +290,7 @@
 					</Button>
 					<Button
 						size="sm"
+						data-tour="finish-story"
 						onclick={() => {
 							void finish();
 						}}
@@ -297,6 +301,7 @@
 					<Button
 						variant="outline"
 						size="sm"
+						data-tour="edit-story"
 						onclick={() => {
 							editing = true;
 						}}
@@ -307,6 +312,7 @@
 				<Button
 					variant="outline"
 					size="sm"
+					data-tour="story-pdf"
 					disabled={exporting || !hasText(background.content)}
 					aria-busy={exporting}
 					onclick={() => {
@@ -425,6 +431,7 @@
 
 		<div class="relative mx-auto w-[min(860px,calc(100%-2*var(--ov)-16px))]">
 			<article
+				data-tour="story-page"
 				aria-label={`Il background di ${name}`}
 				class="relative min-h-[60dvh] overflow-hidden bg-(--page) px-[76px] pt-[78px] pb-[104px] text-page-ink shadow-(--page-shadow) max-[900px]:px-[52px] max-[760px]:px-5 max-[760px]:pt-[62px] max-[760px]:pb-[84px] print:min-h-0 print:p-0 print:shadow-none"
 			>

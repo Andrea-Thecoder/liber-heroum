@@ -8,6 +8,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,6 +29,10 @@ public class DiaryPage extends AbstractAuditable {
     @DbJsonB
     @Column(name = "content", nullable = false)
     private Map<String, Object> content;
+
+    /** Ultima modifica del testo: updatedAt cambia anche quando la pagina viene solo rinumerata. */
+    @Column(name = "content_updated_at", nullable = false)
+    private Instant contentUpdatedAt;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "diary_id", nullable = false)

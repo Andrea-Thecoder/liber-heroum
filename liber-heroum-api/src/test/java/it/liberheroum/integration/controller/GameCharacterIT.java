@@ -382,12 +382,11 @@ class GameCharacterIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void deleteGameCharacter_withDiariesPagesTagsSheetAvatarAndCover_deletesEverythingAndFiles() throws Exception {
+    void deleteGameCharacter_withDiariesPagesSheetAvatarAndCover_deletesEverythingAndFiles() throws Exception {
         createAppUser();
         UUID characterId = createGameCharacter("Aragorn");
         UUID diaryId = createDiary(characterId, "Chapter one");
         UUID pageId = createDiaryPage(diaryId, "Day one");
-        mvc.put().uri("/pages/{id}/tag", pageId).contentType(MediaType.APPLICATION_JSON).content("{\"tag\":\"combat\"}").exchange();
         mvc.post().uri("/characters/{id}/sheets", characterId).multipart().file(pdfFile("sheet.pdf")).param("title", "Sheet").exchange();
         mvc.put().uri("/characters/{id}/avatar", characterId).multipart().file(pngFile("avatar.png")).exchange();
         mvc.put().uri("/diaries/{id}/cover", diaryId).multipart().file(pngFile("cover.png")).exchange();
@@ -398,7 +397,6 @@ class GameCharacterIT extends AbstractIntegrationTest {
             softly.assertThat(countRows("game_character")).isEqualTo(0);
             softly.assertThat(countRows("diary")).isEqualTo(0);
             softly.assertThat(countRows("diary_page")).isEqualTo(0);
-            softly.assertThat(countRows("diary_page_tag")).isEqualTo(0);
             softly.assertThat(countRows("character_sheet")).isEqualTo(0);
             softly.assertThat(countRows("document")).isEqualTo(0);
         });

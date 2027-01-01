@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { auth } from '#lib/auth/auth.svelte.js';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { accountName } from '#lib/auth/display.js';
 	import UserAvatar from './UserAvatar.svelte';
 	import ArrowIcon from '#lib/components/ui/ArrowIcon.svelte';
@@ -28,7 +29,7 @@
 	}
 
 	function logout(): void {
-		void auth.logout();
+		void leaveGuard.logout();
 	}
 </script>
 
@@ -38,6 +39,7 @@
 	<button
 		bind:this={trigger}
 		type="button"
+		data-tour="account-menu"
 		aria-label="Menu dell’account"
 		aria-expanded={open}
 		aria-controls={open ? panelId : undefined}
@@ -87,6 +89,7 @@
 			</a>
 			<a
 				href={resolve('/(app)/settings')}
+				data-tour="open-settings"
 				onclick={close}
 				class="flex min-h-[52px] items-center gap-3 border-b border-(color:--rule) px-5 text-[18px] text-ink no-underline hover:opacity-80"
 			>
@@ -97,6 +100,17 @@
 					/>
 				</Icon>
 				Impostazioni
+			</a>
+			<a
+				href={resolve('/(app)/guide')}
+				onclick={close}
+				class="flex min-h-[52px] items-center gap-3 border-b border-(color:--rule) px-5 text-[18px] text-ink no-underline hover:opacity-80"
+			>
+				<Icon size={20} strokeWidth={1.6} class="flex-none text-orn">
+					<circle cx="12" cy="12" r="9" />
+					<path d="M15.5 8.5l-2 5-5 2 2-5z" />
+				</Icon>
+				Guida
 			</a>
 			<div class="p-4">
 				<Button variant="outline" size="block" onclick={logout}>Esci</Button>

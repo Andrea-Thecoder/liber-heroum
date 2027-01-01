@@ -17,10 +17,17 @@
 			label: entry.label,
 			suffix: entry.suffix,
 			href: entry.href,
+			tour: entry.id === 'sheets' ? 'open-sheets' : undefined,
 			count: entry.id === tab ? count : undefined,
 			countLabel: entry.id === tab && count !== undefined ? entry.countLabel?.(count) : undefined
 		}))
 	);
 </script>
 
-<TabNav label="Contenuti del personaggio" {tabs} value={tab} class={className} />
+<TabNav
+	label="Contenuti del personaggio"
+	{tabs}
+	value={tab}
+	tour="character-tabs"
+	class={className}
+/>

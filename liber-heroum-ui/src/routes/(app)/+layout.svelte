@@ -4,6 +4,9 @@
 	import { page } from '$app/state';
 	import AppFooter from '#lib/components/app/AppFooter.svelte';
 	import AppHeader from '#lib/components/app/AppHeader.svelte';
+	import TutorialGuide from '#lib/components/tutorial/TutorialGuide.svelte';
+	import LeaveDialog from '#lib/components/ui/LeaveDialog.svelte';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { watchAccount } from '#lib/auth/account-watch.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import { lastPlace } from '#lib/ui/last-place.svelte.js';
@@ -50,4 +53,17 @@
 	{#if !openDiary}
 		<AppFooter />
 	{/if}
+	<TutorialGuide route={page.route.id} />
+	<LeaveDialog
+		open={leaveGuard.asking}
+		title="Testo non ancora salvato"
+		subtitle="Non riesco a salvarlo online. La copia è solo su questo dispositivo e uscendo viene cancellata: lo perdi."
+		leaveLabel="Esci e perdi il testo"
+		onstay={() => {
+			leaveGuard.stay();
+		}}
+		onleave={() => {
+			void leaveGuard.leave();
+		}}
+	/>
 </div>

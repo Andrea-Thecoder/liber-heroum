@@ -6,6 +6,14 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Aggiunto
 
+- Backend: `GET /limits`, pubblico, con i limiti applicati a piani, diari (anche le parole chiave), storie, file e immagini del feedback.
+- Backend: parole chiave nelle pagine dei diari e ricerca `GET /pages?keyword=...` in tutti i diari dell'utente o in uno solo, con la data dell'ultima modifica del testo (migrazione `V1.3`).
+- Frontend: nell'editor del diario il tasto con la chiave segna il testo scelto come parola chiave; dalla lista dei diari si cerca in tutti i diari, con un tasto che porta alla pagina. Una parola chiave a fine pagina non si spezza: passa intera alla pagina dopo.
+- Tendina «Parole chiave del diario» sotto il libro (`GET /diaries/{diaryId}/keywords`): una parola per riga, in ordine alfabetico, con i numeri delle pagine da premere e una ricerca che vale solo per quel diario.
+- Frontend: tutorial interattivo in cinque capitoli («Primi passi», «Il diario», «La storia», «Le schede», «Account»). Il primo è proposto una volta sola al primo ingresso; tutti si avviano dalla nuova pagina «Guida», nel menu dell'account, che segna quelli completati. Durante un passo si può usare solo quello che il passo chiede; si esce quando si vuole. Le azioni si possono saltare: il capitolo prosegue a parole dove non c'è niente da mostrare.
+- Frontend: la pagina Privacy dice durata e cancellazione di tema, accesso e tutorial.
+- Frontend: etichetta «Beta» accanto al nome del sito e avviso nella home e nella registrazione.
+- Frontend: intestazioni di sicurezza del sito, generate a ogni build. La Content-Security-Policy è in modalità prova: segnala nella console senza bloccare. Nuova variabile `VITE_STORAGE_URL`. `robots.txt` esclude le pagine di accesso e quelle private.
 - Backend: accesso con Supabase Auth, con `SUPABASE_URL` e `SUPABASE_SECRET_KEY` dall'ambiente.
 - Frontend: login, registrazione, verifica email, recupero e cambio password con pagine nostre e Supabase Auth. Si entra con l'email. Nuove variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
 - Backend pronto per la produzione su Railway: `Dockerfile`, profilo `prod` (database Supabase con TLS verificato, bucket S3 di Railway, Swagger spento) e controlli `/livez` e `/readyz`.
@@ -16,12 +24,27 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Rimosso
 
+- Tag delle pagine: post-it, filtro "Cerca per tag" nella lista dei diari, `PUT /pages/{id}/tag`, `GET /diaries/{diaryId}/tags` e limiti `maxTags` e `maxTagLength` di `GET /limits`. Al loro posto ci sono le parole chiave. La migrazione `V1.4` elimina la tabella `diary_page_tag` con i tag già scritti.
+- Variabili `VITE_FREE_*`, `VITE_PREMIUM_*` e `VITE_MAX_BACKGROUND_CHARS`: i limiti arrivano dal backend.
 - Keycloak: provider, estensione, tema, realm, container (anche Mailpit) e librerie. L'accesso è solo di Supabase Auth, anche in locale.
 - Email degli utenti dal database (`app_user.email`, migrazione `V1.2`) e da `GET /me`: sta solo in Supabase. Il profilo la legge dalla sessione, la copia dei dati dal token.
 - Variabili `VITE_KEYCLOAK_*` e `VITE_THEME_COOKIE_DOMAIN`.
 
 ### Corretto
 
+- Diario: una pagina non salva più testo di quanto ne mostra. Se la pagina e la successiva sono piene non si scrive altro e un avviso lo dice; un testo incollato troppo lungo si taglia allo spazio libero. Prima la riga che passava a una pagina 100 piena andava persa.
+- Diario: «Annulla» nella pagina che aveva appena ricevuto una riga da quella prima la cancellava.
+- Diario: se la connessione cade mentre del testo passa da una pagina alla successiva, quel testo non può più mancare da entrambe. Le pagine legate si salvano insieme, tutte o nessuna (`PATCH /diaries/{diaryId}/pages`), anche dopo aver chiuso il browser.
+- Diario e Background: un salvataggio riuscito proprio mentre si chiudeva il browser diventava un falso conflitto alla riapertura.
+- Diario: di più pagine nuove scritte senza rete tornava solo la prima se si chiudeva il browser prima del salvataggio. Ora tornano tutte, in ordine.
+- Diario: se un salvataggio arrivava al server ma la risposta si perdeva, il testo scritto dopo su una pagina nuova andava perso o si duplicava, e su una pagina già salvata compariva un falso conflitto.
+- Diario: con una pagina eliminata altrove e una pagina nuova da salvare, «Tieni la mia versione» ripeteva il conflitto senza fine.
+- Diario: testo duplicato dopo aver aperto una pagina che non stava più nel foglio; due pagine nuove che si scambiavano di posto; doppia domanda per due pagine legate in conflitto.
+- Ricerca per parola chiave: i risultati si aggiornano quando un diario viene eliminato o rinominato. Nelle liste «Mostra altri» non mescola più i risultati mentre cambia il filtro.
+- Eliminando l'account restavano nel browser le note delle pagine da risistemare (`lh.crowded:*`).
+- «Esci» cancellava il testo non ancora salvato senza dirlo. Ora prima lo salva e, se non riesce, chiede.
+- Un paragrafo diviso fra due pagine del diario torna intero quando il testo si sposta: prima ogni passaggio lasciava un paragrafo in più. Vale per i paragrafi divisi da questa versione in poi.
+- Frontend: scrivendo a metà di una pagina piena il cursore resta dove si scrive. Prima saltava alla pagina successiva insieme al testo spostato, e sul telefono il libro girava pagina.
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.
 - Eliminando l'account gli altri dispositivi restavano dentro e al ricaricamento il backend creava un profilo vuoto. Ora il profilo si crea solo se l'account esiste ancora su Supabase, e gli altri dispositivi escono da soli alla prima richiesta che non trova più i dati o quando si torna sulla scheda.
 - Diario e Background: il testo non salvato si recupera alla riapertura, con un avviso. Se la stessa pagina o storia è stata modificata altrove, si sceglie tra versione salvata e propria versione. Due schede aperte sullo stesso diario non si prendono più il testo a vicenda.
@@ -29,8 +52,9 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Modificato
 
+- Frontend: i limiti mostrati nel sito arrivano da `GET /limits` e i testi li richiamano con un segnaposto; se l'API non risponde valgono i valori predefiniti, che un test confronta con quelli del backend.
 - Registrazione in due passi: prima i dati, poi la password.
-- Il link di conferma dell'email conferma subito, senza un secondo clic. Se è già stato usato, la pagina invita ad accedere.
+- Il link di conferma dell'email conferma subito, senza un secondo clic. Se è scaduto o già stato usato, la pagina lo dice. In entrambi i casi si torna da soli alla home.
 - Le password nuove devono avere almeno 11 caratteri con minuscole, maiuscole, numeri e simboli (registrazione, recupero e cambio); le regole sotto il campo si spuntano mentre si scrive, come "Le due password coincidono". Le password già in uso continuano a funzionare.
 - FAQ riscritte e allineate all'app: esportazione dei dati, limiti dei piani, connessione che cade.
 - Privacy ridotta alle informazioni richieste dalla legge e corretta sulle bozze: dopo una disconnessione il testo non salvato può non tornare.

@@ -1,12 +1,15 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { getApi } from '#lib/api/index.js';
 	import type { CharacterDetail } from '#lib/characters/api.js';
+	import { KeywordPageList } from '#lib/book/keyword-pages.svelte.js';
+	import KeywordSearch from '#lib/components/book/KeywordSearch.svelte';
 	import CardList from '#lib/components/ui/CardList.svelte';
 	import ConfirmDeleteDialog from '#lib/components/ui/ConfirmDeleteDialog.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
 	import LimitReachedCard from '#lib/components/ui/LimitReachedCard.svelte';
-	import { getPlanLimits } from '#lib/env.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
+	import { fillText } from '#lib/limits/text.js';
 	import { limitDescription, reachedLimit } from '#lib/plan/limits.js';
 	import { accountPlan } from '#lib/plan/plan.svelte.js';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
@@ -33,11 +36,8 @@
 
 	const characterId = untrack(() => character.id ?? '');
 	const list = new DiaryList(characterId);
+	const keywordPages = new KeywordPageList(getApi());
 	const notice = new Notice();
-
-	onDestroy(() => {
-		list.dispose();
-	});
 
 	let dialogOpen = $state(false);
 	let editing = $state<DiaryDetail | undefined>(undefined);
@@ -45,17 +45,18 @@
 
 	const name = $derived(character.name ?? 'Il personaggio');
 	const firstTime = $derived(list.status === 'ready' && list.totalRows === 0 && !list.hasFilters);
-	const limits = getPlanLimits();
 	const diaryLimit = $derived(
 		list.status === 'ready' && !list.hasFilters
-			? reachedLimit('diaries', accountPlan.premium, list.totalRows, limits)
+			? reachedLimit('diaries', accountPlan.premium, list.totalRows, siteLimits.value.plans)
 			: undefined
 	);
 	const showToolbar = $derived(!firstTime && !(list.status === 'error' && list.items.length === 0));
 	const subtitle = $derived(
 		firstTime
 			? `${name} non ha ancora nessun diario. Rilegane uno e comincia dalla prima pagina.`
-			: 'Ogni diario ha le sue pagine, fino a cento. Scegli quello da aprire o rilegane uno nuovo.'
+			: fillText(
+					'Ogni diario ha le sue pagine, fino a {maxPages}. Scegli quello da aprire o rilegane uno nuovo.'
+				)
 	);
 	const count = $derived(list.status === 'ready' ? list.totalRows : undefined);
 
@@ -99,7 +100,7 @@
 		await deleteDiary(getApi(), target.id);
 		deleting = null;
 		notice.show(`${target.title ?? 'Il diario'} è stato eliminato.`);
-		await list.reload();
+		await Promise.all([list.reload(), keywordPages.refresh()]);
 	}
 
 	function saved(result: SavedDiary): void {
@@ -119,6 +120,9 @@
 			);
 		}
 		void list.reload();
+		if (wasEditing) {
+			void keywordPages.refresh();
+		}
 	}
 </script>
 
@@ -134,6 +138,11 @@
 <Container class="pt-[clamp(32px,4vw,48px)] pb-[clamp(64px,9vw,112px)]">
 	{#if showToolbar}
 		<DiaryToolbar {list} />
+		<KeywordSearch
+			list={keywordPages}
+			hint="Trova una pagina dalle parole che hai segnato, in tutti i diari dei tuoi personaggi."
+			class="mb-[clamp(36px,5vw,56px)]"
+		/>
 	{/if}
 
 	<CardList

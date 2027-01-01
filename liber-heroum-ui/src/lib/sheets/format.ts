@@ -1,9 +1,6 @@
-const MEGABYTE = 1024 * 1024;
+import { siteLimits } from '#lib/limits/limits.svelte.js';
+import { fillText } from '#lib/limits/text.js';
 
-export const MAX_SHEET_BYTES = 10 * MEGABYTE;
-export const MAX_SHEET_LABEL = '10 MB';
-
-export const SHEET_TOO_BIG = `Il file pesa troppo: il limite è ${MAX_SHEET_LABEL}.`;
 export const SHEET_NOT_PDF = 'Il file non è un PDF: scegli un file con estensione .pdf.';
 
 export function formatDate(iso: string | null | undefined): string {
@@ -29,8 +26,8 @@ export function checkSheetFile(file: File): string | null {
 	if (!isPdf(file)) {
 		return SHEET_NOT_PDF;
 	}
-	if (file.size > MAX_SHEET_BYTES) {
-		return SHEET_TOO_BIG;
+	if (file.size > siteLimits.value.upload.maxFileBytes) {
+		return fillText('Il file pesa troppo: il limite è {maxSheetSize}.');
 	}
 	return null;
 }

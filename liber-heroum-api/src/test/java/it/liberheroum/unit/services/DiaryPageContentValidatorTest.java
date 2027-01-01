@@ -7,6 +7,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.exception.ServiceException;
 import it.liberheroum.services.DiaryPageContentValidator;
+import java.util.Collections;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -53,10 +54,74 @@ class DiaryPageContentValidatorTest {
         return doc(paragraph("{\"type\":\"text\",\"text\":\"x\",\"marks\":" + marks + "}"));
     }
 
+    private static String keyword(String value) {
+        return "{\"type\":\"text\",\"text\":\"" + value + "\",\"marks\":[{\"type\":\"keyword\"}]}";
+    }
+
+    private static String boldKeyword(String value) {
+        return "{\"type\":\"text\",\"text\":\"" + value + "\",\"marks\":[{\"type\":\"bold\"},{\"type\":\"keyword\"}]}";
+    }
+
+    private static String keywords(int count) {
+        return doc(paragraph(String.join("," + text(" ") + ",", Collections.nCopies(count, keyword("Bree")))));
+    }
+
+    static Stream<Arguments> documentsWithinKeywordLimits() {
+        return Stream.of(
+                argumentSet("keyword of the maximum length", doc(paragraph(keyword("a".repeat(100))))),
+                argumentSet("maximum number of keywords", keywords(20)),
+                argumentSet("adjacent pieces counted as one keyword", doc(paragraph(String.join(",", Collections.nCopies(21, keyword("a")))))),
+                argumentSet("pieces in different paragraphs counted apart", doc(paragraph(keyword("a".repeat(60))) + "," + paragraph(keyword("a".repeat(60))))),
+                argumentSet("pieces split by a marked line break counted apart", doc(paragraph(keyword("a".repeat(60)) + ",{\"type\":\"hardBreak\",\"marks\":[{\"type\":\"keyword\"}]}," + keyword("a".repeat(60))))));
+    }
+
+    static Stream<Arguments> documentsOverKeywordLimits() {
+        return Stream.of(
+                argumentSet("too long", doc(paragraph(keyword("a".repeat(101)))), "A keyword can have at most 100 characters"),
+                argumentSet("too long in two pieces", doc(paragraph(keyword("a".repeat(60)) + "," + boldKeyword("a".repeat(60)))), "A keyword can have at most 100 characters"),
+                argumentSet("too long inside a list", doc("{\"type\":\"bulletList\",\"content\":[{\"type\":\"listItem\",\"content\":[" + paragraph(keyword("a".repeat(101))) + "]}]}"), "A keyword can have at most 100 characters"),
+                argumentSet("too many", keywords(21), "A page can have at most 20 keywords"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("documentsWithinKeywordLimits")
+    void validate_keywordsWithinLimits_accepts(String json) {
+        Map<String, Object> content = parse(json);
+
+        assertThatCode(() -> validator.validate(content)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @MethodSource("documentsOverKeywordLimits")
+    void validate_keywordsOverLimits_throwsServiceException(String json, String message) {
+        Map<String, Object> content = parse(json);
+
+        assertThatThrownBy(() -> validator.validate(content)).isInstanceOf(ServiceException.class).hasMessage(message);
+    }
+
+    @Test
+    void validateWithoutKeywords_keyword_throwsServiceException() {
+        Map<String, Object> content = parse(doc(paragraph(keyword("Bree"))));
+
+        assertThatThrownBy(() -> validator.validateWithoutKeywords(content))
+                .isInstanceOf(ServiceException.class)
+                .hasMessage("Invalid page content at $.content[0].content[0].marks[0]: unknown mark type");
+    }
+
+    @Test
+    void validateWithoutKeywords_continuationCode_throwsServiceException() {
+        Map<String, Object> content = parse(doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"0a1b2c3d\"}}"));
+
+        assertThatThrownBy(() -> validator.validateWithoutKeywords(content))
+                .isInstanceOf(ServiceException.class)
+                .hasMessageStartingWith("Invalid page content at $.content[0].attrs");
+    }
+
     static Stream<Arguments> editorDocuments() {
         return Stream.of(
                 argumentSet("empty paragraph", "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}"),
                 argumentSet("paragraph with null alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":null},\"content\":[" + text("Day one") + "]}")),
+                argumentSet("halves of paragraphs cut between pages", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":null,\"continues\":null,\"continued\":\"0a1b2c3d\"}},{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"ffffffff\"}}")),
                 argumentSet("all marks on text", textWithMarks("[{\"type\":\"bold\"},{\"type\":\"italic\"},{\"type\":\"underline\"},{\"type\":\"title\",\"attrs\":{\"level\":2}}]")),
                 argumentSet("title without attrs", textWithMarks("[{\"type\":\"title\"}]")),
                 argumentSet("text color", textWithMarks("[{\"type\":\"textColor\",\"attrs\":{\"color\":\"red\"}}]")),
@@ -105,6 +170,7 @@ class DiaryPageContentValidatorTest {
                 argumentSet("extra title attr", textWithMarks("[{\"type\":\"title\",\"attrs\":{\"level\":1,\"style\":\"x\"}}]")),
                 argumentSet("style on text color", textWithMarks("[{\"type\":\"textColor\",\"attrs\":{\"color\":\"red\",\"style\":\"color:red\"}}]")),
                 argumentSet("level on text color", textWithMarks("[{\"type\":\"textColor\",\"attrs\":{\"level\":1}}]")),
+                argumentSet("attrs on keyword", textWithMarks("[{\"type\":\"keyword\",\"attrs\":{\"class\":\"x\"}}]")),
                 argumentSet("color on bold", textWithMarks("[{\"type\":\"bold\",\"attrs\":{\"color\":\"red\"}}]")),
                 argumentSet("color on title", textWithMarks("[{\"type\":\"title\",\"attrs\":{\"color\":\"red\"}}]")));
     }
@@ -114,6 +180,9 @@ class DiaryPageContentValidatorTest {
                 argumentSet("css injection in alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":\"left; background:url(https://evil.example/x)\"}}")),
                 argumentSet("unknown alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":\"start\"}}")),
                 argumentSet("numeric alignment", doc("{\"type\":\"paragraph\",\"attrs\":{\"textAlign\":1}}")),
+                argumentSet("continuation code too short", doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":\"0a1b\"}}")),
+                argumentSet("continuation code not hexadecimal", doc("{\"type\":\"paragraph\",\"attrs\":{\"continued\":\"0a1b2c3z\"}}")),
+                argumentSet("continuation code as boolean", doc("{\"type\":\"paragraph\",\"attrs\":{\"continues\":true}}")),
                 argumentSet("unknown list type", orderedList("{\"type\":\"disc\"}")),
                 argumentSet("string start", orderedList("{\"start\":\"1\"}")),
                 argumentSet("decimal start", orderedList("{\"start\":1.5}")),

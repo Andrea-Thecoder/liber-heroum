@@ -5,12 +5,11 @@
 	import { page } from '$app/state';
 	import { getApi } from '#lib/api/index.js';
 	import { DiaryBook } from '#lib/book/book.svelte.js';
+	import { DiaryKeywordList } from '#lib/book/diary-keywords.svelte.js';
 	import type { Bookmark } from '#lib/book/bookmark.js';
 	import { createDraftStore, holdDrafts, type Draft } from '#lib/book/draft.js';
 	import type { SpreadData } from '#lib/book/pages.js';
 	import { SINGLE_BREAKPOINT } from '#lib/book/layout.js';
-	import { DiaryTagList } from '#lib/book/tags.svelte.js';
-	import { pageForTag, type DiaryTag } from '#lib/book/tags.js';
 	import {
 		counterLabel,
 		leftPageOf,
@@ -30,14 +29,15 @@
 	import { buttonClasses } from '#lib/components/ui/button.js';
 	import DiaryDialog from '#lib/components/diaries/DiaryDialog.svelte';
 	import { deleteDiary, fetchDiary, type DiaryDetail, type SavedDiary } from '#lib/diaries/api.js';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import BookMessage from './BookMessage.svelte';
 	import DiaryHeader from './DiaryHeader.svelte';
 	import EditorToolbar from './EditorToolbar.svelte';
-	import DiaryTagsPanel from './DiaryTagsPanel.svelte';
+	import DiaryKeywordsPanel from './DiaryKeywordsPanel.svelte';
 	import OpenBook from './OpenBook.svelte';
 	import PageScrubber from './PageScrubber.svelte';
-	import PageTagsMessages from './PageTagsMessages.svelte';
 	import SaveStatus from './SaveStatus.svelte';
 
 	interface Props {
@@ -72,13 +72,20 @@
 			})
 	);
 	onMount(() => holdDrafts(diary.id ?? ''));
+	onMount(() => {
+		const asked = Number(page.url.searchParams.get('pagina'));
+		if (book.single && spreadOf(asked) === spreadOf(book.focus)) {
+			void book.goTo(asked);
+		}
+	});
 	untrack(() => {
 		book.setSingle(!wide.matches);
 		book.restore(drafts);
 	});
 
-	const tagList = untrack(() => new DiaryTagList(getApi(), diary.id ?? ''));
+	const keywordList = untrack(() => new DiaryKeywordList(getApi(), diary.id ?? ''));
 
+	let desk = $state<HTMLDivElement | null>(null);
 	let deleting = $state<number | null>(null);
 	let current = $state<DiaryDetail>(untrack(() => diary));
 	let editingDiary = $state(false);
@@ -117,19 +124,18 @@
 		}
 	}
 
-	function goToTag(tag: DiaryTag): void {
-		const target = pageForTag(tag.pageNumbers, book.visible);
-		if (target !== null) {
-			void book.goTo(target);
+	async function goToFound(target: number): Promise<void> {
+		if (await book.goTo(target)) {
+			desk?.scrollIntoView({ block: 'start' });
 		}
 	}
 
-	const tagsKey = $derived(`${String(book.tags.revision)}:${String(book.generation)}`);
+	const keywordsKey = $derived(`${String(book.keywordsRevision)}:${String(book.generation)}`);
 
 	$effect(() => {
-		if (tagsKey) {
+		if (keywordsKey) {
 			untrack(() => {
-				void tagList.reload();
+				void keywordList.reload();
 			});
 		}
 	});
@@ -196,9 +202,12 @@
 		await book.flush();
 	});
 
+	onDestroy(leaveGuard.register(() => book.flush()));
+
 	onDestroy(() => {
 		void book.leave();
 		book.dispose();
+		keywordList.dispose();
 	});
 
 	function keys(event: KeyboardEvent): void {
@@ -230,8 +239,18 @@
 		}
 	}
 
+	function pageList(pages: number[]): string {
+		return new Intl.ListFormat('it', { type: 'conjunction' }).format(pages.map(String));
+	}
+
+	function notSaved(pages: number[]): string {
+		return pages.length > 1
+			? `Le pagine ${pageList(pages)} non sono state salvate`
+			: `La pagina ${pageList(pages)} non è stata salvata`;
+	}
+
 	function leaving(event: BeforeUnloadEvent): void {
-		if (book.unsaved) {
+		if (book.unsaved && !leaveGuard.leaving) {
 			event.preventDefault();
 		}
 	}
@@ -271,24 +290,29 @@
 		}}
 	>
 		{#snippet status()}
-			<SaveStatus state={book.state} />
-			<Button
-				variant="outline"
-				size="sm"
-				disabled={book.state === 'saved' || book.state === 'saving' || book.state === 'conflict'}
-				onclick={() => {
-					void book.flush();
-				}}
-			>
-				Salva
-			</Button>
+			<div data-tour="save-status" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+				<SaveStatus state={book.state} />
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={book.state === 'saved' || book.state === 'saving' || book.state === 'conflict'}
+					onclick={() => {
+						void book.flush();
+					}}
+				>
+					Salva
+				</Button>
+			</div>
 		{/snippet}
 	</DiaryHeader>
 
-	<div class="mt-5 flex flex-col gap-5">
+	<div bind:this={desk} class="mt-5 flex flex-col gap-5">
 		<EditorToolbar
 			editor={book.toolbarEditor}
 			touched={book.touched}
+			onkeywordrefused={(message: string) => {
+				book.notice.show(message, true);
+			}}
 			class="self-center max-[759px]:sticky max-[759px]:bottom-3 max-[759px]:z-20 max-[759px]:order-last min-[760px]:max-[1109px]:sticky min-[760px]:max-[1109px]:top-0 min-[760px]:max-[1109px]:z-20"
 		/>
 		<OpenBook
@@ -301,11 +325,16 @@
 				deleting = page;
 			}}
 		/>
-		<PageTagsMessages {book} />
 		{#if book.conflict !== null}
 			<BookMessage tone="error">
-				La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
-				un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				{#if book.conflict.pages.length > 1}
+					Le pagine {pageList(book.conflict.pages)} sono legate, perché del testo è passato da una all’altra,
+					e almeno una è stata modificata altrove. Il salvataggio è in pausa: scegli quale versione tenere,
+					vale per tutte.
+				{:else}
+					La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
+					un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				{/if}
 				{#snippet action()}
 					<div class="flex flex-wrap gap-3">
 						<Button
@@ -338,10 +367,9 @@
 				{#if book.offline}
 					Sei offline. Il testo resta qui sopra e lo salvo appena torni online.
 				{:else if book.rejected}
-					La pagina {book.failure.page} non è stata salvata: {book.failure.message} Il testo è ancora
-					qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}: {book.failure.message} Il testo è ancora qui sopra: non lo perdi.
 				{:else}
-					La pagina {book.failure.page} non è stata salvata. Il testo è ancora qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}. Il testo è ancora qui sopra: non lo perdi.
 				{/if}
 				{#snippet action()}
 					<Button
@@ -374,7 +402,8 @@
 		{/if}
 		{#if book.full}
 			<BookMessage tone="info">
-				Il diario è pieno: 100 pagine su 100. Per scrivere ancora, rilegane uno nuovo.
+				Il diario è pieno: {siteLimits.value.diary.maxPages} pagine su {siteLimits.value.diary
+					.maxPages}. Per scrivere ancora, rilegane uno nuovo.
 				{#snippet action()}
 					<a
 						href={resolve('/(app)/characters/[characterId]', { characterId: character.id ?? '' })}
@@ -410,7 +439,15 @@
 				{/if}
 			{/snippet}
 		</PageScrubber>
-		<DiaryTagsPanel list={tagList} ongo={goToTag} />
+		<DiaryKeywordsPanel
+			list={keywordList}
+			onopen={() => {
+				void book.flush();
+			}}
+			ongo={(target: number) => {
+				void goToFound(target);
+			}}
+		/>
 		<ShortcutHint class="text-center text-soft" />
 	</div>
 </Container>

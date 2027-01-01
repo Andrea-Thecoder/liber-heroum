@@ -12,6 +12,7 @@
 
 <NewCard
 	{title}
+	tour="new-sheet"
 	description={first
 		? 'Un PDF e un titolo: la scheda resta qui, accanto ai diari.'
 		: 'Carica un altro PDF: una versione nuova o una di un altro sistema.'}

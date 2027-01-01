@@ -5,7 +5,7 @@ const STORAGE_KEY = 'lh.last-place';
 const FALLBACK_LABEL = 'Tutti i personaggi';
 
 function accountPaths(): string[] {
-	return [resolve('/(app)/profile'), resolve('/(app)/settings')];
+	return [resolve('/(app)/profile'), resolve('/(app)/settings'), resolve('/(app)/guide')];
 }
 
 function isLocal(target: string): boolean {

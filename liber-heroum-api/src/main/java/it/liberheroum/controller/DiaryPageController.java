@@ -12,6 +12,7 @@ import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.SimpleResultDTO;
 import it.liberheroum.dto.diary_page.BaseDiaryPageDTO;
 import it.liberheroum.dto.diary_page.InsertDiaryPageDTO;
+import it.liberheroum.dto.diary_page.SaveDiaryPagesDTO;
 import it.liberheroum.dto.diary_page.UpdateDiaryPageDTO;
 import it.liberheroum.exception.ExceptionResponse;
 import it.liberheroum.services.DiaryPageService;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @Tag(name = "Diary pages", description = "Manage the pages of the diaries of the logged-in user (maximum 100 pages per diary)")
@@ -62,7 +64,7 @@ public class DiaryPageController {
             summary = "Create a page",
             description = "Adds a page at the end of a diary of a character owned by the logged-in user. "
                     + "The page number is assigned by the server (the next one after the last page) and a diary can have at most 100 pages. "
-                    + "The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. "
+                    + "The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. "
                     + "The content must not exceed the configured maximum size.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Page created"),
@@ -87,9 +89,41 @@ public class DiaryPageController {
     }
 
     @Operation(
+            summary = "Save more pages together",
+            description = "Updates some pages of a diary of a character owned by the logged-in user and adds new ones at the end, all in one transaction: if one of them cannot be saved, none is. "
+                    + "It is meant for text that moves from a page to the next, which must never be missing from both. "
+                    + "The contents follow the same rules as the update of a single page. "
+                    + "If a page was modified in the meantime, or pages are to be added and the diary has a different number of pages from the one the client read, nothing is saved and the response is 409. "
+                    + "Sending the same request again is safe: pages already saved with that content are returned as they are and no page is added twice. "
+                    + "The response lists the updated pages and then the added ones, in the order of the request, with their new versions.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Pages saved"),
+            @ApiResponse(responseCode = "400", description = "Invalid request body (no page, same page twice, empty content or missing version), content that is not a valid diary document or is too large, diary full (100 pages), or diary identifier that is not a UUID",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ExceptionResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Missing, expired or invalid token", content = @Content),
+            @ApiResponse(responseCode = "403", description = "The user has neither the user nor the admin role", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Diary not found, its character is owned by another user, or one of the pages is not in the diary",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ExceptionResponse.class))),
+            @ApiResponse(responseCode = "409", description = "A page was modified or the number of pages changed in the meantime: nothing is saved and the pages must be read again",
+                    content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ExceptionResponse.class)))
+    })
+    @PatchMapping(path = "/diaries/{diaryId}/pages",
+            consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<BaseDiaryPageDTO> saveDiaryPages(
+            @Parameter(description = "Identifier of the diary the pages belong to",
+                    example = "5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4")
+            @PathVariable UUID diaryId,
+            @Valid @RequestBody SaveDiaryPagesDTO request) {
+        return service.saveDiaryPages(diaryId, request);
+    }
+
+    @Operation(
             summary = "Update a page",
             description = "Replaces the content of a page. The page number cannot be changed directly and the page cannot be moved to another diary. "
-                    + "The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2) and textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown). Any other node, mark or property is rejected. "
+                    + "The content must be a document of the diary editor: a doc node with paragraphs (optionally aligned left, center, right or justify, and with the attributes continues and continued, 8 hexadecimal digits, on the two halves of a paragraph cut between two pages), blockquotes, bullet and ordered lists and horizontal rules, where the text and the hard breaks can carry the marks bold, italic, underline, title (level 1 or 2), textColor (a color of the palette: red, orange, green, teal, blue, purple, magenta or brown) and keyword (text found by the keyword search, at most 100 characters each and 20 per page). Any other node, mark or property is rejected. "
                     + "The content must not exceed the configured maximum size. "
                     + "The request must carry the version of the page the client last read: if the page was modified in the meantime nothing is saved and the response is 409. "
                     + "The response carries the new version, to be used for the next update.")

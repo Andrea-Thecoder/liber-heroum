@@ -1,10 +1,14 @@
 import { page } from 'vitest/browser';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import { errorNotice } from '#lib/ui/error-notice.svelte.js';
 import { rememberError, rememberNotice } from '#lib/ui/flash-error.js';
 import Layout from './+layout.svelte';
+
+vi.mock('#lib/limits/limits.svelte.js', () => ({
+	siteLimits: { load: () => Promise.resolve() }
+}));
 
 const children = createRawSnippet(() => ({ render: () => '<p>Contenuto</p>' }));
 

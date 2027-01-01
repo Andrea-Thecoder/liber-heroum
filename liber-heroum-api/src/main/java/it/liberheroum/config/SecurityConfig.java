@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/livez", "/readyz").permitAll()
                         .requestMatchers(EndpointRequest.to("health", "prometheus")).permitAll()
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole(AppRole.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, "/limits").permitAll()
                         .requestMatchers(HttpMethod.POST, "/feedback").permitAll()
                         .requestMatchers("/feedback", "/feedback/**").hasRole(AppRole.ADMIN.name())
                         .requestMatchers("/me/payments", "/me/payments/**").hasAnyRole(AppRole.names())

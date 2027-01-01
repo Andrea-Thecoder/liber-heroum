@@ -10,9 +10,12 @@
 	interface Props {
 		token: string;
 		gateway?: AccessGateway;
+		redirectMs?: number;
 	}
 
-	let { token, gateway = access }: Props = $props();
+	let { token, gateway = access, redirectMs = 4000 }: Props = $props();
+
+	const TO_HOME = 'Ti porto alla home tra pochi secondi…';
 
 	const submission = new Submission();
 	let confirmed = $state(false);
@@ -32,14 +35,22 @@
 </script>
 
 {#if token === '' || submission.expired}
-	<AccessMessage title="Link non valido" text={SPENT_EMAIL_LINK} to="/accedi" action="Accedi" />
+	<AccessMessage
+		title="Link non valido"
+		text={SPENT_EMAIL_LINK}
+		to="/"
+		action="Vai alla home"
+		redirecting={TO_HOME}
+		{redirectMs}
+	/>
 {:else if confirmed}
 	<AccessMessage
-		title="Indirizzo email verificato"
-		text="Il tuo indirizzo email è stato verificato."
-		to="/accedi"
-		action="Accedi"
-		redirecting="Ti porto al login tra pochi secondi…"
+		title="Email verificata"
+		text="La tua email è stata verificata."
+		to="/"
+		action="Vai alla home"
+		redirecting={TO_HOME}
+		{redirectMs}
 	/>
 {:else}
 	<AccessCard title="Verifica dell’indirizzo email" message={submission.failure}>

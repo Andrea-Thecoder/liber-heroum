@@ -1,5 +1,16 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
+import {
+	CONTINUED,
+	CONTINUES,
+	isCleanCut,
+	joinBlocks,
+	newLink,
+	replaceBlank,
+	skipBlank,
+	withoutEmptySigns
+} from './continuation.js';
+import { keywordStartAround, limitKeywords } from './keyword.js';
 import { hasText } from './pages.js';
 
 export interface Overflow {
@@ -63,10 +74,19 @@ function splitPosition(editor: Editor, candidate: Candidate, bottom: number): nu
 		const end = candidate.pos + candidate.node.nodeSize - 1;
 		const inside = firstLineOutside(editor, start, end, bottom);
 		if (inside > start) {
-			return inside;
+			return beforeKeyword(editor, inside);
 		}
 	}
 	return boundaryBefore(editor, candidate.pos);
+}
+
+function beforeKeyword(editor: Editor, position: number): number {
+	const start = keywordStartAround(editor.state.doc, position);
+	if (start === null) {
+		return position;
+	}
+	const boundary = boundaryBefore(editor, start);
+	return boundary > 0 ? boundary : position;
 }
 
 function scaleOf(editor: Editor): number {
@@ -86,8 +106,28 @@ export function isFull(editor: Editor, limit: number, line: number): boolean {
 	return last.getBoundingClientRect().bottom + line * scaleOf(editor) > limitOf(editor, limit) + 1;
 }
 
+export function excessOf(editor: Editor, limit: number): number {
+	const last = editor.view.dom.lastElementChild;
+	return last === null ? 0 : last.getBoundingClientRect().bottom - limitOf(editor, limit);
+}
+
 export function overflows(editor: Editor, limit: number): boolean {
 	return firstOverflowing(editor, limitOf(editor, limit)) !== null;
+}
+
+function continuedBy(rest: JSONContent, link: string | null): JSONContent {
+	const [first, ...others] = rest.content ?? [];
+	return first === undefined
+		? rest
+		: withoutEmptySigns({
+				...rest,
+				content: [
+					first.type === 'paragraph'
+						? { ...first, attrs: { ...first.attrs, [CONTINUED]: link } }
+						: first,
+					...others
+				]
+			});
 }
 
 export function splitOverflow(editor: Editor, limit: number): Overflow | null {
@@ -106,13 +146,17 @@ export function splitOverflow(editor: Editor, limit: number): Overflow | null {
 	if (position <= 0 || position >= doc.content.size) {
 		return null;
 	}
-	const rest = doc.cut(position).toJSON() as JSONContent;
+	const link = isCleanCut(doc, position) ? newLink() : null;
+	const rest = continuedBy(doc.cut(position).toJSON() as JSONContent, link);
 	if ((rest.content ?? []).length === 0) {
 		return null;
 	}
 	const cursor =
 		selection.head >= position ? selection.head - position + doc.resolve(position).depth : null;
 	const transaction = editor.state.tr.delete(position, doc.content.size);
+	if (doc.resolve(position).depth === 1) {
+		transaction.setNodeAttribute(doc.resolve(position).before(1), CONTINUES, link);
+	}
 	transaction.setMeta('addToHistory', false);
 	editor.view.dispatch(transaction);
 	return { rest, cursor };
@@ -132,12 +176,17 @@ export function isBlankRest(rest: JSONContent): boolean {
 
 export function prependDoc(existing: JSONContent, rest: JSONContent): JSONContent {
 	if (isBlankRest(rest)) {
-		return (existing.content ?? []).length > 0 ? existing : rest;
+		return (existing.content ?? []).length > 0
+			? { ...existing, content: skipBlank(rest.content ?? [], existing.content ?? []) }
+			: rest;
 	}
 	if (isBlankDoc(existing)) {
-		return rest;
+		return { ...rest, content: replaceBlank(rest.content ?? [], existing.content?.[0]) };
 	}
-	return { type: 'doc', content: [...(rest.content ?? []), ...(existing.content ?? [])] };
+	return limitKeywords({
+		type: 'doc',
+		content: joinBlocks(rest.content ?? [], existing.content ?? [])
+	});
 }
 
 export function prependToEditor(editor: Editor, rest: JSONContent, cursor: number | null): void {
@@ -145,12 +194,19 @@ export function prependToEditor(editor: Editor, rest: JSONContent, cursor: numbe
 		editor.setEditable(true, false);
 	}
 	const merged = prependDoc(editor.getJSON(), rest);
-	const target = isBlankRest(rest) ? 1 : cursor;
-	editor.commands.setContent(merged, { emitUpdate: true });
-	if (target !== null) {
-		editor.commands.setTextSelection(
-			Math.min(Math.max(target, 1), editor.state.doc.content.size - 1)
-		);
+	if (cursor === null) {
+		editor.chain().setMeta('addToHistory', false).setContent(merged, { emitUpdate: true }).run();
+		return;
 	}
-	editor.commands.focus();
+	const target = isBlankRest(rest) ? 1 : cursor;
+	editor.view.focus();
+	editor
+		.chain()
+		.setMeta('addToHistory', false)
+		.setContent(merged, { emitUpdate: true })
+		.command(({ tr, commands }) =>
+			commands.setTextSelection(Math.min(Math.max(target, 1), tr.doc.content.size - 1))
+		)
+		.scrollIntoView()
+		.run();
 }

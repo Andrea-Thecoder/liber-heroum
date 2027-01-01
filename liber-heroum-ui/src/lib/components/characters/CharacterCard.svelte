@@ -27,7 +27,11 @@
 	const hasAvatar = $derived(character.avatarUrl !== null && character.avatarUrl !== undefined);
 </script>
 
-<PortraitCard title={name} glow={glowColor(character.backgroundColor)}>
+<PortraitCard
+	tour={master ? 'character-card' : 'character-card player-card'}
+	title={name}
+	glow={glowColor(character.backgroundColor)}
+>
 	{#snippet photo()}
 		<CharacterPortrait
 			label={hasAvatar ? `Ritratto di ${name}` : `Silhouette in penombra di ${name}`}
@@ -57,6 +61,7 @@
 			}}
 		>
 			<a
+				data-tour={master ? 'open-character' : 'open-character open-player'}
 				href={resolve('/(app)/characters/[characterId]', { characterId: id })}
 				class={cardLinkClasses}
 			>

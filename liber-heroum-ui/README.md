@@ -50,6 +50,7 @@ Sono lette al build (prefisso `VITE_`) e validate all'avvio in `src/lib/env.ts`.
 | `VITE_SUPABASE_URL`             | `https://<progetto>.supabase.co`                | Indirizzo del progetto Supabase                       |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…`                              | Chiave pubblica di Supabase (mai quella `sb_secret_`) |
 | `VITE_API_BASE_URL`             | `http://localhost:8080/api/v1/liber-heroum-api` | Indirizzo dell'API                                    |
+| `VITE_STORAGE_URL`              | _(vuota)_                                       | Serve online: indirizzo del bucket con immagini e PDF |
 | `VITE_PRIVACY_CONTROLLER_NAME`  | _(vuota)_                                       | Opzionale: nome del titolare mostrato in `/privacy`   |
 | `VITE_PRIVACY_CONTACT_EMAIL`    | _(vuota)_                                       | Opzionale: recapito mostrato in `/privacy`            |
 

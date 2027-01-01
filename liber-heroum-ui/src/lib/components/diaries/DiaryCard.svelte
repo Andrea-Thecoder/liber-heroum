@@ -21,7 +21,7 @@
 	const title = $derived(diary.title ?? '');
 </script>
 
-<PortraitCard {title} glow={glowColor(diary.coverColor)} clampTitle>
+<PortraitCard tour="diary-card" {title} glow={glowColor(diary.coverColor)} clampTitle>
 	{#snippet photo()}
 		<div
 			class="relative grid h-[330px] place-items-center rounded-t-[5px]"
@@ -47,7 +47,11 @@
 				ondelete(diary);
 			}}
 		>
-			<a href={resolve('/(app)/diaries/[diaryId]', { diaryId: id })} class={cardLinkClasses}>
+			<a
+				data-tour="open-diary"
+				href={resolve('/(app)/diaries/[diaryId]', { diaryId: id })}
+				class={cardLinkClasses}
+			>
 				Apri il diario
 				<ArrowIcon />
 			</a>

@@ -25,13 +25,18 @@ describe('translateMessage validation constraints', () => {
 		],
 		['Required part is missing', 'file', 'File: è obbligatorio'],
 		[
-			'A diary can have at most 10 different tags',
+			'A page can have at most 20 keywords',
 			null,
-			'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.'
+			'Una pagina può avere al massimo 20 parole chiave: togline qualcuna'
 		],
-		['size must be between 1 and 30', 'tag', 'Tag: deve essere lungo da 1 a 30 caratteri'],
-		['must not be blank', 'tag', 'Tag: non può essere vuoto'],
-		['size must be between 0 and 30', 'tag', 'Tag: deve essere lungo al massimo 30 caratteri']
+		[
+			'A keyword can have at most 100 characters',
+			null,
+			'Una parola chiave può avere al massimo 100 caratteri'
+		],
+		['size must be between 1 and 30', 'title', 'Titolo: deve essere lungo da 1 a 30 caratteri'],
+		['must not be blank', 'title', 'Titolo: non può essere vuoto'],
+		['size must be between 0 and 30', 'title', 'Titolo: deve essere lungo al massimo 30 caratteri']
 	])('turns "%s" on %s into Italian', (message, field, expected) => {
 		expect(translateMessage(message, field)).toBe(expected);
 	});
@@ -197,11 +202,5 @@ describe('translateTitle', () => {
 			'I dati sono cambiati nel frattempo: riprova',
 			'Altro'
 		]);
-	});
-
-	it('turns a business message sent as the title into Italian', () => {
-		expect(translateTitle('A diary can have at most 10 different tags')).toBe(
-			'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.'
-		);
 	});
 });

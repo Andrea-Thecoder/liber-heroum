@@ -178,7 +178,9 @@ describe('diaries page', () => {
 	it('opens the diary from anywhere on the card, except the edit button', async () => {
 		await ready();
 		const link = page.getByRole('link', { name: 'Apri il diario' }).first().element();
-		const box = (link.closest('article') ?? link).getBoundingClientRect();
+		const card = link.closest('article') ?? link;
+		card.scrollIntoView({ block: 'center', behavior: 'instant' });
+		const box = card.getBoundingClientRect();
 		const edit = page.getByRole('button', { name: 'Modifica Cronache del Nord' }).element();
 		const editBox = edit.getBoundingClientRect();
 
@@ -190,6 +192,76 @@ describe('diaries page', () => {
 
 		expect(middle).toBe(link);
 		expect(onEdit?.closest('button')).toBe(edit);
+	});
+
+	it('finds a page by keyword in the diaries of every character', async () => {
+		const found = {
+			id: 'p8',
+			pageNumber: 8,
+			contentUpdatedAt: '2026-11-12T12:00:00Z',
+			diaryId: 'd-altro',
+			diaryTitle: 'Le nebbie',
+			characterName: 'Borin'
+		};
+		api.GET.mockImplementation(answerByPath({ '/pages': listOf([found]) }, listOf(diaries)));
+		await ready();
+
+		await page.getByRole('searchbox', { name: 'Cerca tra le parole chiave' }).fill('marzo');
+		await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+
+		await expect.element(page.getByText('Diario di Borin')).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Vai alla pagina 8 di Le nebbie' }))
+			.toBeVisible();
+	});
+
+	describe('with the results of a keyword on screen', () => {
+		const result = {
+			id: 'p8',
+			pageNumber: 8,
+			contentUpdatedAt: '2026-11-12T12:00:00Z',
+			diaryId: 'd-cronache',
+			diaryTitle: 'Le nebbie',
+			characterName: 'Borin'
+		};
+
+		async function searchThenServe(after: unknown[]): Promise<void> {
+			let changed = false;
+			api.GET.mockImplementation((path: unknown) =>
+				answerByPath(
+					{ '/diaries/{id}': { data: detail }, '/pages': listOf(changed ? after : [result]) },
+					listOf(diaries)
+				)(path)
+			);
+			const change = (answer: unknown) => (): Promise<unknown> => {
+				changed = true;
+				return Promise.resolve(answer);
+			};
+			api.DELETE.mockImplementation(change({ response: { ok: true } }));
+			api.PUT.mockImplementation(change({ data: detail, response: { ok: true } }));
+			await ready();
+			await page.getByRole('searchbox', { name: 'Cerca tra le parole chiave' }).fill('marzo');
+			await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+			await expect.element(page.getByText('Le nebbie')).toBeVisible();
+		}
+
+		it('drops the pages of a diary that is deleted', async () => {
+			await searchThenServe([]);
+
+			await page.getByRole('button', { name: 'Elimina Cronache del Nord' }).click();
+			await page.getByRole('dialog').getByRole('button', { name: 'Elimina' }).click();
+
+			await expect.element(page.getByText('Le nebbie')).not.toBeInTheDocument();
+		});
+
+		it('shows the new title of a diary that is renamed', async () => {
+			await searchThenServe([{ ...result, diaryTitle: 'Le nuove nebbie' }]);
+
+			await page.getByRole('button', { name: 'Modifica Cronache del Nord' }).click();
+			await page.getByRole('button', { name: 'Salva' }).click();
+
+			await expect.element(page.getByText('Le nuove nebbie')).toBeVisible();
+		});
 	});
 
 	it('does not search while typing', async () => {
@@ -226,56 +298,6 @@ describe('diaries page', () => {
 		await userEvent.keyboard('{Enter}');
 
 		await expect.poll(() => lastQuery()['title']).toBe('ceneri');
-	});
-
-	it('limits the tag search to 30 characters', async () => {
-		await ready();
-
-		await expect
-			.element(page.getByRole('searchbox', { name: 'Cerca per tag' }))
-			.toHaveAttribute('maxlength', '30');
-	});
-
-	it('sends the tag together with the title when the filters are applied', async () => {
-		await ready();
-
-		await page.getByRole('searchbox', { name: 'Cerca per titolo' }).fill('torre');
-		await page.getByRole('searchbox', { name: 'Cerca per tag' }).fill(' erebo ');
-		await page.getByRole('button', { name: 'Applica filtri' }).click();
-
-		await expect.poll(() => lastQuery()['tag']).toBe('erebo');
-		expect(lastQuery()['title']).toBe('torre');
-	});
-
-	it('sends the tag by itself after a pause in the typing, without the title that was not applied', async () => {
-		await ready();
-
-		await page.getByRole('searchbox', { name: 'Cerca per titolo' }).fill('torre');
-		await page.getByRole('searchbox', { name: 'Cerca per tag' }).fill('erebo');
-
-		await expect.poll(() => lastQuery()['tag']).toBe('erebo');
-		expect(lastQuery()['title']).toBeUndefined();
-	});
-
-	it('does not send a tag that is empty or only spaces', async () => {
-		await ready();
-
-		await page.getByRole('searchbox', { name: 'Cerca per tag' }).fill('   ');
-		await page.getByRole('button', { name: 'Applica filtri' }).click();
-
-		expect(lastQuery()['tag']).toBeUndefined();
-	});
-
-	it('clears the tag with the title', async () => {
-		await ready();
-		await page.getByRole('searchbox', { name: 'Cerca per tag' }).fill('erebo');
-		await page.getByRole('button', { name: 'Applica filtri' }).click();
-		await expect.poll(() => lastQuery()['tag']).toBe('erebo');
-
-		await page.getByRole('button', { name: 'Azzera', exact: true }).click();
-
-		await expect.poll(() => lastQuery()['tag']).toBeUndefined();
-		await expect.element(page.getByRole('searchbox', { name: 'Cerca per tag' })).toHaveValue('');
 	});
 
 	it('orders by title and clears the filter and the field', async () => {

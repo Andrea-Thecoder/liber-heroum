@@ -11,7 +11,6 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
 	settings: 'Impostazioni',
 	size: 'Pagina',
 	page: 'Pagina',
-	tag: 'Tag',
 	message: 'Messaggio',
 	email: 'Email'
 };
@@ -23,9 +22,7 @@ const TITLES: Readonly<Record<string, string>> = {
 	NOT_FOUND: 'Elemento non trovato',
 	CONFLICT: 'I dati sono cambiati nel frattempo: riprova',
 	CONTENT_TOO_LARGE: 'Il file è troppo grande',
-	INTERNAL_ERROR: 'Si è verificato un errore imprevisto: riprova più tardi',
-	'A diary can have at most 10 different tags':
-		'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.'
+	INTERNAL_ERROR: 'Si è verificato un errore imprevisto: riprova più tardi'
 };
 
 const SENTENCES: Readonly<Record<string, string>> = {
@@ -78,8 +75,6 @@ const SENTENCES: Readonly<Record<string, string>> = {
 	'Background not found': 'Questa storia non è ancora stata scritta',
 	'Feedback not found': 'Messaggio non trovato',
 	'Not Found': 'Questa pagina non esiste.',
-	'A diary can have at most 10 different tags':
-		'Un diario può avere al massimo 10 tag diversi: usa uno dei tag già usati.',
 	'User not found': 'Utente non trovato',
 	'Authentication required': 'Devi accedere per continuare',
 	'Recent authentication required': 'Per continuare devi accedere di nuovo',
@@ -141,6 +136,14 @@ function sentenceFor(message: string): string | undefined {
 	const story = /^The background is too long \(maximum (\d+) characters\)$/.exec(message);
 	if (story?.[1] !== undefined) {
 		return `La storia è troppo lunga: al massimo ${story[1]} caratteri`;
+	}
+	const keywords = /^A page can have at most (\d+) keywords$/.exec(message);
+	if (keywords?.[1] !== undefined) {
+		return `Una pagina può avere al massimo ${keywords[1]} parole chiave: togline qualcuna`;
+	}
+	const keyword = /^A keyword can have at most (\d+) characters$/.exec(message);
+	if (keyword?.[1] !== undefined) {
+		return `Una parola chiave può avere al massimo ${keyword[1]} caratteri`;
 	}
 	const files = /^Too many files \(maximum (\d+)\)$/.exec(message);
 	if (files?.[1] !== undefined) {

@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { AccountGoneError, ensureAppUser } from '#lib/api/me.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { accountSync } from '#lib/settings/account.js';
 import { auth } from '#lib/auth/auth.svelte.js';
 import { loginPath } from '#lib/auth/return-path.js';
@@ -47,7 +48,7 @@ export const load: LayoutLoad = async ({ url }) => {
 		return signOutWith(failure, !accountGone);
 	}
 
-	await accountSync.run();
+	await Promise.all([accountSync.run(), siteLimits.load()]);
 
 	return {};
 };

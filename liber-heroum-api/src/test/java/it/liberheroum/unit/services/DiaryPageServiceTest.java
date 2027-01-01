@@ -29,12 +29,14 @@ import it.liberheroum.security.JwtInspector;
 import it.liberheroum.services.DiaryPageContentValidator;
 import it.liberheroum.services.ResourceAccessGuard;
 import it.liberheroum.services.DiaryPageService;
-import it.liberheroum.services.DiaryPageTagService;
 import it.liberheroum.services.PessimisticLocks;
 import it.liberheroum.unit.support.QueryStub;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.RollbackException;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -68,8 +70,6 @@ class DiaryPageServiceTest {
     private DiaryPageContentValidator contentValidator;
     @Mock
     private Transaction transaction;
-    @Mock
-    private DiaryPageTagService tagService;
 
     private final DiaryPageConfig config = new DiaryPageConfig();
 
@@ -77,8 +77,8 @@ class DiaryPageServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DiaryPageService(database, JsonMapper.builder().build(), config, contentValidator, tagService, new ResourceAccessGuard(database, jwtInspector),
-                new PessimisticLocks(database));
+        service = new DiaryPageService(database, JsonMapper.builder().build(), config, contentValidator, new ResourceAccessGuard(database, jwtInspector),
+                new PessimisticLocks(database), Clock.fixed(Instant.parse("2026-12-31T10:00:00Z"), ZoneOffset.UTC));
     }
 
     private Diary diary() {
@@ -133,21 +133,20 @@ class DiaryPageServiceTest {
     }
 
     @Test
-    void findAllDiaryPagesByDiary_pagesWithTags_returnsPagesWithVersionAndTagOfEachPage() {
+    void findAllDiaryPagesByDiary_diaryWithPages_returnsPagesWithNumberAndVersion() {
         givenOwnedDiary(diary());
         DiaryPage first = page(1, 3L);
         DiaryPage second = page(2, 7L);
         givenPageList(List.of(first, second));
-        when(tagService.findTagByPages(List.of(first.getId(), second.getId()))).thenReturn(Map.of(first.getId(), "combat"));
 
         PagedResultDTO<BaseDiaryPageDTO> result = service.findAllDiaryPagesByDiary(DIARY_ID, 1);
 
-        assertThat(result.getList()).extracting(BaseDiaryPageDTO::pageNumber, BaseDiaryPageDTO::version, BaseDiaryPageDTO::tag)
-                .containsExactly(tuple((short) 1, 3L, "combat"), tuple((short) 2, 7L, null));
+        assertThat(result.getList()).extracting(BaseDiaryPageDTO::pageNumber, BaseDiaryPageDTO::version)
+                .containsExactly(tuple((short) 1, 3L), tuple((short) 2, 7L));
     }
 
     @Test
-    void createDiaryPage_diaryWithPages_savesPageAfterLastOneAndReturnsItWithoutTag() {
+    void createDiaryPage_diaryWithPages_savesPageAfterLastOneAndReturnsIt() {
         Diary diary = diary();
         givenOwnedDiary(diary);
         givenPageCount(4);
@@ -158,7 +157,7 @@ class DiaryPageServiceTest {
         verify(database).save(saved.capture());
         assertThat(saved.getValue()).extracting(DiaryPage::getDiary, DiaryPage::getContent, DiaryPage::getPageNumber)
                 .containsExactly(diary, CONTENT, (short) 5);
-        assertThat(result).extracting(BaseDiaryPageDTO::pageNumber, BaseDiaryPageDTO::tag).containsExactly((short) 5, null);
+        assertThat(result.pageNumber()).isEqualTo((short) 5);
     }
 
     @Test
@@ -266,17 +265,16 @@ class DiaryPageServiceTest {
     }
 
     @Test
-    void updateDiaryPage_sameVersionOnTaggedPage_replacesContentAndReturnsPageNumberAndTag() {
+    void updateDiaryPage_sameVersion_replacesContentAndReturnsPageNumber() {
         DiaryPage page = page(3, 4L);
         givenOwnedPage(page);
-        when(tagService.findTagByPages(List.of(page.getId()))).thenReturn(Map.of(page.getId(), "clues"));
         Map<String, Object> newContent = Map.of("type", "doc", "content", List.of(Map.of("type", "horizontalRule")));
 
         BaseDiaryPageDTO result = service.updateDiaryPage(PAGE_ID, new UpdateDiaryPageDTO(newContent, 4L));
 
         verify(database).save(page);
         assertThat(page.getContent()).isEqualTo(newContent);
-        assertThat(result).extracting(BaseDiaryPageDTO::pageNumber, BaseDiaryPageDTO::tag).containsExactly((short) 3, "clues");
+        assertThat(result.pageNumber()).isEqualTo((short) 3);
     }
 
     @Test

@@ -62,12 +62,6 @@ public class ResourceAccessGuard {
                 .setLabel("getDiaryPageByIdAndOwner"), PAGE_OWNER, id, PAGE_NOT_FOUND);
     }
 
-    public DiaryPage getDiaryPageReferenceByIdAndOwner(UUID id) {
-        return owned(database.find(DiaryPage.class)
-                .setLabel("getDiaryPageReferenceByIdAndOwner")
-                .select("id, diary"), PAGE_OWNER, id, PAGE_NOT_FOUND);
-    }
-
     public Diary getDiaryWithBookmarkByIdAndOwner(UUID id) {
         return owned(database.find(Diary.class)
                 .setLabel("getDiaryWithBookmarkByIdAndOwner")

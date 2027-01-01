@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core';
 import type { Mock } from 'vitest';
 import type { Draft } from './draft.js';
-import type { SpreadData } from './pages.js';
+import type { PagesToSave, SpreadData } from './pages.js';
 
 export type ApiCall = (...args: unknown[]) => Promise<unknown>;
 
@@ -9,6 +9,11 @@ export interface BookApiMocks {
 	GET: Mock<ApiCall>;
 	POST: Mock<ApiCall>;
 	PUT: Mock<ApiCall>;
+	PATCH: Mock<ApiCall>;
+}
+
+function contentOf(value: string | JSONContent): JSONContent {
+	return typeof value === 'string' ? doc(value) : value;
 }
 
 export function doc(value: string): JSONContent {
@@ -21,16 +26,15 @@ export function doc(value: string): JSONContent {
 export function spreadData(
 	total: number,
 	spread: number,
-	text: (page: number) => string = (page) => `pagina ${String(page)}`
+	text: (page: number) => string | JSONContent = (page) => `pagina ${String(page)}`
 ): SpreadData {
 	const pages = [2 * spread - 1, 2 * spread]
 		.filter((page) => page <= total)
 		.map((page) => ({
 			id: `p${String(page)}`,
 			pageNumber: page,
-			content: doc(text(page)),
-			version: 3,
-			tag: null
+			content: contentOf(text(page)),
+			version: 3
 		}));
 	return { pages, totalPages: total };
 }
@@ -47,29 +51,34 @@ export function draftFixture(overrides: Partial<Draft> = {}): Draft {
 	};
 }
 
-export function serveBook(api: BookApiMocks, total: number, text?: (page: number) => string): void {
+export function serveBook(
+	api: BookApiMocks,
+	total: number,
+	text?: (page: number) => string | JSONContent
+): void {
 	api.GET.mockImplementation((path: unknown, init: unknown) => {
-		if (path === '/diaries/{diaryId}/tags') {
+		if (path === '/diaries/{diaryId}/keywords') {
 			return Promise.resolve({ data: { list: [], totalRows: 0, totalPages: 0, page: 1 } });
 		}
 		const view = Number((init as { params: { query: { page: string } } }).params.query.page);
 		const data = spreadData(total, view, text);
 		return Promise.resolve({ data: { list: data.pages, totalRows: total } });
 	});
-	api.PUT.mockImplementation((path: unknown, init: unknown) => {
-		if (path === '/pages/{id}/tag') {
-			return Promise.resolve({
-				data: { tag: (init as { body: { tag: string | null } }).body.tag }
-			});
-		}
+	api.PUT.mockImplementation((_path: unknown, init: unknown) => {
 		const id = (init as { params: { path: { id: string } } }).params.path.id;
 		return Promise.resolve({ data: { id, pageNumber: Number(id.slice(1)), content: {} } });
 	});
 	let created = total;
-	api.POST.mockImplementation(() => {
-		created += 1;
+	api.PATCH.mockImplementation((_path: unknown, init: unknown) => {
+		const { updated, added } = (init as { body: PagesToSave }).body;
 		return Promise.resolve({
-			data: { id: `p${String(created)}`, pageNumber: created, content: {} }
+			data: [
+				...updated.map(({ id }) => ({ id, pageNumber: Number(id.slice(1)), content: {} })),
+				...added.map(() => {
+					created += 1;
+					return { id: `p${String(created)}`, pageNumber: created, content: {} };
+				})
+			]
 		});
 	});
 }

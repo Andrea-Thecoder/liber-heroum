@@ -62,8 +62,6 @@ class ResourceAccessGuardTest {
                         (BiFunction<ResourceAccessGuard, UUID, Object>) ResourceAccessGuard::getDiaryWithCoverByIdAndOwner),
                 Arguments.of(DiaryPage.class, "diary.character.owner.subject", "Page not found",
                         (BiFunction<ResourceAccessGuard, UUID, Object>) ResourceAccessGuard::getDiaryPageByIdAndOwner),
-                Arguments.of(DiaryPage.class, "diary.character.owner.subject", "Page not found",
-                        (BiFunction<ResourceAccessGuard, UUID, Object>) ResourceAccessGuard::getDiaryPageReferenceByIdAndOwner),
                 Arguments.of(Diary.class, "character.owner.subject", "Diary not found",
                         (BiFunction<ResourceAccessGuard, UUID, Object>) ResourceAccessGuard::getDiaryWithBookmarkByIdAndOwner),
                 Arguments.of(CharacterSheet.class, "character.owner.subject", "Sheet not found",

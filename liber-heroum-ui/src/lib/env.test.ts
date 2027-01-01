@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	DEFAULT_MAX_BACKGROUND_CHARS,
-	DEFAULT_PLAN_LIMITS,
-	parseEnv,
-	parseMaxBackgroundChars,
-	parsePlanLimits,
-	parsePrivacyContact
-} from '#lib/env.js';
+import { parseEnv, parsePrivacyContact } from '#lib/env.js';
 
 const valid = {
 	VITE_SUPABASE_URL: 'https://project.supabase.co',
@@ -68,59 +61,4 @@ describe('parsePrivacyContact', () => {
 			})
 		).toBeUndefined();
 	});
-});
-
-describe('parsePlanLimits', () => {
-	it('reads every limit of the plans from the variables', () => {
-		expect(
-			parsePlanLimits({
-				VITE_FREE_MAX_CHARACTERS: '5',
-				VITE_FREE_MAX_DIARIES_PER_CHARACTER: 6,
-				VITE_FREE_MAX_SHEETS_PER_CHARACTER: '2',
-				VITE_PREMIUM_MAX_SHEETS_PER_CHARACTER: '20',
-				VITE_FREE_STORAGE: ' 200 MB ',
-				VITE_PREMIUM_STORAGE: '10 GB'
-			})
-		).toEqual({
-			freeMaxCharacters: 5,
-			freeMaxDiaries: 6,
-			freeMaxSheets: 2,
-			premiumMaxSheets: 20,
-			freeStorage: '200 MB',
-			premiumStorage: '10 GB'
-		});
-	});
-
-	it('uses the defaults when the variables are missing', () => {
-		expect(parsePlanLimits({})).toEqual(DEFAULT_PLAN_LIMITS);
-	});
-
-	it.each(['', 'molti', '0', '-1', '2.5'])(
-		'falls back to the default for the limit "%s"',
-		(value) => {
-			expect(parsePlanLimits({ VITE_FREE_MAX_CHARACTERS: value }).freeMaxCharacters).toBe(
-				DEFAULT_PLAN_LIMITS.freeMaxCharacters
-			);
-		}
-	);
-
-	it('falls back to the default for an empty storage', () => {
-		expect(parsePlanLimits({ VITE_FREE_STORAGE: '   ' }).freeStorage).toBe(
-			DEFAULT_PLAN_LIMITS.freeStorage
-		);
-	});
-});
-
-describe('parseMaxBackgroundChars', () => {
-	it('reads the limit from the variable, as text or as a number', () => {
-		expect(parseMaxBackgroundChars('20000')).toBe(20000);
-		expect(parseMaxBackgroundChars(8000)).toBe(8000);
-	});
-
-	it.each([undefined, '', 'tanti', '0', '2.5', '-4'])(
-		'falls back to the default when the value is %s',
-		(value) => {
-			expect(parseMaxBackgroundChars(value)).toBe(DEFAULT_MAX_BACKGROUND_CHARS);
-		}
-	);
 });

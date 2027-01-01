@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '#lib/zod.js';
 
 const claimsSchema = z.object({
 	amr: z.array(z.object({ method: z.string(), timestamp: z.number() }))

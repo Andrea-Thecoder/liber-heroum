@@ -4,6 +4,8 @@ import {
 	NetworkError,
 	type ExceptionResponse
 } from '#lib/api/client.js';
+import { siteLimits } from '#lib/limits/limits.svelte.js';
+import { formatBytes } from '#lib/plan/storage.js';
 
 export type FeedbackType = 'idea' | 'bug' | 'love';
 
@@ -39,9 +41,6 @@ export const PLACEHOLDERS: Record<FeedbackType, string> = {
 
 export const MESSAGE_MAX = 2000;
 export const REDIRECT_SECONDS = 6;
-export const SHOTS_MAX = 3;
-export const SHOT_MAX_BYTES = 5 * 1024 * 1024;
-export const SHOTS_TOTAL_MAX_BYTES = 5 * 1024 * 1024;
 export const SHOT_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 export const EMPTY_MESSAGE = 'Scrivi almeno qualche parola: il messaggio è obbligatorio.';
@@ -122,18 +121,20 @@ export interface AddedShots {
 }
 
 export function addShots(current: readonly File[], incoming: readonly File[]): AddedShots {
+	const { maxFiles, maxTotalBytes } = siteLimits.value.feedback;
+	const maxFileBytes = Math.min(siteLimits.value.upload.maxFileBytes, maxTotalBytes);
 	const shots = [...current];
 	const problems: string[] = [];
 	for (const file of incoming) {
 		if (!SHOT_TYPES.includes(file.type)) {
 			problems.push(`«${file.name}» non è un’immagine PNG, JPEG o WebP`);
-		} else if (file.size > SHOT_MAX_BYTES) {
-			problems.push(`«${file.name}» pesa più di 5 MB`);
-		} else if (shots.length >= SHOTS_MAX) {
-			problems.push(`«${file.name}» non c’è posto: al massimo ${String(SHOTS_MAX)} schermate`);
-		} else if (totalSize(shots) + file.size > SHOTS_TOTAL_MAX_BYTES) {
+		} else if (file.size > maxFileBytes) {
+			problems.push(`«${file.name}» pesa più di ${formatBytes(maxFileBytes)}`);
+		} else if (shots.length >= maxFiles) {
+			problems.push(`«${file.name}» non c’è posto: al massimo ${String(maxFiles)} schermate`);
+		} else if (totalSize(shots) + file.size > maxTotalBytes) {
 			problems.push(
-				`«${file.name}» non ci sta: hai già ${formatSize(totalSize(shots))} e le schermate insieme possono pesare al massimo 5 MB`
+				`«${file.name}» non ci sta: hai già ${formatSize(totalSize(shots))} e le schermate insieme possono pesare al massimo ${formatBytes(maxTotalBytes)}`
 			);
 		} else {
 			shots.push(file);

@@ -117,7 +117,17 @@ describe('AppHeader', () => {
 
 		await page.getByRole('button', { name: 'Esci' }).click();
 
-		expect(logout).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => {
+			expect(logout).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	it('opens the guide', async () => {
+		await openMenu();
+
+		await expect
+			.element(page.getByRole('link', { name: 'Guida' }))
+			.toHaveAttribute('href', '/guide');
 	});
 
 	for (const width of [280, 320, 390, 768, 1280]) {

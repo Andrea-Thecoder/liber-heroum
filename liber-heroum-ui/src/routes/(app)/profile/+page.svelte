@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { accountName } from '#lib/auth/display.js';
 	import AccountHeader from '#lib/components/app/AccountHeader.svelte';
@@ -51,7 +52,7 @@
 	]);
 
 	function logout(): void {
-		void auth.logout();
+		void leaveGuard.logout();
 	}
 
 	function closeAccountNow(): void {
@@ -102,8 +103,10 @@
 				label="Spazio"
 				help="Le immagini e i PDF del tuo account, rispetto allo spazio del tuo piano."
 				labelId={`${ids}-storage`}
+				tour="profile-storage"
 			>
 				<ProgressBar
+					tone="stage"
 					value={data.profile.storageUsedBytes}
 					max={data.profile.storageLimitBytes}
 					label={storageLabel(data.profile.storageUsedBytes, data.profile.storageLimitBytes)}
@@ -120,6 +123,7 @@
 				label="Copia dei tuoi dati"
 				help="Un file ZIP con le storie e i diari in PDF, le schede, le immagini e i pagamenti."
 				labelId={`${ids}-export`}
+				tour="profile-export"
 			>
 				<DataExportButton {notice} />
 			</FieldRow>

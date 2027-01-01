@@ -149,7 +149,7 @@ I feedback arrivano da `POST /feedback` (pubblico) e si gestiscono dalla Swagger
 | Il backend non parte con «Port 8081 was already in use» | Un altro processo usa la porta di Actuator (spesso un'altra istanza del backend). | Fermare l'altra istanza, oppure cambiare `management.server.port` (e il target in `docker-compose/prometheus/prometheus.yml`). |
 | Su `http://localhost:9090/targets` il target `liber-heroum-api` è `DOWN` | Il backend è spento, oppure il firewall del PC blocca le connessioni dalla rete Docker verso la porta `8081` dell'host (Prometheus la raggiunge come `host.docker.internal`). | Avviare il backend; se è acceso, permettere al firewall le connessioni dalle reti Docker sulla `8081`. |
 | Il backend non parte con errori di Flyway o di schema | Il volume del database esisteva già prima dello script `init-db-postgres.sql`, che gira solo alla creazione del volume: lo schema `dev` manca. | Azzerare il database (vedi sezione 2). |
-| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono `V1.0`, `V1.1` e `V1.2`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
+| Il backend non parte con «Migration checksum mismatch» o «Detected applied migration not resolved locally» | Le migrazioni sono state riscritte o raggruppate (oggi sono da `V1.0` a `V1.3`) e il database locale è stato creato con quelle vecchie. | Azzerare il database (vedi sezione 2). |
 
 ### Dati e API
 
@@ -243,6 +243,7 @@ L'immagine parte con il profilo `prod`. Se manca una variabile il backend non si
 - Impostazioni del servizio, da pannello (Railway ha abbandonato i file `railway.json`): **Root Directory** `/liber-heroum-api`, **Healthcheck Path** `/api/v1/liber-heroum-api/readyz`. L'Actuator resta sulla porta `8081`, non pubblicata; Swagger è spento.
 - Supabase, da pannello: **Authentication → Sign In / Providers → Email → Minimum password length** a `11` e **Password requirements** con minuscole, maiuscole, numeri e simboli, come nel frontend (`access/password-rules.ts`); **Secure password change** e **Require current password when updating** accesi, **Enable magic links and email OTP** spento. Se cambia uno si cambia anche l'altro.
 - Bucket, da pannello: **Settings → Browser access (CORS)** con una regola per ogni origine del sito (esatta, senza `/` finale), poi **Deploy**. Senza la regola le immagini si vedono ma le schede PDF non si aprono ("Non riesco a leggere il PDF"). Se cambia l'indirizzo del sito si aggiornano la regola e `FRONTEND_ORIGIN`.
+- Sito, da pannello: variabile `VITE_STORAGE_URL` con l'indirizzo del bucket (`https://<nome del bucket>.<host dell'endpoint>`), poi una nuova pubblicazione. Entra nelle intestazioni di sicurezza: se manca o è sbagliata, con la CSP accesa immagini e PDF vengono bloccati.
 
 ### Provare l'immagine
 

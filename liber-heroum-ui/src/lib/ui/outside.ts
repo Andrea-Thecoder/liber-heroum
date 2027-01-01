@@ -32,7 +32,9 @@ export function outsideClick(node: HTMLElement, onoutside: () => void): OutsideC
 	let pressedOutside = false;
 
 	const isOutside = (target: EventTarget | null): boolean =>
-		target instanceof Node && !node.contains(target);
+		target instanceof Node &&
+		!node.contains(target) &&
+		!(target instanceof Element && target.closest('[data-notice]') !== null);
 
 	const press = (event: PointerEvent): void => {
 		pressedOutside = isOutside(event.target);

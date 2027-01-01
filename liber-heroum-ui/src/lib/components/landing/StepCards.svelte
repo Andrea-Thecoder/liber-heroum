@@ -3,6 +3,8 @@
 	import Eyebrow from '#lib/components/ui/Eyebrow.svelte';
 	import ProgressBar from '#lib/components/ui/ProgressBar.svelte';
 	import SectionHeading from '#lib/components/ui/SectionHeading.svelte';
+	import { fillText } from '#lib/limits/text.js';
+	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import StepCard from './StepCard.svelte';
 </script>
 
@@ -75,8 +77,12 @@
 		<StepCard
 			numeral="III"
 			title="Scrivi, pagina dopo pagina"
-			text="Personalizza il tuo diario e racconta ogni momento della tua avventura: hai fino a 100 pagine a disposizione."
-			mockLabel="Una pagina a righe con una frase scritta a mano e l’indicazione pagina 7 di 100"
+			text={fillText(
+				'Personalizza il tuo diario e racconta ogni momento della tua avventura: hai fino a {maxPages|pagina|pagine} a disposizione.'
+			)}
+			mockLabel={fillText(
+				'Una pagina a righe con una frase scritta a mano e l’indicazione pagina 7 di {maxPages}'
+			)}
 			padded
 		>
 			{#snippet mock()}
@@ -89,7 +95,11 @@
 					<div class="my-3 h-px bg-(--page-rule)"></div>
 					<div class="my-3 h-px bg-(--page-rule)"></div>
 					<div class="mt-3 mb-2.5 h-px bg-(--page-rule)"></div>
-					<ProgressBar value={7} max={100} label="pag. 7 / 100" />
+					<ProgressBar
+						value={7}
+						max={siteLimits.value.diary.maxPages}
+						label={fillText('pag. 7 / {maxPages}')}
+					/>
 				</div>
 			{/snippet}
 		</StepCard>
