@@ -30,6 +30,29 @@ describe('privacy page', () => {
 		await expect.element(page.getByText('1 gennaio 2027')).toBeVisible();
 	});
 
+	it('says how long the theme, the login and the tutorial stay on the device', async () => {
+		render(Page);
+
+		await expect.element(page.getByText('Dura un anno', { exact: false })).toBeVisible();
+		await expect
+			.element(page.getByText('Solo se scegli «Ricordami»', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('quando finisci il capitolo, esci dal tutorial', { exact: false }))
+			.toBeVisible();
+	});
+
+	it('says that the notes on the device are removed with the account', async () => {
+		render(Page);
+
+		await expect
+			.element(page.getByText('quando apri quelle pagine o elimini l’account', { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(page.getByText('esci dal tutorial o elimini l’account', { exact: false }))
+			.toBeVisible();
+	});
+
 	it('says that drafts are removed when the page is saved or on logout', async () => {
 		render(Page);
 

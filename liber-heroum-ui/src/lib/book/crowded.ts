@@ -1,5 +1,7 @@
+const KEY_PREFIX = 'lh.crowded:';
+
 function keyOf(diaryId: string): string {
-	return `lh.crowded:${diaryId}`;
+	return `${KEY_PREFIX}${diaryId}`;
 }
 
 export function crowdedPages(diaryId: string): number[] {
@@ -19,6 +21,19 @@ export function rememberCrowded(diaryId: string, pages: number[]): void {
 			localStorage.removeItem(keyOf(diaryId));
 		} else {
 			localStorage.setItem(keyOf(diaryId), JSON.stringify(pages));
+		}
+	} catch {
+		return;
+	}
+}
+
+export function forgetCrowded(): void {
+	try {
+		const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+		for (const key of keys) {
+			if (key?.startsWith(KEY_PREFIX) === true) {
+				localStorage.removeItem(key);
+			}
 		}
 	} catch {
 		return;

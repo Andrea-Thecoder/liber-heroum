@@ -56,11 +56,12 @@
 		{
 			term: 'Sessione di accesso',
 			detail:
-				'I codici di accesso e i dati dell’account, mai la password. Con «Ricordami» restano anche dopo aver chiuso il browser (localStorage), altrimenti fino alla chiusura della scheda (sessionStorage). Si cancellano con «Esci».'
+				'I codici di accesso e i dati dell’account, mai la password. Solo se scegli «Ricordami» restano anche dopo aver chiuso il browser (localStorage), finché non esci; altrimenti fino alla chiusura della scheda (sessionStorage). Si cancellano con «Esci».'
 		},
 		{
 			term: 'Tema',
-			detail: 'Il cookie lh-theme ricorda se preferisci il tema chiaro o scuro.'
+			detail:
+				'Il cookie lh-theme ricorda se hai scelto il tema chiaro o scuro. Dura un anno, che riparte quando cambi tema o rientri nell’app. Si cancella se scegli «Sistema».'
 		},
 		{
 			term: 'Bozze delle pagine',
@@ -70,12 +71,12 @@
 		{
 			term: 'Pagine da risistemare',
 			detail:
-				'I numeri delle pagine di un diario che hanno ricevuto testo dalla pagina prima (localStorage), senza il loro contenuto. Si cancellano quando apri quelle pagine.'
+				'I numeri delle pagine di un diario che hanno ricevuto testo dalla pagina prima (localStorage), senza il loro contenuto. Servono a segnalarti le pagine da rivedere. Non hanno una scadenza: si cancellano quando apri quelle pagine o elimini l’account.'
 		},
 		{
 			term: 'Tutorial',
 			detail:
-				'Il punto a cui sei arrivato (localStorage), per riprendere da lì. Si cancella quando finisci il tutorial o ne esci.'
+				'Solo se avvii un capitolo del tutorial: il punto a cui sei arrivato e il codice del tuo account (localStorage), per riprendere da lì. Non ha una scadenza: si cancella quando finisci il capitolo, esci dal tutorial o elimini l’account.'
 		},
 		{
 			term: 'Note temporanee',

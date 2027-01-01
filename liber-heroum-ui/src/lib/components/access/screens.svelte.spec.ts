@@ -73,6 +73,12 @@ describe('LoginScreen', () => {
 		});
 	});
 
+	it('render_rememberMe_isOffUntilChosen', async () => {
+		render(LoginScreen, { destination: '/diaries/d1', gateway: gatewayWith({}) });
+
+		await expect.element(page.getByRole('checkbox', { name: 'Ricordami' })).not.toBeChecked();
+	});
+
 	it('submit_wrongCredentials_marksBothFieldsAndClearsOnlyThePassword', async () => {
 		const login = (): Promise<never> => Promise.reject(new AccessError('credentials'));
 		render(LoginScreen, { destination: '/diaries/d1', gateway: gatewayWith({ login }) });
