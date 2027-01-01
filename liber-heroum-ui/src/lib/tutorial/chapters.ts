@@ -146,7 +146,7 @@ export const FIRST_STEPS: TutorialChapter = {
 			anchor: 'diary-page',
 			allow: ['page-text'],
 			title: 'Scrivi la prima riga',
-			text: 'Premi sulla pagina e scrivi. Quando è piena il testo continua da solo in quella dopo, fino a {maxPages|pagina|pagine} per diario.',
+			text: 'Premi sulla pagina e scrivi, o incolla un testo già pronto: quando la pagina è piena il testo continua da solo in quella dopo, fino a {maxPages|pagina|pagine} per diario.',
 			advance: { by: 'button' }
 		},
 		{

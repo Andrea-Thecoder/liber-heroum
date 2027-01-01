@@ -23,7 +23,7 @@ Tutti richiedono un token. `/me` e `/me/**` bastano a un utente autenticato; gli
 - `/characters/{characterId}/diaries`: `GET`, `POST`
 - `/diaries/{id}`: `GET`, `PUT`, `DELETE`
 - `/diaries/{id}/cover`: `PUT`, `DELETE`
-- `/diaries/{diaryId}/pages`: `GET`, `POST`
+- `/diaries/{diaryId}/pages`: `GET`, `POST`, `PATCH` (salva più pagine insieme, tutte o nessuna)
 - `/limits`: `GET` (pubblico, senza token)
 - `/pages`: `GET` (ricerca per parola chiave)
 - `/pages/{id}`: `PUT`, `DELETE`

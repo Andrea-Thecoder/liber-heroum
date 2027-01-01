@@ -578,4 +578,125 @@ class DiaryPageIT extends AbstractIntegrationTest {
         assertThat(storedPages(diaryId)).extracting(page -> page[0], page -> page[1])
                 .containsExactly(tuple(pages.get(1), (short) 1), tuple(pages.get(3), (short) 2));
     }
+
+    private static String updatedPage(UUID pageId, String text, long version) {
+        return "{\"id\":\"" + pageId + "\",\"content\":" + pageContent(text) + ",\"version\":" + version + "}";
+    }
+
+    private static String savePagesBody(int pageCount, List<String> updated, List<String> addedTexts) {
+        return "{\"pageCount\":" + pageCount + ",\"updated\":[" + String.join(",", updated) + "],\"added\":["
+                + String.join(",", addedTexts.stream().map(text -> "{\"content\":" + pageContent(text) + "}").toList()) + "]}";
+    }
+
+    private MvcTestResult patchPages(UUID diaryId, String body) {
+        return mvc.patch().uri("/diaries/{diaryId}/pages", diaryId).with(currentUser())
+                .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    private List<String> storedTexts(UUID diaryId) {
+        return jdbc.queryForList("select content->'content'->0->'content'->0->>'text' from diary_page where diary_id = ? order by page_number", String.class, diaryId);
+    }
+
+    @Test
+    void saveDiaryPages_updatedAndAdded_storesAllAndReturnsThemInOrderWithVersions() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        UUID second = createDiaryPage(diaryId, "two");
+
+        MvcTestResult result = patchPages(diaryId, savePagesBody(2,
+                List.of(updatedPage(first, "new one", storedVersion(first)), updatedPage(second, "new two", storedVersion(second))),
+                List.of("three", "four")));
+
+        assertThat(result).hasStatusOk().bodyJson().extractingPath("$[*].pageNumber").isEqualTo(List.of(1, 2, 3, 4));
+        assertThat(result).bodyJson().extractingPath("$[0].version").asNumber().extracting(Number::longValue).isEqualTo(storedVersion(first));
+        assertThat(storedTexts(diaryId)).containsExactly("new one", "new two", "three", "four");
+    }
+
+    @Test
+    void saveDiaryPages_onePageModifiedElsewhere_returnsConflictAndSavesNothing() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        UUID second = createDiaryPage(diaryId, "two");
+        long staleVersion = storedVersion(second);
+        putPage(second, updateBody("from the phone", staleVersion));
+
+        MvcTestResult result = patchPages(diaryId, savePagesBody(2,
+                List.of(updatedPage(first, "new one", storedVersion(first)), updatedPage(second, "new two", staleVersion)), List.of("three")));
+
+        assertThat(result).hasStatus(HttpStatus.CONFLICT);
+        assertThat(storedTexts(diaryId)).containsExactly("one", "from the phone");
+    }
+
+    @Test
+    void saveDiaryPages_pageAddedElsewhere_returnsConflictAndSavesNothing() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        createDiaryPage(diaryId, "from the phone");
+
+        MvcTestResult result = patchPages(diaryId, savePagesBody(1, List.of(updatedPage(first, "new one", storedVersion(first))), List.of("two")));
+
+        assertThat(result).hasStatus(HttpStatus.CONFLICT);
+        assertThat(storedTexts(diaryId)).containsExactly("one", "from the phone");
+    }
+
+    @Test
+    void saveDiaryPages_sameRequestTwice_secondReturnsSamePagesWithoutAddingAgain() throws Exception {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        String body = savePagesBody(1, List.of(updatedPage(first, "new one", storedVersion(first))), List.of("two"));
+        String firstAnswer = patchPages(diaryId, body).getResponse().getContentAsString();
+
+        MvcTestResult again = patchPages(diaryId, body);
+
+        assertThat(again).hasStatusOk().bodyJson().isStrictlyEqualTo(firstAnswer);
+        assertThat(storedTexts(diaryId)).containsExactly("new one", "two");
+    }
+
+    @Test
+    void saveDiaryPages_diaryWouldExceedMaximum_returnsBadRequestAndSavesNothing() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        IntStream.rangeClosed(1, 99).forEach(number -> createDiaryPage(diaryId, "page"));
+        UUID first = (UUID) storedPages(diaryId).getFirst()[0];
+
+        MvcTestResult result = patchPages(diaryId, savePagesBody(99, List.of(updatedPage(first, "changed", storedVersion(first))), List.of("100", "101")));
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(storedTexts(diaryId)).hasSize(99).containsOnly("page");
+    }
+
+    @Test
+    void saveDiaryPages_contentNotFromEditor_returnsBadRequestAndSavesNothing() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        UUID first = createDiaryPage(diaryId, "one");
+        String body = "{\"pageCount\":1,\"updated\":[" + updatedPage(first, "new one", storedVersion(first)) + "],\"added\":[{\"content\":" + NOT_FROM_EDITOR + "}]}";
+
+        MvcTestResult result = patchPages(diaryId, body);
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(storedTexts(diaryId)).containsExactly("one");
+    }
+
+    @Test
+    void saveDiaryPages_pageOfAnotherDiary_returnsNotFoundAndSavesNothing() {
+        List<UUID> diaries = createTwoDiariesOfSameUser();
+        UUID page = createDiaryPage(diaries.getFirst(), "one");
+        UUID other = createDiaryPage(diaries.getLast(), "other");
+
+        MvcTestResult result = patchPages(diaries.getFirst(), savePagesBody(1,
+                List.of(updatedPage(page, "new one", storedVersion(page)), updatedPage(other, "stolen", storedVersion(other))), List.of()));
+
+        assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(List.of(storedText(page), storedText(other))).containsExactly("one", "other");
+    }
+
+    @Test
+    void saveDiaryPages_sameRequestInParallel_addsPagesOnlyOnce() {
+        UUID diaryId = createTwoDiariesOfSameUser().getFirst();
+        String body = savePagesBody(0, List.of(), List.of("one", "two"));
+
+        List<MvcTestResult> results = ConcurrentCalls.fireAtOnce(PARALLEL_REQUESTS, index -> patchPages(diaryId, body));
+
+        assertThat(ConcurrentCalls.statuses(results)).containsOnly(200);
+        assertThat(storedTexts(diaryId)).containsExactly("one", "two");
+    }
 }

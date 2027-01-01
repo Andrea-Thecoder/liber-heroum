@@ -284,6 +284,24 @@ class KeywordPageIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void saveDiaryPages_movedAndWrittenPage_updatesDateOfTextOnlyOfTheWrittenOne() {
+        UUID diaryId = createDiaryWithOwner();
+        UUID written = createPage(diaryId, doc(paragraph(text("One"))));
+        UUID moved = createPage(diaryId, doc(paragraph(text("Two"))));
+        setContentUpdatedAt(written, LONG_AGO);
+        setContentUpdatedAt(moved, LONG_AGO);
+        String page = "{\"id\":\"%s\",\"version\":1,\"moved\":%s,\"content\":" + doc(paragraph(text("New"))) + "}";
+
+        MvcTestResult result = mvc.patch().uri("/diaries/{diaryId}/pages", diaryId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pageCount\":2,\"added\":[],\"updated\":[" + page.formatted(written, false) + "," + page.formatted(moved, true) + "]}")
+                .exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(contentUpdatedAt(written)).isAfter(LONG_AGO);
+        assertThat(contentUpdatedAt(moved)).isEqualTo(LONG_AGO);
+    }
+
+    @Test
     void deleteDiaryPage_followingPageRenumbered_keepsItsDateOfTextAndUpdatesAudit() {
         UUID diaryId = createDiaryWithOwner();
         UUID first = createPage(diaryId, doc(paragraph(text("One"))));

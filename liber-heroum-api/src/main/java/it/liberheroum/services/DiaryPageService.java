@@ -8,6 +8,7 @@ import it.liberheroum.config.DiaryPageConfig;
 import it.liberheroum.dto.PagedResultDTO;
 import it.liberheroum.dto.diary_page.BaseDiaryPageDTO;
 import it.liberheroum.dto.diary_page.InsertDiaryPageDTO;
+import it.liberheroum.dto.diary_page.SaveDiaryPagesDTO;
 import it.liberheroum.dto.diary_page.UpdateDiaryPageDTO;
 import it.liberheroum.exception.ServiceException;
 import it.liberheroum.exception.SqlStates;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -90,7 +92,7 @@ public class DiaryPageService {
     public BaseDiaryPageDTO updateDiaryPage(UUID id, UpdateDiaryPageDTO request) {
         DiaryPage page = accessGuard.getDiaryPageByIdAndOwner(id);
         if (!Objects.equals(page.getVersion(), request.version())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The page was modified elsewhere, reload it");
+            throw modifiedElsewhere();
         }
         validateContent(request.content());
         if (!request.content().equals(page.getContent())) {
@@ -99,6 +101,87 @@ public class DiaryPageService {
         }
         database.save(page);
         return BaseDiaryPageDTO.from(page);
+    }
+
+    /** Tutte o nessuna. Una richiesta ripetuta, con la prima risposta persa per strada, trova tutto gia' scritto e risponde come la prima. */
+    public List<BaseDiaryPageDTO> saveDiaryPages(UUID diaryId, SaveDiaryPagesDTO request) {
+        Diary diary = accessGuard.getDiaryByIdAndOwner(diaryId);
+        request.updated().forEach(page -> validateContent(page.content()));
+        request.added().forEach(page -> validateContent(page.content()));
+        try (Transaction transaction = database.beginTransaction()) {
+            pessimisticLocks.lockDiary(diary.getId());
+            List<DiaryPage> saved = new ArrayList<>(updatePages(diary, request.updated()));
+            saved.addAll(addPages(diary, request.pageCount(), request.added()));
+            transaction.commit();
+            return saved.stream().map(BaseDiaryPageDTO::from).toList();
+        }
+    }
+
+    private List<DiaryPage> updatePages(Diary diary, List<SaveDiaryPagesDTO.UpdatedPage> updates) {
+        if (updates.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, DiaryPage> stored = database.find(DiaryPage.class)
+                .setLabel("saveDiaryPagesUpdated")
+                .where().eq("diary.id", diary.getId())
+                .idIn(updates.stream().map(SaveDiaryPagesDTO.UpdatedPage::id).toList())
+                .findMap();
+        List<DiaryPage> pages = new ArrayList<>();
+        for (SaveDiaryPagesDTO.UpdatedPage update : updates) {
+            DiaryPage page = stored.get(update.id());
+            if (page == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Page not found");
+            }
+            if (!update.content().equals(page.getContent())) {
+                if (!Objects.equals(page.getVersion(), update.version())) {
+                    throw modifiedElsewhere();
+                }
+                page.setContent(update.content());
+                if (!Boolean.TRUE.equals(update.moved())) {
+                    page.setContentUpdatedAt(clock.instant());
+                }
+            }
+            pages.add(page);
+        }
+        database.saveAll(pages);
+        return pages;
+    }
+
+    private List<DiaryPage> addPages(Diary diary, int expectedCount, List<InsertDiaryPageDTO> additions) {
+        if (additions.isEmpty()) {
+            return List.of();
+        }
+        List<DiaryPage> following = database.find(DiaryPage.class)
+                .setLabel("saveDiaryPagesAdded")
+                .where().eq("diary.id", diary.getId()).gt("pageNumber", expectedCount)
+                .orderBy("pageNumber")
+                .findList();
+        List<Map<String, Object>> contents = additions.stream().map(InsertDiaryPageDTO::content).toList();
+        if (following.stream().map(DiaryPage::getContent).toList().equals(contents)) {
+            return following;
+        }
+        int count = database.find(DiaryPage.class).setLabel("saveDiaryPagesCount").where().eq("diary.id", diary.getId()).findCount();
+        if (count != expectedCount) {
+            throw modifiedElsewhere();
+        }
+        if (count + additions.size() > MAX_PAGES) {
+            throw new ServiceException("The diary is full (" + MAX_PAGES + " pages)");
+        }
+        List<DiaryPage> pages = new ArrayList<>();
+        for (Map<String, Object> content : contents) {
+            DiaryPage page = new DiaryPage();
+            page.setDiary(diary);
+            page.setContent(content);
+            page.setContentUpdatedAt(clock.instant());
+            page.setPageNumber((short) (count + pages.size() + 1));
+            pages.add(page);
+        }
+        database.saveAll(pages);
+        return pages;
+    }
+
+    private static ResponseStatusException modifiedElsewhere() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "The page was modified elsewhere, reload it");
     }
 
     public void deleteDiaryPage(UUID id) {

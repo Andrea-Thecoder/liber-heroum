@@ -305,6 +305,7 @@ describe('TutorialGuide', () => {
 		text.dataset['tour'] = 'page-text';
 		stage.append(text);
 		openAt('write', DIARY);
+		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await pause();
 		text.focus({ preventScroll: true });
 		const before = window.scrollY;
