@@ -12,7 +12,7 @@ import {
 } from './book.svelte.js';
 import { createMemoryDraftStore, type DraftStore } from './draft.js';
 import { DEFAULT_LIMITS } from '#lib/limits/values.js';
-import { emptyDoc, hasText, type SpreadData } from './pages.js';
+import { emptyDoc, hasText, type PagesToSave, type SpreadData } from './pages.js';
 import { doc, draftFixture, spreadData } from './test-support.js';
 
 type Call = (...args: unknown[]) => Promise<unknown>;
@@ -20,7 +20,7 @@ type Call = (...args: unknown[]) => Promise<unknown>;
 interface Setup {
 	book: DiaryBook;
 	GET: ReturnType<typeof vi.fn<Call>>;
-	POST: ReturnType<typeof vi.fn<Call>>;
+	PATCH: ReturnType<typeof vi.fn<Call>>;
 	PUT: ReturnType<typeof vi.fn<Call>>;
 	DELETE: ReturnType<typeof vi.fn<Call>>;
 	onview: ReturnType<typeof vi.fn<(spread: number) => void>>;
@@ -35,10 +35,10 @@ function setup(total: number, options: Partial<BookOptions> = {}, spread = 1): S
 			data: { list: data.pages, totalRows: total, totalPages: Math.ceil(total / 2), page: view }
 		});
 	});
-	const POST = vi.fn<Call>();
+	const PATCH = vi.fn<Call>();
 	const PUT = vi.fn<Call>();
 	const DELETE = vi.fn<Call>();
-	const api = { GET, POST, PUT, DELETE } as unknown as ApiClient;
+	const api = { GET, PATCH, PUT, DELETE } as unknown as ApiClient;
 	const onview = vi.fn<(spread: number) => void>();
 	const drafts = createMemoryDraftStore();
 	const book = new DiaryBook(api, 'd1', spreadData(total, spread), spread, {
@@ -48,7 +48,7 @@ function setup(total: number, options: Partial<BookOptions> = {}, spread = 1): S
 		onview,
 		...options
 	});
-	return { book, GET, POST, PUT, DELETE, onview, drafts };
+	return { book, GET, PATCH, PUT, DELETE, onview, drafts };
 }
 
 function memoryLocalStorage(): void {
@@ -175,20 +175,20 @@ describe('saving', () => {
 	});
 
 	it('creates a page only when it has text', async () => {
-		const { book, POST } = setup(0);
+		const { book, PATCH } = setup(0);
 		book.update(1, emptyDoc());
 
 		await book.flush();
 
-		expect(POST).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
 
-		POST.mockResolvedValue({ data: { id: 'n1', pageNumber: 1, content: doc('inizio') } });
+		PATCH.mockResolvedValue({ data: [{ id: 'n1', pageNumber: 1, content: doc('inizio') }] });
 		book.update(1, doc('inizio'));
 		await book.flush();
 
-		expect(POST).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
+		expect(PATCH).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
 			params: { path: { diaryId: 'd1' } },
-			body: { content: doc('inizio') }
+			body: { pageCount: 0, updated: [], added: [{ content: doc('inizio') }] }
 		});
 		expect(book.total).toBe(1);
 		expect(book.editable(2)).toBe(false);
@@ -196,8 +196,8 @@ describe('saving', () => {
 	});
 
 	it('uses put for the following writes of a created page', async () => {
-		const { book, POST, PUT } = setup(0);
-		POST.mockResolvedValue({ data: { id: 'n1', pageNumber: 1, content: {} } });
+		const { book, PATCH, PUT } = setup(0);
+		PATCH.mockResolvedValue({ data: [{ id: 'n1', pageNumber: 1, content: {} }] });
 		PUT.mockResolvedValue({ data: { id: 'n1', pageNumber: 1, content: {} } });
 		book.update(1, doc('inizio'));
 		await book.flush();
@@ -205,7 +205,7 @@ describe('saving', () => {
 
 		await book.flush();
 
-		expect(POST).toHaveBeenCalledTimes(1);
+		expect(PATCH).toHaveBeenCalledTimes(1);
 		expect(PUT).toHaveBeenCalledWith(
 			'/pages/{id}',
 			expect.objectContaining({ params: { path: { id: 'n1' } } })
@@ -222,7 +222,7 @@ describe('saving', () => {
 
 		await book.flush();
 
-		expect(book.failure).toEqual({ page: 1, message: 'Server non raggiungibile' });
+		expect(book.failure).toEqual({ page: 1, pages: [1], message: 'Server non raggiungibile' });
 		expect(book.state).toBe('unsaved');
 		expect(book.content(1)).toEqual(doc('importante'));
 		expect(book.unsaved).toBe(true);
@@ -293,12 +293,12 @@ describe('saving', () => {
 	});
 
 	it('creates pages in ascending order', async () => {
-		const { book, POST } = setup(2);
+		const { book, PATCH } = setup(2);
 		const created: JSONContent[] = [];
-		POST.mockImplementation((_path: unknown, init: unknown) => {
-			created.push((init as { body: { content: JSONContent } }).body.content);
+		PATCH.mockImplementation((_path: unknown, init: unknown) => {
+			created.push(...(init as { body: PagesToSave }).body.added.map(({ content }) => content));
 			return Promise.resolve({
-				data: { id: `n${String(created.length)}`, pageNumber: 2 + created.length, content: {} }
+				data: [{ id: `n${String(created.length)}`, pageNumber: 2 + created.length, content: {} }]
 			});
 		});
 		book.update(4, doc('quarta'));
@@ -451,19 +451,19 @@ describe('overflow into the next page', () => {
 	const rest = doc('avanzo');
 
 	it('creates the next page when the diary ends and follows it with the view', async () => {
-		const { book, POST } = setup(4, {}, 2);
-		POST.mockResolvedValue({ data: { id: 'n5', pageNumber: 5, content: rest } });
+		const { book, PATCH } = setup(4, {}, 2);
+		PATCH.mockResolvedValue({ data: [{ id: 'n5', pageNumber: 5, content: rest }] });
 
 		await book.spill(4, rest, 3);
 
 		expect(book.visible).toEqual([5, 6]);
 		expect(book.content(5)).toEqual(rest);
 		expect(book.pending.get(5)).toEqual({ cursor: 3 });
-		expect(POST).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
 
 		await book.flush();
 
-		expect(POST).toHaveBeenCalledTimes(1);
+		expect(PATCH).toHaveBeenCalledTimes(1);
 		expect(book.notice.message).toBeNull();
 		expect(book.total).toBe(5);
 	});
@@ -581,8 +581,8 @@ describe('overflow into the next page', () => {
 	});
 
 	it('stays on the page being written when the cursor is not in the moved text', async () => {
-		const { book, PUT } = setup(23);
-		PUT.mockResolvedValue({ data: { id: 'p3', pageNumber: 3, content: {} } });
+		const { book, PATCH } = setup(23);
+		PATCH.mockResolvedValue({ data: [{ id: 'p3', pageNumber: 3, content: {} }] });
 
 		await book.spill(2, rest, null);
 
@@ -595,7 +595,7 @@ describe('overflow into the next page', () => {
 
 		await book.flush();
 
-		expect(PUT).toHaveBeenCalledTimes(1);
+		expect(PATCH).toHaveBeenCalledTimes(1);
 	});
 
 	it('remembers after a reload the page that received text out of sight', async () => {
@@ -610,8 +610,8 @@ describe('overflow into the next page', () => {
 	});
 
 	it('follows the page that received text out of sight when one before it is deleted', async () => {
-		const { book, PUT, DELETE } = setup(23);
-		PUT.mockResolvedValue({ data: { id: 'p3', pageNumber: 3, content: {} } });
+		const { book, PATCH, DELETE } = setup(23);
+		PATCH.mockResolvedValue({ data: [{ id: 'p3', pageNumber: 3, content: {} }] });
 		DELETE.mockResolvedValue({ response: { ok: true } });
 		await book.spill(2, rest, null);
 
@@ -621,20 +621,20 @@ describe('overflow into the next page', () => {
 	});
 
 	it('never goes past the hundredth page', async () => {
-		const { book, POST } = setup(100, {}, 50);
+		const { book, PATCH } = setup(100, {}, 50);
 
 		await book.spill(100, rest, null);
 
-		expect(POST).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
 		expect(book.visible).toEqual([99, 100]);
 	});
 
 	it('makes the placeholder page editable when the first page overflows', async () => {
-		const { book, POST } = setup(0);
-		POST.mockResolvedValue({ data: { id: 'n', pageNumber: 1, content: {} } });
+		const { book, PATCH } = setup(0);
+		PATCH.mockResolvedValue({ data: [{ id: 'n', pageNumber: 1, content: {} }] });
 		book.update(1, doc('inizio'));
 		await book.flush();
-		POST.mockResolvedValue({ data: { id: 'n2', pageNumber: 2, content: rest } });
+		PATCH.mockResolvedValue({ data: [{ id: 'n2', pageNumber: 2, content: rest }] });
 
 		await book.spill(1, rest, null);
 
@@ -645,8 +645,8 @@ describe('overflow into the next page', () => {
 
 describe('typing while the page turns', () => {
 	it('keeps what is typed until the new page is ready and then hands it over once', async () => {
-		const { book, POST } = setup(2);
-		POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
+		const { book, PATCH } = setup(2);
+		PATCH.mockResolvedValue({ data: [{ id: 'n3', pageNumber: 3, content: {} }] });
 		const rest = doc('avanzo');
 
 		const moving = book.spill(2, rest, 3);
@@ -662,8 +662,8 @@ describe('typing while the page turns', () => {
 	});
 
 	it('never starts the new page with line breaks typed while it was being prepared', async () => {
-		const { book, POST } = setup(2);
-		POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
+		const { book, PATCH } = setup(2);
+		PATCH.mockResolvedValue({ data: [{ id: 'n3', pageNumber: 3, content: {} }] });
 		const moving = book.spill(2, doc('avanzo'), 3);
 		await vi.advanceTimersByTimeAsync(0);
 		book.capture('\n');
@@ -674,7 +674,7 @@ describe('typing while the page turns', () => {
 		expect(book.takeTyped()).toEqual(['a', '\n']);
 
 		const other = setup(2);
-		other.POST.mockResolvedValue({ data: { id: 'n3', pageNumber: 3, content: {} } });
+		other.PATCH.mockResolvedValue({ data: [{ id: 'n3', pageNumber: 3, content: {} }] });
 		const again = other.book.spill(2, doc('avanzo'), 3);
 		await vi.advanceTimersByTimeAsync(0);
 		other.book.capture('\n');
@@ -1055,7 +1055,7 @@ describe('a page deleted elsewhere', () => {
 	it('reports the page as gone, not as offline, and keeps its text', async () => {
 		const { book } = await gone();
 
-		expect(book.failure).toEqual({ page: 1, message });
+		expect(book.failure).toEqual({ page: 1, pages: [1], message });
 		expect(book.gone).toBe(true);
 		expect(book.offline).toBe(false);
 		expect(book.state).toBe('unsaved');
@@ -1110,7 +1110,7 @@ describe('a page the API refuses', () => {
 	it('reports the page as rejected, not as offline or gone, and keeps its text', async () => {
 		const { book } = await refused();
 
-		expect(book.failure).toEqual({ page: 1, message: 'Contenuto non valido' });
+		expect(book.failure).toEqual({ page: 1, pages: [1], message: 'Contenuto non valido' });
 		expect(book.rejected).toBe(true);
 		expect([book.offline, book.gone]).toEqual([false, false]);
 		expect(book.content(1)).toEqual(doc('importante'));
@@ -1319,7 +1319,7 @@ describe('local drafts', () => {
 		book.restore(await drafts.list('d1'));
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
 
-		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.conflict).toEqual({ page: 1, pages: [1] });
 		expect(book.content(1)).toEqual(doc('scritto prima'));
 		expect(await drafts.list('d1')).toHaveLength(1);
 		expect(PUT).not.toHaveBeenCalled();
@@ -1340,7 +1340,7 @@ describe('local drafts', () => {
 		await book.resolveConflict('theirs');
 
 		expect(book.content(1)).toEqual(doc('pagina 1'));
-		expect(book.conflict).toEqual({ page: 2 });
+		expect(book.conflict).toEqual({ page: 2, pages: [2] });
 		expect(book.content(2)).toEqual(doc('prima due'));
 	});
 
@@ -1354,7 +1354,7 @@ describe('local drafts', () => {
 
 		expect(before).toBeNull();
 		expect(book.visible).toContain(5);
-		expect(book.conflict).toEqual({ page: 5 });
+		expect(book.conflict).toEqual({ page: 5, pages: [5] });
 	});
 
 	it('ties the copy to the new version when the writer goes on during a save', async () => {
@@ -1489,8 +1489,8 @@ describe('local drafts', () => {
 	});
 
 	it('brings back the first words of a page that was never created', async () => {
-		const { book, drafts, POST } = setup(4);
-		POST.mockResolvedValue({ data: { id: 'n5', pageNumber: 5, content: {} } });
+		const { book, drafts, PATCH } = setup(4);
+		PATCH.mockResolvedValue({ data: [{ id: 'n5', pageNumber: 5, content: {} }] });
 		await drafts.put({
 			diaryId: 'd1',
 			page: 5,
@@ -1506,7 +1506,7 @@ describe('local drafts', () => {
 
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
 
-		expect(POST).toHaveBeenCalledTimes(1);
+		expect(PATCH).toHaveBeenCalledTimes(1);
 	});
 
 	it('drops a copy of a new page that cannot be the next one', async () => {
@@ -1576,7 +1576,7 @@ describe('versions and conflicts', () => {
 		await vi.advanceTimersByTimeAsync(SAVE_DELAY + 10);
 
 		expect(book.state).toBe('conflict');
-		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.conflict).toEqual({ page: 1, pages: [1] });
 		expect(book.unsaved).toBe(true);
 		expect(book.content(1)).toEqual(doc('mio'));
 
@@ -1705,7 +1705,7 @@ describe('versions and conflicts', () => {
 		const resolved = await book.resolveConflict('mine');
 
 		expect(resolved).toBe(false);
-		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.conflict).toEqual({ page: 1, pages: [1] });
 		expect(book.content(1)).toEqual(doc('mio'));
 	});
 
@@ -1718,7 +1718,7 @@ describe('versions and conflicts', () => {
 		GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
 		expect(await book.resolveConflict('theirs')).toBe(false);
-		expect(book.conflict).toEqual({ page: 1 });
+		expect(book.conflict).toEqual({ page: 1, pages: [1] });
 		expect(book.content(1)).toEqual(doc('mio'));
 	});
 
@@ -1767,7 +1767,7 @@ describe('writing after a page that is not full', () => {
 
 describe('the next page when the last one is full', () => {
 	it('is ready to write on as soon as the last page is full, without being saved', () => {
-		const { book, POST } = setup(2);
+		const { book, PATCH } = setup(2);
 		expect(book.editable(3)).toBe(false);
 		expect(book.next).toBe(false);
 
@@ -1776,7 +1776,7 @@ describe('the next page when the last one is full', () => {
 		expect(book.editable(3)).toBe(true);
 		expect(book.editable(4)).toBe(false);
 		expect(book.next).toBe(true);
-		expect(POST).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
 
 		book.markFull(2, false);
 		expect(book.ahead).toBe(false);
@@ -1846,7 +1846,7 @@ describe('blank pages', () => {
 			return Promise.resolve({ response: { ok: true } });
 		});
 		const PUT = vi.fn<Call>();
-		const api = { GET, POST: vi.fn<Call>(), PUT, DELETE } as unknown as ApiClient;
+		const api = { GET, PATCH: vi.fn<Call>(), PUT, DELETE } as unknown as ApiClient;
 		const book = new DiaryBook(api, 'd1', view(1), 1, {
 			autoSave: () => true,
 			drafts: createMemoryDraftStore(),
@@ -2250,11 +2250,11 @@ describe('spread loading problems', () => {
 
 describe('connection problems when creating a page', () => {
 	const offline = (): TypeError => new TypeError('Failed to fetch');
-	const created = { data: { id: 'n1', pageNumber: 1, content: {} } };
+	const created = { data: [{ id: 'n1', pageNumber: 1, content: {} }] };
 
 	it('keeps the text of a new page and reports being offline when it cannot be created', async () => {
-		const { book, POST } = setup(0);
-		POST.mockRejectedValue(offline());
+		const { book, PATCH } = setup(0);
+		PATCH.mockRejectedValue(offline());
 		book.update(1, doc('inizio'));
 
 		await book.flush();
@@ -2264,9 +2264,9 @@ describe('connection problems when creating a page', () => {
 	});
 
 	it('creates the page when the connection comes back', async () => {
-		const { book, POST } = setup(0);
-		POST.mockRejectedValueOnce(offline());
-		POST.mockResolvedValue(created);
+		const { book, PATCH } = setup(0);
+		PATCH.mockRejectedValueOnce(offline());
+		PATCH.mockResolvedValue(created);
 		book.update(1, doc('inizio'));
 		await book.flush();
 
@@ -2278,9 +2278,9 @@ describe('connection problems when creating a page', () => {
 	});
 
 	it('does not send the page a second time once it has been created', async () => {
-		const { book, POST, PUT } = setup(0);
-		POST.mockRejectedValueOnce(offline());
-		POST.mockResolvedValue(created);
+		const { book, PATCH, PUT } = setup(0);
+		PATCH.mockRejectedValueOnce(offline());
+		PATCH.mockResolvedValue(created);
 		book.update(1, doc('inizio'));
 		await book.flush();
 		book.reconnect();
@@ -2288,7 +2288,7 @@ describe('connection problems when creating a page', () => {
 
 		await vi.advanceTimersByTimeAsync(RETRY_MAX_DELAY * 2);
 
-		expect(POST).toHaveBeenCalledTimes(2);
+		expect(PATCH).toHaveBeenCalledTimes(2);
 		expect(PUT).not.toHaveBeenCalled();
 	});
 });
@@ -2469,24 +2469,24 @@ describe('bookmark', () => {
 	});
 
 	it('does nothing on a page that has no text and does not exist yet', async () => {
-		const { book, PUT, POST } = setup(0);
+		const { book, PUT, PATCH } = setup(0);
 
 		await book.toggleBookmark(1);
 
 		expect(book.markable(1)).toBe(false);
 		expect(PUT).not.toHaveBeenCalled();
-		expect(POST).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
 	});
 
 	it('saves a page that was just written before marking it', async () => {
-		const { book, POST, PUT } = setup(0);
-		POST.mockResolvedValue({ data: { id: 'n1', pageNumber: 1, content: doc('inizio') } });
+		const { book, PATCH, PUT } = setup(0);
+		PATCH.mockResolvedValue({ data: [{ id: 'n1', pageNumber: 1, content: doc('inizio') }] });
 		PUT.mockResolvedValue(answer('n1', 1));
 		book.update(1, doc('inizio'));
 
 		await book.toggleBookmark(1);
 
-		expect(POST).toHaveBeenCalledTimes(1);
+		expect(PATCH).toHaveBeenCalledTimes(1);
 		expect(PUT).toHaveBeenCalledWith('/diaries/{id}/bookmark', {
 			params: { path: { id: 'd1' } },
 			body: { pageId: 'n1' }
@@ -2495,8 +2495,8 @@ describe('bookmark', () => {
 	});
 
 	it('says the page must be saved first when saving fails', async () => {
-		const { book, POST, PUT } = setup(0);
-		POST.mockRejectedValue(new TypeError('Failed to fetch'));
+		const { book, PATCH, PUT } = setup(0);
+		PATCH.mockRejectedValue(new TypeError('Failed to fetch'));
 		book.update(1, doc('inizio'));
 
 		await book.toggleBookmark(1);
@@ -2550,5 +2550,293 @@ describe('ids of the pages', () => {
 
 		expect(book.pageId(1)).toBe('p1');
 		expect(book.pageId(9)).toBeNull();
+	});
+});
+
+describe('pages tied by the text that moved', () => {
+	const rest = doc('avanzo');
+	const conflict = { error: { status: 409, title: 'Cambiata' }, response: { status: 409 } };
+
+	function bodies(patch: ReturnType<typeof vi.fn<Call>>): PagesToSave[] {
+		return patch.mock.calls.map((call) => (call[1] as { body: PagesToSave }).body);
+	}
+
+	function saved(...numbers: number[]): unknown {
+		return {
+			data: numbers.map((page) => ({
+				id: `p${String(page)}`,
+				pageNumber: page,
+				content: {},
+				version: 4
+			}))
+		};
+	}
+
+	function page(number: number, text: string, version: number): Record<string, unknown> {
+		return { id: `p${String(number)}`, pageNumber: number, content: doc(text), version };
+	}
+
+	async function spillFromTwo(book: DiaryBook, cursor: number | null = null): Promise<void> {
+		book.activate(2);
+		await book.spill(2, rest, cursor);
+		book.update(2, doc('accorciata'));
+	}
+
+	it('sends them in one request, telling which one was only moved', async () => {
+		const { book, PATCH, PUT } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+
+		await book.flush();
+
+		expect(bodies(PATCH)).toEqual([
+			{
+				pageCount: 23,
+				updated: [
+					{ id: 'p2', content: doc('accorciata'), version: 3, moved: false },
+					{ id: 'p3', content: book.content(3), version: 3, moved: true }
+				],
+				added: []
+			}
+		]);
+		expect(PUT).not.toHaveBeenCalled();
+		expect(book.state).toBe('saved');
+	});
+
+	it('creates the new last page in the same request', async () => {
+		const { book, PATCH } = setup(2);
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+
+		await book.flush();
+
+		expect(bodies(PATCH)[0]).toEqual({
+			pageCount: 2,
+			updated: [{ id: 'p2', content: doc('accorciata'), version: 3, moved: false }],
+			added: [{ content: rest }]
+		});
+		expect(book.total).toBe(3);
+	});
+
+	it('saves a page with no ties by itself even when the tied ones are refused', async () => {
+		const { book, PATCH, PUT } = setup(23);
+		PUT.mockResolvedValue({ data: page(1, 'uno', 4) });
+		PATCH.mockResolvedValue({ error: {}, response: { status: 500 } });
+		book.update(1, doc('uno'));
+		await spillFromTwo(book);
+
+		await book.flush();
+
+		expect(PUT).toHaveBeenCalledTimes(1);
+		expect([...book.dirty].sort((a, b) => a - b)).toEqual([2, 3]);
+		expect(book.failure).toMatchObject({ page: 2, pages: [2, 3] });
+	});
+
+	it('keeps the copies of both pages until both are saved', async () => {
+		const { book, PATCH, drafts } = setup(23);
+		PATCH.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+		await book.flush();
+		expect((await drafts.list('d1')).map((draft) => draft.page).sort((a, b) => a - b)).toEqual([
+			2, 3
+		]);
+
+		book.reconnect();
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(await drafts.list('d1')).toEqual([]);
+	});
+
+	it('sends them together again after the browser was closed', async () => {
+		const first = setup(23);
+		first.PATCH.mockRejectedValue(new TypeError('Failed to fetch'));
+		await spillFromTwo(first.book);
+		await first.book.flush();
+		first.book.dispose();
+
+		const { book, PATCH, PUT } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		book.restore(await first.drafts.list('d1'));
+		await book.flush();
+
+		expect(bodies(PATCH)[0]?.updated.map(({ id, moved }) => [id, moved])).toEqual([
+			['p2', false],
+			['p3', true]
+		]);
+		expect(PUT).not.toHaveBeenCalled();
+	});
+
+	it('puts the text before the page added elsewhere while the browser was closed', async () => {
+		const first = setup(2);
+		first.PATCH.mockRejectedValue(new TypeError('Failed to fetch'));
+		await spillFromTwo(first.book);
+		await first.book.flush();
+		first.book.dispose();
+
+		const { book, PATCH } = setup(4);
+		PATCH.mockResolvedValue(saved(2, 3));
+		book.restore(await first.drafts.list('d1'));
+		await book.flush();
+
+		expect(bodies(PATCH)[0]?.updated[1]).toMatchObject({
+			id: 'p3',
+			content: { content: [...(rest.content ?? []), ...(doc('pagina 3').content ?? [])] }
+		});
+	});
+
+	it('does not save the page that gave the text while the next one cannot be opened', async () => {
+		const { book, GET, PATCH, PUT } = setup(23);
+		GET.mockRejectedValue(new TypeError('Failed to fetch'));
+		await spillFromTwo(book);
+
+		expect(await book.flush()).toBe(false);
+
+		expect(PUT).not.toHaveBeenCalled();
+		expect(PATCH).not.toHaveBeenCalled();
+		expect(book.state).toBe('offline');
+	});
+
+	it('finds the text that left the page again after the browser was closed before opening the next one', async () => {
+		const first = setup(23);
+		first.GET.mockRejectedValue(new TypeError('Failed to fetch'));
+		await spillFromTwo(first.book);
+		await first.book.flush();
+		first.book.dispose();
+
+		const { book, PATCH } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		book.restore(await first.drafts.list('d1'));
+		await book.flush();
+
+		expect(bodies(PATCH)[0]?.updated[1]?.content.content).toEqual([
+			...(rest.content ?? []),
+			...(doc('pagina 3').content ?? [])
+		]);
+	});
+
+	it('waits for the next page when asked to save while it is still opening', async () => {
+		const { book, PATCH } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		book.activate(2);
+		const moving = book.spill(2, rest, null);
+		book.update(2, doc('accorciata'));
+
+		const answer = await book.flush();
+
+		await moving;
+		expect(answer).toBe(true);
+		expect(bodies(PATCH)[0]?.updated).toHaveLength(2);
+	});
+
+	it('counts as written a moved page once the writer types in it', async () => {
+		const { book, PATCH } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+		book.activate(3);
+		book.update(3, doc('scritta'));
+
+		await book.flush();
+
+		expect(bodies(PATCH)[0]?.updated[1]?.moved).toBe(false);
+	});
+
+	it('takes the saved versions of both pages when one changed elsewhere', async () => {
+		const { book, GET, PATCH } = setup(23);
+		PATCH.mockResolvedValueOnce(conflict);
+		await spillFromTwo(book);
+		await book.flush();
+		expect(book.conflict).toEqual({ page: 2, pages: [2, 3] });
+		GET.mockImplementation((_path: unknown, init: unknown) => {
+			const view = (init as { params: { query: { page: string } } }).params.query.page;
+			const list = view === '1' ? [page(1, 'uno', 3), page(2, 'due', 3)] : [page(3, 'telefono', 8)];
+			return Promise.resolve({ data: { list, totalRows: 23 } });
+		});
+
+		await book.resolveConflict('theirs');
+
+		expect([book.content(2), book.content(3)]).toEqual([doc('due'), doc('telefono')]);
+		expect(book.state).toBe('saved');
+	});
+
+	it('saves both of my pages over the saved ones when asked to', async () => {
+		const { book, GET, PATCH } = setup(23);
+		PATCH.mockResolvedValueOnce(conflict);
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+		await book.flush();
+		const mine = book.content(3);
+		GET.mockImplementation((_path: unknown, init: unknown) => {
+			const view = (init as { params: { query: { page: string } } }).params.query.page;
+			const list = view === '1' ? [page(1, 'uno', 3), page(2, 'due', 3)] : [page(3, 'telefono', 8)];
+			return Promise.resolve({ data: { list, totalRows: 23 } });
+		});
+
+		await book.resolveConflict('mine');
+
+		expect(bodies(PATCH)[1]?.updated.map(({ content, version }) => ({ content, version }))).toEqual(
+			[
+				{ content: doc('accorciata'), version: 3 },
+				{ content: mine, version: 8 }
+			]
+		);
+	});
+
+	it('puts my new page before the one added elsewhere when asked to keep mine', async () => {
+		const { book, GET, PATCH } = setup(2);
+		PATCH.mockResolvedValueOnce(conflict);
+		PATCH.mockResolvedValue(saved(2, 3));
+		await spillFromTwo(book);
+		await book.flush();
+		GET.mockImplementation((_path: unknown, init: unknown) => {
+			const view = (init as { params: { query: { page: string } } }).params.query.page;
+			const list = view === '1' ? [page(1, 'uno', 3), page(2, 'due', 3)] : [page(3, 'telefono', 1)];
+			return Promise.resolve({ data: { list, totalRows: 3 } });
+		});
+
+		await book.resolveConflict('mine');
+
+		expect(bodies(PATCH)[1]).toMatchObject({
+			pageCount: 3,
+			updated: [
+				{ id: 'p2' },
+				{
+					id: 'p3',
+					version: 1,
+					content: { content: [...(rest.content ?? []), ...(doc('telefono').content ?? [])] }
+				}
+			],
+			added: []
+		});
+	});
+
+	it('says which of the pages was deleted elsewhere', async () => {
+		const { book, GET, PATCH } = setup(23);
+		PATCH.mockResolvedValue({ error: {}, response: { status: 404 } });
+		await spillFromTwo(book);
+		GET.mockResolvedValue({
+			data: { list: [page(1, 'uno', 3), page(2, 'due', 3)], totalRows: 2 }
+		});
+
+		await book.flush();
+
+		expect(book.failure).toMatchObject({ page: 3, pages: [2, 3] });
+		expect(book.gone).toBe(true);
+	});
+
+	it('keeps them tied when an earlier page is deleted while they wait', async () => {
+		const { book, PATCH, DELETE } = setup(23);
+		PATCH.mockResolvedValue(saved(2, 3));
+		let deleted: (value: unknown) => void = () => undefined;
+		DELETE.mockReturnValue(new Promise((resolve) => (deleted = resolve)));
+		const removing = book.removePage(1);
+		await vi.advanceTimersByTimeAsync(0);
+		await spillFromTwo(book);
+		deleted({ response: { ok: true } });
+		await removing;
+
+		await book.flush();
+
+		expect(bodies(PATCH)[0]?.updated.map(({ id }) => id)).toEqual(['p2', 'p3']);
 	});
 });

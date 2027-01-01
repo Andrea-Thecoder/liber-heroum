@@ -2435,6 +2435,93 @@
             "bearerAuth": []
           }
         ]
+      },
+      "patch": {
+        "tags": [
+          "Diary pages"
+        ],
+        "summary": "Save more pages together",
+        "description": "Updates some pages of a diary of a character owned by the logged-in user and adds new ones at the end, all in one transaction: if one of them cannot be saved, none is. It is meant for text that moves from a page to the next, which must never be missing from both. The contents follow the same rules as the update of a single page. If a page was modified in the meantime, or pages are to be added and the diary has a different number of pages from the one the client read, nothing is saved and the response is 409. Sending the same request again is safe: pages already saved with that content are returned as they are and no page is added twice. The response lists the updated pages and then the added ones, in the order of the request, with their new versions.",
+        "operationId": "saveDiaryPages",
+        "parameters": [
+          {
+            "name": "diaryId",
+            "in": "path",
+            "description": "Identifier of the diary the pages belong to",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDiaryPagesDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Pages saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BaseDiaryPageDTO"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body (no page, same page twice, empty content or missing version), content that is not a valid diary document or is too large, diary full (100 pages), or diary identifier that is not a UUID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid token"
+          },
+          "403": {
+            "description": "The user has neither the user nor the admin role"
+          },
+          "404": {
+            "description": "Diary not found, its character is owned by another user, or one of the pages is not in the diary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A page was modified or the number of pages changed in the meantime: nothing is saved and the pages must be read again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/characters": {
@@ -5201,6 +5288,101 @@
             }
           }
         }
+      },
+      "SaveDiaryPagesDTO": {
+        "type": "object",
+        "description": "Pages of a diary to save together, for example because some text moved from one to the next: all of them are saved or none",
+        "properties": {
+          "pageCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages of the diary the client last read. The pages to add go right after them",
+            "examples": [
+              2
+            ],
+            "minimum": 0
+          },
+          "updated": {
+            "type": "array",
+            "description": "Pages that already exist and have a new content",
+            "items": {
+              "$ref": "#/components/schemas/UpdatedPage"
+            },
+            "maxItems": 100,
+            "minItems": 0
+          },
+          "added": {
+            "type": "array",
+            "description": "Pages to add at the end of the diary, in order",
+            "items": {
+              "$ref": "#/components/schemas/InsertDiaryPageDTO"
+            },
+            "maxItems": 100,
+            "minItems": 0
+          }
+        },
+        "required": [
+          "added",
+          "pageCount",
+          "updated"
+        ]
+      },
+      "UpdatedPage": {
+        "type": "object",
+        "description": "New content of an existing page",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Page identifier",
+            "examples": [
+              "7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45"
+            ]
+          },
+          "content": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "New content of the page as a rich text document (JSON), with the same rules as the update of a single page",
+            "examples": [
+              {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Day one on the road to Erebor."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "minProperties": 1
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Version of the page the client last read",
+            "examples": [
+              3
+            ]
+          },
+          "moved": {
+            "type": "boolean",
+            "default": false,
+            "description": "True if the user did not write in this page and only received or gave text because the pages shifted: the date of the last change of its text stays the same",
+            "examples": [
+              false
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "id",
+          "version"
+        ]
       },
       "BaseKeywordPageDTO": {
         "type": "object",

@@ -52,8 +52,28 @@ export function hasText(node: JSONContent | undefined): boolean {
 	return (node.content ?? []).some((child) => hasText(child));
 }
 
+function sameValue(a: unknown, b: unknown): boolean {
+	if (a === b) {
+		return true;
+	}
+	if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
+		return false;
+	}
+	if (Array.isArray(a) !== Array.isArray(b)) {
+		return false;
+	}
+	const left = Object.entries(a).filter(([, value]) => value !== undefined);
+	const right = new Map<string, unknown>(
+		Object.entries(b).filter(([, value]) => value !== undefined)
+	);
+	return (
+		left.length === right.size &&
+		left.every(([key, value]) => right.has(key) && sameValue(value, right.get(key)))
+	);
+}
+
 export function sameContent(a: JSONContent, b: JSONContent): boolean {
-	return JSON.stringify(a) === JSON.stringify(b);
+	return sameValue(a, b);
 }
 
 function normalize(dto: PageDto): DiaryPageData | null {
@@ -86,23 +106,6 @@ export async function fetchSpread(
 	return { pages, totalPages: data.totalRows ?? 0 };
 }
 
-export async function createPage(
-	api: ApiClient,
-	diaryId: string,
-	content: JSONContent
-): Promise<DiaryPageData> {
-	const { data, error, response } = await api.POST('/diaries/{diaryId}/pages', {
-		params: { path: { diaryId } },
-		body: { content }
-	});
-	const page = data === undefined ? null : normalize(data);
-	if (page === null) {
-		const message = describeApiError(error, 'Non riesco a creare la pagina.');
-		throw isRejected(response.status) ? new RejectedPageError(message) : new Error(message);
-	}
-	return page;
-}
-
 export async function deletePage(api: ApiClient, id: string): Promise<void> {
 	const { error, response } = await api.DELETE('/pages/{id}', { params: { path: { id } } });
 	if (!response.ok && response.status !== NOT_FOUND) {
@@ -122,14 +125,39 @@ export async function updatePage(
 	});
 	const page = data === undefined ? null : normalize(data);
 	if (page === null) {
-		if (response.status === 409) {
-			throw new ConflictError(describeApiError(error, 'La pagina è stata modificata altrove.'));
-		}
-		if (response.status === NOT_FOUND) {
-			throw new MissingPageError(MISSING_PAGE_MESSAGE);
-		}
-		const message = describeApiError(error, 'Non riesco a salvare la pagina.');
-		throw isRejected(response.status) ? new RejectedPageError(message) : new Error(message);
+		throw saveError(response.status, describeApiError(error, 'Non riesco a salvare la pagina.'));
 	}
 	return page;
+}
+
+export interface PagesToSave {
+	pageCount: number;
+	updated: { id: string; content: JSONContent; version: number; moved: boolean }[];
+	added: { content: JSONContent }[];
+}
+
+export async function savePages(
+	api: ApiClient,
+	diaryId: string,
+	pages: PagesToSave
+): Promise<DiaryPageData[]> {
+	const { data, error, response } = await api.PATCH('/diaries/{diaryId}/pages', {
+		params: { path: { diaryId } },
+		body: pages
+	});
+	const saved = (data ?? []).map((dto) => normalize(dto)).filter((page) => page !== null);
+	if (saved.length !== pages.updated.length + pages.added.length) {
+		throw saveError(response.status, describeApiError(error, 'Non riesco a salvare le pagine.'));
+	}
+	return saved;
+}
+
+function saveError(status: number, message: string): Error {
+	if (status === 409) {
+		return new ConflictError(message);
+	}
+	if (status === NOT_FOUND) {
+		return new MissingPageError(MISSING_PAGE_MESSAGE);
+	}
+	return isRejected(status) ? new RejectedPageError(message) : new Error(message);
 }

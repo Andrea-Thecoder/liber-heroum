@@ -106,6 +106,11 @@ export function isFull(editor: Editor, limit: number, line: number): boolean {
 	return last.getBoundingClientRect().bottom + line * scaleOf(editor) > limitOf(editor, limit) + 1;
 }
 
+export function excessOf(editor: Editor, limit: number): number {
+	const last = editor.view.dom.lastElementChild;
+	return last === null ? 0 : last.getBoundingClientRect().bottom - limitOf(editor, limit);
+}
+
 export function overflows(editor: Editor, limit: number): boolean {
 	return firstOverflowing(editor, limitOf(editor, limit)) !== null;
 }
@@ -190,13 +195,14 @@ export function prependToEditor(editor: Editor, rest: JSONContent, cursor: numbe
 	}
 	const merged = prependDoc(editor.getJSON(), rest);
 	if (cursor === null) {
-		editor.commands.setContent(merged, { emitUpdate: true });
+		editor.chain().setMeta('addToHistory', false).setContent(merged, { emitUpdate: true }).run();
 		return;
 	}
 	const target = isBlankRest(rest) ? 1 : cursor;
 	editor.view.focus();
 	editor
 		.chain()
+		.setMeta('addToHistory', false)
 		.setContent(merged, { emitUpdate: true })
 		.command(({ tr, commands }) =>
 			commands.setTextSelection(Math.min(Math.max(target, 1), tr.doc.content.size - 1))

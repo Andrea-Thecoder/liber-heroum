@@ -11,8 +11,8 @@
 	import OrnamentRule from '#lib/components/ui/OrnamentRule.svelte';
 	import { getPrivacyContact } from '#lib/env.js';
 
-	const UPDATED_ISO = '2026-12-31';
-	const UPDATED_LABEL = '31 dicembre 2026';
+	const UPDATED_ISO = '2027-01-01';
+	const UPDATED_LABEL = '1 gennaio 2027';
 	const GARANTE_URL = 'https://www.garanteprivacy.it';
 
 	const titles = {
@@ -65,7 +65,12 @@
 		{
 			term: 'Bozze delle pagine',
 			detail:
-				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Si cancella quando la pagina è salvata o quando esci con «Esci». Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Resta anche se chiudi il browser, così ritrovi il testo quando riapri il diario da qui. Si cancella quando la pagina è salvata o quando esci con «Esci»: se c’è testo non ancora salvato, prima te lo chiedo. Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+		},
+		{
+			term: 'Pagine da risistemare',
+			detail:
+				'I numeri delle pagine di un diario che hanno ricevuto testo dalla pagina prima (localStorage), senza il loro contenuto. Si cancellano quando apri quelle pagine.'
 		},
 		{
 			term: 'Tutorial',

@@ -11,7 +11,12 @@ import {
 } from '#lib/book/test-support.js';
 
 const { api, state } = vi.hoisted(() => ({
-	api: { GET: vi.fn<ApiCall>(), PUT: vi.fn<ApiCall>(), POST: vi.fn<ApiCall>() },
+	api: {
+		GET: vi.fn<ApiCall>(),
+		PUT: vi.fn<ApiCall>(),
+		POST: vi.fn<ApiCall>(),
+		PATCH: vi.fn<ApiCall>()
+	},
 	state: { page: { url: new URL('http://localhost/diaries/d1') } }
 }));
 

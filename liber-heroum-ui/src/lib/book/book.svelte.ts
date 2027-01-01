@@ -6,6 +6,7 @@ import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { Notice } from '#lib/ui/notice.svelte.js';
 import { sameKeywords } from './keyword.js';
 import { removeBookmark, setBookmark, type Bookmark } from './bookmark.js';
+import type { Landing } from './room.js';
 import { crowdedPages, rememberCrowded } from './crowded.js';
 import { judgeDraft, type Draft, type DraftStore } from './draft.js';
 import {
@@ -13,12 +14,12 @@ import {
 	MISSING_PAGE_MESSAGE,
 	MissingPageError,
 	RejectedPageError,
-	createPage,
 	deletePage,
 	emptyDoc,
 	fetchSpread,
 	hasText,
 	sameContent,
+	savePages,
 	updatePage,
 	type DiaryPageData,
 	type SpreadData
@@ -57,6 +58,7 @@ export type ConflictChoice = 'mine' | 'theirs';
 
 export interface SaveConflict {
 	page: number;
+	pages: number[];
 }
 
 export interface PageHandle {
@@ -79,6 +81,14 @@ export interface TurnSnapshot {
 	to: Slot[];
 }
 
+interface SaveItem {
+	page: number;
+	id: string | null;
+	content: JSONContent;
+	version: number;
+	baseline: JSONContent | undefined;
+}
+
 interface DraftMove {
 	draft: Draft;
 	page: number;
@@ -86,6 +96,7 @@ interface DraftMove {
 
 export interface SaveFailure {
 	page: number;
+	pages: number[];
 	message: string;
 }
 
@@ -154,6 +165,12 @@ export class DiaryBook {
 	private readonly leftovers = new SvelteMap<number, Draft>();
 	private readonly draftTimers = new SvelteMap<number, ReturnType<typeof setTimeout>>();
 	private readonly spilled = new SvelteMap<number, JSONContent[]>();
+	private readonly arriving = new SvelteMap<number, JSONContent[]>();
+	private readonly arrivals = new SvelteSet<Promise<boolean>>();
+	private readonly ties = new SvelteMap<number, number>();
+	private readonly moved = new SvelteSet<number>();
+	private readonly peeking = new SvelteSet<number>();
+	private tieStamp = 0;
 	private pendingSince: number | null = null;
 	private attempts = 0;
 	private finishTurn: (() => void) | null = null;
@@ -256,13 +273,17 @@ export class DiaryBook {
 			this.leftovers.set(draft.page, draft);
 		}
 		this.applyDrafts();
+		this.applySpills();
+		if (this.held.length > 0) {
+			void this.loadHeld();
+		}
 	}
 
 	private applyDrafts(): void {
 		const restored: number[] = [];
 		const strays: Draft[] = [];
 		const moves: DraftMove[] = [];
-		for (const [page, draft] of [...this.leftovers]) {
+		for (const [page, draft] of [...this.leftovers].sort(([a], [b]) => a - b)) {
 			if (this.dirty.has(page)) {
 				this.leftovers.delete(page);
 				continue;
@@ -280,15 +301,25 @@ export class DiaryBook {
 				continue;
 			}
 			if (verdict === 'conflict') {
-				if (this.conflict === null && this.visible.includes(page)) {
+				if (this.conflict === null && (this.visible.includes(page) || this.tiedToUnsaved(page))) {
 					this.leftovers.delete(page);
 					this.reopen(draft);
-					this.conflict = { page };
+					this.conflict = { page, pages: this.groupOf(page) };
 				}
 				continue;
 			}
 			this.leftovers.delete(page);
 			if (verdict === 'drop') {
+				if (this.takenElsewhere(draft, here)) {
+					this.reopen({
+						...draft,
+						pageId: here.id,
+						baseVersion: here.version,
+						content: prependDoc(here.content, draft.content)
+					});
+					restored.push(page);
+					continue;
+				}
 				this.forget(page);
 				continue;
 			}
@@ -308,6 +339,15 @@ export class DiaryBook {
 			void this.recover(strays);
 		}
 		this.follow(moves);
+	}
+
+	private takenElsewhere(draft: Draft, here: PageState | undefined): here is PageState {
+		return (
+			here !== undefined &&
+			draft.pageId === null &&
+			this.ties.has(draft.page - 1) &&
+			!sameContent(draft.content, here.content)
+		);
 	}
 
 	private follow(moves: DraftMove[]): void {
@@ -334,6 +374,15 @@ export class DiaryBook {
 			version: draft.baseVersion
 		});
 		this.dirty.add(draft.page);
+		if (draft.tied === true) {
+			this.tie(draft.page);
+		}
+		if (draft.moved === true) {
+			this.moved.add(draft.page);
+		}
+		if (draft.overflow !== undefined) {
+			this.spilled.set(draft.page + 1, draft.overflow);
+		}
 		this.editors.get(draft.page)?.editor.commands.setContent(draft.content, { emitUpdate: false });
 	}
 
@@ -400,9 +449,13 @@ export class DiaryBook {
 			return;
 		}
 		const state = this.pages.get(target);
+		const content =
+			draft.overflow === undefined
+				? draft.content
+				: prependDoc(this.withSpills(emptyDoc(), draft.overflow), draft.content);
 		this.pages.set(target, {
 			id: state?.id ?? null,
-			content: state === undefined ? draft.content : prependDoc(state.content, draft.content),
+			content: state === undefined ? content : prependDoc(state.content, content),
 			version: state?.version ?? 0
 		});
 		this.dirty.add(target);
@@ -446,6 +499,40 @@ export class DiaryBook {
 		return { found, total: total ?? this.total };
 	}
 
+	private withSpills(content: JSONContent, rests: JSONContent[]): JSONContent {
+		return rests.reduce((whole, rest) => prependDoc(whole, rest), content);
+	}
+
+	private tie(page: number): void {
+		this.tieStamp += 1;
+		this.ties.set(page, this.tieStamp);
+	}
+
+	private tiedToUnsaved(page: number): boolean {
+		return (
+			(this.ties.has(page) && this.dirty.has(page + 1)) ||
+			(this.ties.has(page - 1) && this.dirty.has(page - 1))
+		);
+	}
+
+	private groupOf(page: number): number[] {
+		const group = [page];
+		for (let first = page; this.ties.has(first - 1); first -= 1) {
+			group.unshift(first - 1);
+		}
+		for (let last = page; this.ties.has(last); last += 1) {
+			group.push(last + 1);
+		}
+		return group;
+	}
+
+	private receive(page: number): void {
+		if (!this.dirty.has(page)) {
+			this.moved.add(page);
+		}
+		this.dirty.add(page);
+	}
+
 	private applySpills(): void {
 		for (const [page, rests] of [...this.spilled]) {
 			const state = this.pages.get(page);
@@ -455,14 +542,12 @@ export class DiaryBook {
 			this.spilled.delete(page);
 			this.pages.set(page, {
 				id: state?.id ?? null,
-				content: rests.reduce(
-					(content, rest) => prependDoc(content, rest),
-					state?.content ?? emptyDoc()
-				),
+				content: this.withSpills(state?.content ?? emptyDoc(), rests),
 				version: state?.version ?? 0
 			});
-			this.dirty.add(page);
+			this.receive(page);
 			this.keepDraft(page);
+			this.keepDraft(page - 1);
 			this.notice.show(`Ho aggiunto a pagina ${String(page)} il testo che non ci stava.`);
 			this.schedule();
 		}
@@ -503,6 +588,10 @@ export class DiaryBook {
 		if (state === undefined || !this.dirty.has(page)) {
 			return;
 		}
+		const overflow = [
+			...(this.spilled.get(page + 1) ?? []),
+			...(this.arriving.get(page + 1) ?? [])
+		];
 		this.options.drafts
 			.put({
 				diaryId: this.diaryId,
@@ -510,7 +599,10 @@ export class DiaryBook {
 				pageId: state.id,
 				baseVersion: state.version,
 				content: state.content,
-				savedAt: Date.now()
+				savedAt: Date.now(),
+				...(this.ties.has(page) ? { tied: true } : {}),
+				...(this.moved.has(page) ? { moved: true } : {}),
+				...(overflow.length === 0 ? {} : { overflow })
 			})
 			.catch(() => undefined);
 	}
@@ -560,6 +652,36 @@ export class DiaryBook {
 
 	activate(page: number): void {
 		this.activePage = page;
+		this.peek(page + 1);
+	}
+
+	following(page: number): JSONContent | null | undefined {
+		if (page > siteLimits.value.diary.maxPages) {
+			return undefined;
+		}
+		if (this.pages.has(page) || page > this.total) {
+			return this.content(page);
+		}
+		this.peek(page);
+		return null;
+	}
+
+	private peek(page: number): void {
+		const spread = spreadOf(page);
+		if (page > this.total || this.pages.has(page) || this.peeking.has(spread)) {
+			return;
+		}
+		this.peeking.add(spread);
+		void this.read(spread)
+			.then((data) => {
+				if (!this.disposed) {
+					this.store(data);
+				}
+			})
+			.catch(() => undefined)
+			.finally(() => {
+				this.peeking.delete(spread);
+			});
 	}
 
 	touch(): void {
@@ -607,6 +729,9 @@ export class DiaryBook {
 		const request = this.pending.get(page) ?? null;
 		this.pending.delete(page);
 		this.keepCrowded();
+		if (request?.cursor === null && !this.dirty.has(page)) {
+			this.moved.add(page);
+		}
 		return request;
 	}
 
@@ -634,6 +759,9 @@ export class DiaryBook {
 			this.pages.set(page, { id: null, content, version: 0 });
 		} else {
 			this.pages.set(page, { id: state.id, content, version: state.version });
+		}
+		if (this.activePage === page) {
+			this.moved.delete(page);
 		}
 		this.dirty.add(page);
 		this.keepDraft(page);
@@ -704,6 +832,9 @@ export class DiaryBook {
 
 	private async round(): Promise<boolean> {
 		clearTimeout(this.retryTimer);
+		while (this.arrivals.size > 0) {
+			await Promise.all(this.arrivals);
+		}
 		if (this.conflict !== null) {
 			return false;
 		}
@@ -712,8 +843,19 @@ export class DiaryBook {
 			let progress = true;
 			while (progress && this.dirty.size > 0) {
 				progress = false;
+				const done = new SvelteSet<number>();
 				for (const page of [...this.dirty].sort((a, b) => a - b)) {
-					const saved = await this.saveOne(page);
+					if (done.has(page)) {
+						continue;
+					}
+					if (!(await this.complete(page))) {
+						return false;
+					}
+					const group = this.groupOf(page);
+					for (const member of group) {
+						done.add(member);
+					}
+					const saved = await this.saveGroup(group);
 					if (saved === 'failed') {
 						return false;
 					}
@@ -731,68 +873,150 @@ export class DiaryBook {
 		}
 	}
 
-	private async saveOne(page: number): Promise<'saved' | 'skipped' | 'failed'> {
-		const state = this.pages.get(page);
-		if (state === undefined) {
-			this.dirty.delete(page);
-			return 'skipped';
-		}
-		if (state.id === null && !hasText(state.content)) {
-			this.dirty.delete(page);
-			this.forget(page);
-			return 'skipped';
-		}
-		const baseline = this.lastSaved.get(page);
-		if (state.id !== null && baseline !== undefined && sameContent(baseline, state.content)) {
-			this.dirty.delete(page);
-			this.forget(page);
-			return 'skipped';
-		}
-		const content = state.content;
-		try {
-			const saved =
-				state.id === null
-					? await createPage(this.api, this.diaryId, content)
-					: await updatePage(this.api, state.id, content, state.version);
-			this.lastSaved.set(page, content);
-			if (!sameKeywords(baseline, content)) {
-				this.keywordsRevision += 1;
+	private missingFrom(group: number[]): number | undefined {
+		return group.find(
+			(page) =>
+				(this.ties.has(page - 1) && this.spilled.has(page)) ||
+				(!this.dirty.has(page) && this.leftovers.has(page))
+		);
+	}
+
+	private async complete(page: number): Promise<boolean> {
+		let group = this.groupOf(page);
+		let missing = this.missingFrom(group);
+		while (missing !== undefined) {
+			const wanted = missing;
+			try {
+				this.store(await this.read(spreadOf(wanted)));
+			} catch (cause) {
+				this.fail(cause, wanted, group);
+				return false;
 			}
-			const current = this.pages.get(page);
-			if (current !== undefined) {
-				this.pages.set(page, {
-					id: saved.id,
-					content: current.content,
-					version: saved.version
-				});
-				if (current.content === content) {
-					this.dirty.delete(page);
-					this.forget(page);
-				} else {
-					this.writeDraft(page);
+			group = this.groupOf(page);
+			missing = this.missingFrom(group);
+			if (this.conflict !== null || missing === wanted) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private fail(cause: unknown, page: number, pages: number[]): void {
+		this.offline = isNetworkError(cause);
+		this.gone = cause instanceof MissingPageError;
+		this.rejected = cause instanceof RejectedPageError;
+		this.failure = { page, pages, message: failureMessage(cause, this.offline) };
+		if (!this.gone && !this.rejected) {
+			this.scheduleRetry();
+		}
+	}
+
+	private toSave(group: number[]): SaveItem[] {
+		return group.flatMap((page) => {
+			if (!this.dirty.has(page)) {
+				return [];
+			}
+			const state = this.pages.get(page);
+			const baseline = this.lastSaved.get(page);
+			if (state === undefined) {
+				this.dirty.delete(page);
+				return [];
+			}
+			const unchanged =
+				state.id === null
+					? !hasText(state.content)
+					: baseline !== undefined && sameContent(baseline, state.content);
+			if (unchanged) {
+				this.dirty.delete(page);
+				this.moved.delete(page);
+				this.forget(page);
+				return [];
+			}
+			return [{ page, baseline, ...state }];
+		});
+	}
+
+	private async send(items: SaveItem[]): Promise<DiaryPageData[]> {
+		const [only] = items;
+		if (items.length === 1 && typeof only?.id === 'string' && !this.moved.has(only.page)) {
+			return [await updatePage(this.api, only.id, only.content, only.version)];
+		}
+		return savePages(this.api, this.diaryId, {
+			pageCount: this.total,
+			updated: items.flatMap(({ page, id, content, version }) =>
+				id === null ? [] : [{ id, content, version, moved: this.moved.has(page) }]
+			),
+			added: items.filter(({ id }) => id === null).map(({ content }) => ({ content }))
+		});
+	}
+
+	private async saveGroup(group: number[]): Promise<'saved' | 'skipped' | 'failed'> {
+		const stamps = group.map((page) => [page, this.ties.get(page)] as const);
+		const items = this.toSave(group);
+		const ordered = [
+			...items.filter(({ id }) => id !== null),
+			...items.filter(({ id }) => id === null)
+		];
+		try {
+			const saved = ordered.length === 0 ? [] : await this.send(ordered);
+			for (const [page, stamp] of stamps) {
+				if (this.ties.get(page) === stamp) {
+					this.ties.delete(page);
 				}
 			}
-			if (state.id === null) {
-				this.total = Math.max(this.total, saved.pageNumber);
+			ordered.forEach((item, index) => {
+				const answer = saved[index];
+				if (answer !== undefined) {
+					this.accept(item, answer);
+				}
+			});
+			if (ordered.some(({ baseline, content }) => !sameKeywords(baseline, content))) {
+				this.keywordsRevision += 1;
 			}
-			return 'saved';
+			return ordered.length === 0 ? 'skipped' : 'saved';
 		} catch (cause) {
 			if (this.discarded) {
 				return 'skipped';
 			}
+			const pages = items.map(({ page }) => page);
+			const first = pages[0] ?? 1;
 			if (cause instanceof ConflictError) {
-				this.conflict = { page };
+				this.conflict = { page: first, pages };
 				return 'failed';
 			}
-			this.offline = isNetworkError(cause);
-			this.gone = cause instanceof MissingPageError;
-			this.rejected = cause instanceof RejectedPageError;
-			this.failure = { page, message: failureMessage(cause, this.offline) };
-			if (!this.gone && !this.rejected) {
-				this.scheduleRetry();
-			}
+			const culprit =
+				cause instanceof MissingPageError && items.length > 1 ? await this.goneIn(items) : null;
+			this.fail(cause, culprit ?? first, pages);
 			return 'failed';
 		}
+	}
+
+	private accept(item: SaveItem, saved: DiaryPageData): void {
+		const { page, content, id } = item;
+		this.lastSaved.set(page, content);
+		const current = this.pages.get(page);
+		if (current !== undefined) {
+			this.pages.set(page, { id: saved.id, content: current.content, version: saved.version });
+			if (current.content === content) {
+				this.dirty.delete(page);
+				this.moved.delete(page);
+				this.forget(page);
+			} else {
+				this.writeDraft(page);
+			}
+		}
+		if (id === null) {
+			this.total = Math.max(this.total, saved.pageNumber);
+		}
+	}
+
+	private async goneIn(items: SaveItem[]): Promise<number | null> {
+		const known = items.filter(({ id }) => id !== null);
+		const scan = await this.scan(
+			new SvelteSet(known.map(({ id }) => id ?? '')),
+			Math.max(...items.map(({ page }) => page))
+		);
+		return scan === null ? null : (known.find(({ id }) => !scan.found.has(id ?? ''))?.page ?? null);
 	}
 
 	async resolveConflict(choice: ConflictChoice): Promise<boolean> {
@@ -800,58 +1024,130 @@ export class DiaryBook {
 		if (conflict === null) {
 			return true;
 		}
-		const id = this.pages.get(conflict.page)?.id ?? null;
-		let scan = id === null ? null : await this.scan(new SvelteSet([id]), conflict.page);
+		let group = conflict.pages;
+		let scan = await this.scan(this.idsOf(group), Math.max(...group));
 		if (scan === null) {
-			this.notice.show('Non riesco a leggere la versione salvata. Riprova.', true);
-			return false;
+			return this.unreadable();
 		}
-		let fresh = id === null ? undefined : scan.found.get(id);
-		if (fresh === undefined) {
+		const missing = group.find((page) => {
+			const id = this.pageId(page);
+			return id !== null && scan?.found.has(id) !== true;
+		});
+		if (missing !== undefined) {
 			this.conflict = null;
 			this.gone = true;
-			this.failure = { page: conflict.page, message: MISSING_PAGE_MESSAGE };
+			this.failure = { page: missing, pages: group, message: MISSING_PAGE_MESSAGE };
 			return false;
 		}
-		if (fresh.pageNumber !== conflict.page) {
-			const ids = new SvelteSet<string>();
-			let top = conflict.page;
-			for (const page of this.dirty) {
-				const stateId = this.pages.get(page)?.id;
-				if (stateId !== undefined && stateId !== null) {
-					ids.add(stateId);
-					top = Math.max(top, page);
+		const ids = group.map((page) => this.pageId(page));
+		if (
+			group.some((page, index) => this.placeOf(scan, ids[index]) !== page && ids[index] !== null)
+		) {
+			scan = await this.scan(this.idsOf([...this.dirty]), Math.max(...group, ...this.dirty));
+			if (scan === null || ids.some((id) => id !== null && scan?.found.has(id) !== true)) {
+				return this.unreadable();
+			}
+			const delta = Math.max(this.total - scan.total, 0);
+			await this.rebase(scan);
+			group = group.map(
+				(page, index) => this.placeOf(scan, ids[index]) ?? Math.max(page - delta, 1)
+			);
+		}
+		const server = new SvelteMap<number, DiaryPageData>();
+		for (const page of scan.found.values()) {
+			server.set(page.pageNumber, page);
+		}
+		try {
+			for (const page of group) {
+				if (!server.has(page) && page <= scan.total) {
+					for (const found of (await this.read(spreadOf(page))).pages) {
+						server.set(found.pageNumber, found);
+					}
 				}
 			}
-			scan = await this.scan(ids, top);
-			fresh = scan?.found.get(id ?? '');
-			if (scan === null || fresh === undefined) {
-				this.notice.show('Non riesco a leggere la versione salvata. Riprova.', true);
-				return false;
-			}
-			await this.rebase(scan);
+		} catch {
+			return this.unreadable();
 		}
-		const page = fresh.pageNumber;
-		const mine = this.pages.get(page);
-		this.lastSaved.set(page, fresh.content);
+		this.total = Math.max(this.total, scan.total);
 		this.conflict = null;
-		if (choice === 'mine' && mine !== undefined) {
-			this.pages.set(page, { id: mine.id, content: mine.content, version: fresh.version });
+		for (const page of group) {
+			if (choice === 'mine') {
+				this.keepMine(page, server.get(page));
+			} else {
+				this.takeTheirs(page, server.get(page));
+			}
+		}
+		if (choice === 'mine') {
 			const saved = await this.flush();
 			this.applyDrafts();
 			return saved;
 		}
-		this.pages.set(page, { id: fresh.id, content: fresh.content, version: fresh.version });
-		this.dirty.delete(page);
-		this.forget(page);
-		this.editors.get(page)?.editor.commands.setContent(fresh.content, { emitUpdate: false });
 		this.touch();
-		this.notice.show('Versione salvata ripristinata');
+		this.notice.show(
+			group.length === 1 ? 'Versione salvata ripristinata' : 'Versioni salvate ripristinate'
+		);
 		if (this.dirty.size > 0) {
 			this.schedule();
 		}
 		this.applyDrafts();
 		return true;
+	}
+
+	private unreadable(): boolean {
+		this.notice.show('Non riesco a leggere la versione salvata. Riprova.', true);
+		return false;
+	}
+
+	private idsOf(pages: number[]): SvelteSet<string> {
+		return new SvelteSet(pages.map((page) => this.pageId(page)).filter((id) => id !== null));
+	}
+
+	private placeOf(
+		scan: { found: SvelteMap<string, DiaryPageData> } | null,
+		id: string | null | undefined
+	): number | undefined {
+		return scan?.found.get(id ?? '')?.pageNumber;
+	}
+
+	private display(page: number, content: JSONContent): void {
+		this.editors.get(page)?.editor.commands.setContent(content, { emitUpdate: false });
+	}
+
+	private keepMine(page: number, server: DiaryPageData | undefined): void {
+		const mine = this.pages.get(page);
+		if (server === undefined || mine === undefined) {
+			return;
+		}
+		const added = mine.id === null;
+		const content = added ? prependDoc(server.content, mine.content) : mine.content;
+		this.lastSaved.set(page, server.content);
+		this.pages.set(page, { id: server.id, content, version: server.version });
+		if (added) {
+			this.display(page, content);
+		}
+	}
+
+	private takeTheirs(page: number, server: DiaryPageData | undefined): void {
+		if (server === undefined) {
+			this.pages.delete(page);
+			this.lastSaved.delete(page);
+		} else {
+			this.lastSaved.set(page, server.content);
+			this.pages.set(page, {
+				id: server.id,
+				content: server.content,
+				version: server.version
+			});
+		}
+		this.dirty.delete(page);
+		this.moved.delete(page);
+		if (this.ties.delete(page)) {
+			this.spilled.delete(page + 1);
+		}
+		this.pending.delete(page);
+		this.keepCrowded();
+		this.forget(page);
+		this.display(page, server?.content ?? emptyDoc());
 	}
 
 	private async rebase(scan: {
@@ -861,6 +1157,7 @@ export class DiaryBook {
 		const delta = Math.max(this.total - scan.total, 0);
 		const moved = new SvelteMap<number, { state: PageState; baseline: JSONContent | undefined }>();
 		const gone: [number, PageState][] = [];
+		const places = new SvelteMap<number, number>();
 		for (const page of [...this.dirty]) {
 			const state = this.pages.get(page);
 			if (state === undefined) {
@@ -868,6 +1165,10 @@ export class DiaryBook {
 			}
 			const baseline = this.lastSaved.get(page);
 			const server = state.id === null ? undefined : scan.found.get(state.id);
+			places.set(
+				page,
+				server?.pageNumber ?? (state.id === null ? Math.max(page - delta, 1) : page)
+			);
 			if (state.id === null) {
 				moved.set(Math.max(page - delta, 1), { state, baseline });
 			} else if (server === undefined) {
@@ -908,6 +1209,18 @@ export class DiaryBook {
 		this.editors.clear();
 		this.filled.clear();
 		this.dirty.clear();
+		const ties = [...this.ties.keys()].filter(
+			(page) => places.has(page) && places.get(page + 1) === (places.get(page) ?? 0) + 1
+		);
+		const shifted = [...this.moved].flatMap((page) => places.get(page) ?? []);
+		this.ties.clear();
+		this.moved.clear();
+		for (const page of ties) {
+			this.tie(places.get(page) ?? page);
+		}
+		for (const page of shifted) {
+			this.moved.add(page);
+		}
 		this.total = scan.total;
 		for (const [page, { state, baseline }] of moved) {
 			this.pages.set(page, state);
@@ -1077,6 +1390,18 @@ export class DiaryBook {
 				this.spilled.delete(page);
 				this.spilled.set(moved, [...rests, ...(this.spilled.get(moved) ?? [])]);
 			}
+		}
+		const ties = [...this.ties.keys()].filter(
+			(page) => !deleted.includes(page) && !deleted.includes(page + 1)
+		);
+		this.ties.clear();
+		for (const page of ties) {
+			this.tie(this.shifted(page, deleted));
+		}
+		const shifted = [...this.moved].filter((page) => !deleted.includes(page));
+		this.moved.clear();
+		for (const page of shifted) {
+			this.moved.add(this.shifted(page, deleted));
 		}
 		const waiting = [...this.pending].filter(([page]) => !deleted.includes(page));
 		this.pending.clear();
@@ -1291,31 +1616,22 @@ export class DiaryBook {
 		if (target > siteLimits.value.diary.maxPages) {
 			return;
 		}
+		this.tie(from);
 		const handle = this.editors.get(target);
 		if (handle !== undefined) {
+			if (cursor === null && !this.dirty.has(target)) {
+				this.moved.add(target);
+			}
 			handle.prepend(rest, cursor);
 			return;
 		}
-		try {
-			await this.ensure(target);
-		} catch (cause) {
-			this.spilled.set(target, [...(this.spilled.get(target) ?? []), rest]);
-			this.notice.show(loadMessage(cause), true);
+		const arrival = this.arrive(from, rest, cursor);
+		this.arrivals.add(arrival);
+		const arrived = await arrival;
+		this.arrivals.delete(arrival);
+		if (!arrived || this.closed) {
 			return;
 		}
-		if (this.disposed) {
-			return;
-		}
-		const state = this.pages.get(target);
-		this.pages.set(target, {
-			id: state?.id ?? null,
-			content: prependDoc(state?.content ?? emptyDoc(), rest),
-			version: state?.version ?? 0
-		});
-		this.dirty.add(target);
-		this.keepDraft(target);
-		this.pending.set(target, { cursor });
-		this.schedule();
 		if (cursor === null) {
 			this.keepCrowded();
 			return;
@@ -1325,6 +1641,78 @@ export class DiaryBook {
 			const focus = this.single ? target : leftPageOf(spreadOf(target));
 			await this.turn('forward', focus, false);
 		}
+	}
+
+	async spillAcross(from: number, contents: JSONContent[], landing: Landing | null): Promise<void> {
+		contents.forEach((content, index) => {
+			const page = from + 1 + index;
+			const state = this.pages.get(page);
+			this.tie(page - 1);
+			this.pages.set(page, { id: state?.id ?? null, content, version: state?.version ?? 0 });
+			this.receive(page);
+			if (landing !== null) {
+				this.moved.delete(page);
+			}
+			this.markFull(page, index < contents.length - 1);
+			this.keepDraft(page);
+		});
+		this.keepDraft(from);
+		this.schedule();
+		if (landing === null) {
+			this.generation += 1;
+			return;
+		}
+		const target = from + 1 + landing.index;
+		this.pending.set(target, { cursor: landing.position });
+		this.startCapture();
+		if (this.visible.includes(target)) {
+			this.generation += 1;
+			return;
+		}
+		await this.turn('forward', this.single ? target : leftPageOf(spreadOf(target)), false);
+	}
+
+	private async arrive(from: number, rest: JSONContent, cursor: number | null): Promise<boolean> {
+		const target = from + 1;
+		this.arriving.set(target, [...(this.arriving.get(target) ?? []), rest]);
+		try {
+			await this.ensure(target);
+		} catch (cause) {
+			this.spilled.set(target, [...(this.spilled.get(target) ?? []), rest]);
+			this.notice.show(loadMessage(cause), true);
+			return false;
+		} finally {
+			const others = (this.arriving.get(target) ?? []).filter((other) => other !== rest);
+			if (others.length === 0) {
+				this.arriving.delete(target);
+			} else {
+				this.arriving.set(target, others);
+			}
+		}
+		if (this.discarded) {
+			return false;
+		}
+		const state = this.pages.get(target);
+		this.pages.set(target, {
+			id: state?.id ?? null,
+			content: prependDoc(state?.content ?? emptyDoc(), rest),
+			version: state?.version ?? 0
+		});
+		if (cursor === null) {
+			this.receive(target);
+		} else {
+			this.dirty.add(target);
+		}
+		this.pending.set(target, { cursor });
+		if (this.disposed) {
+			this.writeDraft(target);
+			this.writeDraft(from);
+			return true;
+		}
+		this.keepDraft(target);
+		this.keepDraft(from);
+		this.schedule();
+		return true;
 	}
 
 	private get closed(): boolean {
@@ -1341,7 +1729,8 @@ export class DiaryBook {
 			this.failure !== null ||
 			this.saving ||
 			this.conflict !== null ||
-			this.spilled.size > 0
+			this.spilled.size > 0 ||
+			this.arriving.size > 0
 		);
 	}
 
@@ -1358,6 +1747,8 @@ export class DiaryBook {
 		this.dirty.clear();
 		this.leftovers.clear();
 		this.spilled.clear();
+		this.ties.clear();
+		this.moved.clear();
 		this.failure = null;
 		this.conflict = null;
 		this.offline = false;

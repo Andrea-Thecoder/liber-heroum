@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { accountName } from '#lib/auth/display.js';
 	import AccountHeader from '#lib/components/app/AccountHeader.svelte';
@@ -51,7 +52,7 @@
 	]);
 
 	function logout(): void {
-		void auth.logout();
+		void leaveGuard.logout();
 	}
 
 	function closeAccountNow(): void {

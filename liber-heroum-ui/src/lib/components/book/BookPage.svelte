@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Editor, type JSONContent } from '@tiptap/core';
+	import type { EditorState } from '@tiptap/pm/state';
 	import { untrack } from 'svelte';
 	import { withoutEmptySigns } from '#lib/book/continuation.js';
 	import { diaryExtensions } from '#lib/book/extensions.js';
@@ -13,12 +14,22 @@
 	} from '#lib/book/layout.js';
 	import type { PageHandle } from '#lib/book/book.svelte.js';
 	import {
+		excessOf,
 		isBlankDoc,
 		isFull,
 		overflows,
 		prependToEditor,
 		splitOverflow
 	} from '#lib/book/pagination.js';
+
+	import {
+		PageMeasure,
+		trimPasted,
+		type Following,
+		type Placed,
+		type Placement,
+		type Refusal
+	} from '#lib/book/room.js';
 
 	interface Props {
 		page: number;
@@ -27,11 +38,11 @@
 		side: 'left' | 'right';
 		typography: Typography;
 		hint?: string;
-		canSpill?: boolean;
+		following?: Following | undefined;
 		class?: string;
 		onchange?: ((content: JSONContent) => void) | undefined;
-		onoverflow?: ((rest: JSONContent, cursor: number | null) => void) | undefined;
-		onfull?: (() => void) | undefined;
+		onoverflow?: ((rest: JSONContent, cursor: number | null, placed: Placed) => void) | undefined;
+		onrefused?: ((reason: Refusal) => void) | undefined;
 		onfocus?: (() => void) | undefined;
 		ontransaction?: (() => void) | undefined;
 		onhandle?: ((handle: PageHandle | null) => void) | undefined;
@@ -48,11 +59,11 @@
 		side,
 		typography,
 		hint = '',
-		canSpill = true,
+		following,
 		class: className = '',
 		onchange,
 		onoverflow,
-		onfull,
+		onrefused,
 		onfocus,
 		ontransaction,
 		onhandle,
@@ -64,6 +75,11 @@
 
 	let element = $state<HTMLDivElement | null>(null);
 	let editor = $state.raw<Editor | null>(null);
+	let accepted: EditorState | null = null;
+	let splitting = false;
+	let receiving = false;
+	let excess = 0;
+	let stopped: Refusal | null = null;
 	let blank = $state(untrack(() => isBlankDoc(content)));
 
 	function replay(current: Editor, pieces: string[]): void {
@@ -76,18 +92,75 @@
 		}
 	}
 
-	function check(current: Editor): void {
+	function refuse(current: Editor, before: EditorState, reason: Refusal): boolean {
+		const after = current.state;
+		current.view.updateState(before);
+		if (excessOf(current, BODY_HEIGHT) >= excess) {
+			current.view.updateState(after);
+			return true;
+		}
+		stopped = reason;
+		onrefused?.(reason);
+		ontransaction?.();
+		return false;
+	}
+
+	function keepsStopped(current: Editor, before: EditorState | null, pasted: boolean): boolean {
+		if (stopped === null || before === null) {
+			return false;
+		}
+		const opened = stopped === 'unknown' && following?.(1) !== null;
+		if (pasted || opened || current.state.doc.content.size <= before.doc.content.size) {
+			stopped = null;
+			return false;
+		}
+		current.view.updateState(before);
+		onrefused?.(stopped);
+		ontransaction?.();
+		return true;
+	}
+
+	function check(current: Editor, before: EditorState | null, pasted: boolean): boolean {
 		if (!overflows(current, BODY_HEIGHT)) {
-			return;
+			return true;
 		}
-		if (!untrack(() => canSpill)) {
-			current.commands.undo();
-			onfull?.();
-			return;
+		const host = element?.parentElement ?? null;
+		if (host === null || following === undefined) {
+			return true;
 		}
-		const split = splitOverflow(current, BODY_HEIGHT);
-		if (split !== null) {
-			onoverflow?.(split.rest, split.cursor);
+		const whole = current.state;
+		excess = excessOf(current, BODY_HEIGHT);
+		const measure = new PageMeasure(host, BODY_HEIGHT);
+		try {
+			splitting = true;
+			const split = splitOverflow(current, BODY_HEIGHT);
+			splitting = false;
+			const placement: Placement =
+				split === null
+					? { kind: 'full', left: 0 }
+					: measure.place(split.rest, split.cursor, following);
+			if (split !== null && placement.kind === 'placed') {
+				onoverflow?.(split.rest, split.cursor, placement);
+				return true;
+			}
+			current.view.updateState(whole);
+			if (before === null) {
+				return true;
+			}
+			const shorter =
+				pasted && placement.kind !== 'unknown'
+					? trimPasted(measure, before, whole.doc, following)
+					: null;
+			if (shorter !== null) {
+				current.view.updateState(before);
+				current.view.dispatch(shorter);
+				onrefused?.('cut');
+				return false;
+			}
+			return refuse(current, before, placement.kind === 'placed' ? 'full' : placement.kind);
+		} finally {
+			splitting = false;
+			measure.close();
 		}
 	}
 
@@ -101,8 +174,15 @@
 		);
 	}
 
-	function changed(current: Editor): void {
-		check(current);
+	function changed(current: Editor, pasted = false): void {
+		if (splitting) {
+			return;
+		}
+		const before = receiving ? null : accepted;
+		if (keepsStopped(current, before, pasted) || !check(current, before, pasted)) {
+			return;
+		}
+		accepted = current.state;
 		report(current);
 		const json = withoutEmptySigns(current.getJSON());
 		blank = isBlankDoc(json);
@@ -140,21 +220,35 @@
 					return true;
 				}
 			},
-			onUpdate: ({ editor: current }) => {
-				changed(current);
+			onUpdate: ({ editor: current, transaction }) => {
+				const source: unknown = transaction.getMeta('uiEvent');
+				changed(current, source === 'paste' || source === 'drop');
 			},
 			onFocus: () => {
+				stopped = null;
 				onfocus?.();
 			},
-			onTransaction: () => {
+			onTransaction: ({ editor: current, transaction }) => {
+				if (!transaction.docChanged) {
+					if (accepted !== null && !current.state.selection.eq(accepted.selection)) {
+						stopped = null;
+					}
+					accepted = current.state;
+				}
 				ontransaction?.();
 			}
 		});
 		editor = created;
+		accepted = created.state;
 		const handle: PageHandle = {
 			editor: created,
 			prepend: (rest, cursor) => {
-				prependToEditor(created, rest, cursor);
+				receiving = true;
+				try {
+					prependToEditor(created, rest, cursor);
+				} finally {
+					receiving = false;
+				}
 			},
 			focus: () => {
 				created.commands.focus();
@@ -176,7 +270,7 @@
 		void document.fonts.ready.then(() => {
 			if (editor === created) {
 				if (request !== null && cursor === null) {
-					check(created);
+					check(created, null, false);
 				}
 				report(created);
 			}

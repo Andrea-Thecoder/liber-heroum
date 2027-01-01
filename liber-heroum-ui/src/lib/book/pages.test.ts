@@ -4,21 +4,21 @@ import {
 	ConflictError,
 	MissingPageError,
 	RejectedPageError,
-	createPage,
 	deletePage,
 	emptyDoc,
 	fetchSpread,
 	hasText,
 	sameContent,
+	savePages,
 	updatePage
 } from './pages.js';
 
 type Call = (...args: unknown[]) => Promise<unknown>;
 
-function fakeApi(handlers: Partial<Record<'GET' | 'POST' | 'PUT' | 'DELETE', Call>>): ApiClient {
+function fakeApi(handlers: Partial<Record<'GET' | 'PATCH' | 'PUT' | 'DELETE', Call>>): ApiClient {
 	return {
 		GET: handlers.GET ?? vi.fn<Call>(),
-		POST: handlers.POST ?? vi.fn<Call>(),
+		PATCH: handlers.PATCH ?? vi.fn<Call>(),
 		PUT: handlers.PUT ?? vi.fn<Call>(),
 		DELETE: handlers.DELETE ?? vi.fn<Call>()
 	} as unknown as ApiClient;
@@ -28,6 +28,8 @@ const text = {
 	type: 'doc',
 	content: [{ type: 'paragraph', content: [{ type: 'text', text: 'ciao' }] }]
 };
+
+const added = { pageCount: 23, updated: [], added: [{ content: text }] };
 
 describe('hasText', () => {
 	it('is false for an empty document and for blank text', () => {
@@ -56,6 +58,27 @@ describe('sameContent', () => {
 	it('compares documents by value', () => {
 		expect(sameContent(text, structuredClone(text))).toBe(true);
 		expect(sameContent(text, emptyDoc())).toBe(false);
+	});
+
+	it('ignores the order of the fields, which the database changes', () => {
+		expect(
+			sameContent(
+				{ type: 'text', text: 'Bree', marks: [{ type: 'bold' }] },
+				{ text: 'Bree', marks: [{ type: 'bold' }], type: 'text' }
+			)
+		).toBe(true);
+	});
+
+	it('tells apart the same blocks in another order', () => {
+		const first = { type: 'paragraph' };
+		const second = { type: 'horizontalRule' };
+
+		expect(
+			sameContent(
+				{ type: 'doc', content: [first, second] },
+				{ type: 'doc', content: [second, first] }
+			)
+		).toBe(false);
 	});
 });
 
@@ -89,19 +112,19 @@ describe('fetchSpread', () => {
 	});
 });
 
-describe('createPage and updatePage', () => {
+describe('savePages and updatePage', () => {
 	it('posts the content at the end of the diary', async () => {
-		const POST = vi
+		const PATCH = vi
 			.fn<Call>()
-			.mockResolvedValue({ data: { id: 'n', pageNumber: 24, content: text } });
+			.mockResolvedValue({ data: [{ id: 'n', pageNumber: 24, content: text }] });
 
-		const page = await createPage(fakeApi({ POST }), 'd1', text);
+		const pages = await savePages(fakeApi({ PATCH }), 'd1', added);
 
-		expect(POST).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
+		expect(PATCH).toHaveBeenCalledWith('/diaries/{diaryId}/pages', {
 			params: { path: { diaryId: 'd1' } },
-			body: { content: text }
+			body: added
 		});
-		expect(page.pageNumber).toBe(24);
+		expect(pages.map((page) => page.pageNumber)).toEqual([24]);
 	});
 
 	it('puts the content and the version on an existing page and gives back the new version', async () => {
@@ -168,26 +191,21 @@ describe('createPage and updatePage', () => {
 		await expect(updatePage(fakeApi({ PUT }), 'a', text, 5)).rejects.toBeInstanceOf(TypeError);
 	});
 
-	it('does not treat a conflict on creation as a version conflict', async () => {
-		const POST = vi.fn<Call>().mockResolvedValue({
-			error: { status: 409, title: 'Diario pieno' },
+	it('tells a conflict apart when more pages are saved together', async () => {
+		const PATCH = vi.fn<Call>().mockResolvedValue({
+			error: { status: 409, title: 'Cambiata' },
 			response: { status: 409 }
 		});
 
-		const failure = await createPage(fakeApi({ POST }), 'd1', text).catch(
-			(cause: unknown) => cause
-		);
-
-		expect(failure).toBeInstanceOf(Error);
-		expect(failure).not.toBeInstanceOf(ConflictError);
+		await expect(savePages(fakeApi({ PATCH }), 'd1', added)).rejects.toBeInstanceOf(ConflictError);
 	});
 
 	it('fails creation with the message of the API', async () => {
-		const POST = vi
+		const PATCH = vi
 			.fn<Call>()
 			.mockResolvedValue({ error: { title: 'Diario pieno' }, response: { status: 500 } });
 
-		await expect(createPage(fakeApi({ POST }), 'd1', text)).rejects.toThrow('Diario pieno');
+		await expect(savePages(fakeApi({ PATCH }), 'd1', added)).rejects.toThrow('Diario pieno');
 	});
 
 	it('fails an update with the default message when the API sends no body', async () => {
@@ -213,12 +231,12 @@ describe('createPage and updatePage', () => {
 	});
 
 	it('rejects a creation refused with a 4xx as a rejected page', async () => {
-		const POST = vi.fn<Call>().mockResolvedValue({
+		const PATCH = vi.fn<Call>().mockResolvedValue({
 			error: { status: 422, violations: [{ message: 'Contenuto non valido' }] },
 			response: { status: 422 }
 		});
 
-		const failure = await createPage(fakeApi({ POST }), 'd1', text).catch(
+		const failure = await savePages(fakeApi({ PATCH }), 'd1', added).catch(
 			(cause: unknown) => cause
 		);
 
@@ -250,9 +268,9 @@ describe('createPage and updatePage', () => {
 	});
 
 	it.each([408, 429])('keeps a %i answer on creation as a plain error to retry', async (status) => {
-		const POST = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status } });
+		const PATCH = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status } });
 
-		const failure = await createPage(fakeApi({ POST }), 'd1', text).catch(
+		const failure = await savePages(fakeApi({ PATCH }), 'd1', added).catch(
 			(cause: unknown) => cause
 		);
 
@@ -270,12 +288,12 @@ describe('createPage and updatePage', () => {
 	});
 
 	it('keeps a server error on creation as a plain error', async () => {
-		const POST = vi.fn<Call>().mockResolvedValue({
+		const PATCH = vi.fn<Call>().mockResolvedValue({
 			error: { status: 503, title: 'Non disponibile' },
 			response: { status: 503 }
 		});
 
-		const failure = await createPage(fakeApi({ POST }), 'd1', text).catch(
+		const failure = await savePages(fakeApi({ PATCH }), 'd1', added).catch(
 			(cause: unknown) => cause
 		);
 

@@ -329,7 +329,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Save more pages together
+         * @description Updates some pages of a diary of a character owned by the logged-in user and adds new ones at the end, all in one transaction: if one of them cannot be saved, none is. It is meant for text that moves from a page to the next, which must never be missing from both. The contents follow the same rules as the update of a single page. If a page was modified in the meantime, or pages are to be added and the diary has a different number of pages from the one the client read, nothing is saved and the response is 409. Sending the same request again is safe: pages already saved with that content are returned as they are and no page is added twice. The response lists the updated pages and then the added ones, in the order of the request, with their new versions.
+         */
+        patch: operations["saveDiaryPages"];
         trace?: never;
     };
     "/characters": {
@@ -1307,6 +1311,60 @@ export interface components {
             createdAt?: string;
             /** @description Images attached to the feedback (empty list if none) */
             attachments?: components["schemas"]["AttachmentFeedbackDTO"][];
+        };
+        /** @description Pages of a diary to save together, for example because some text moved from one to the next: all of them are saved or none */
+        SaveDiaryPagesDTO: {
+            /**
+             * Format: int32
+             * @description Number of pages of the diary the client last read. The pages to add go right after them
+             * @example 2
+             */
+            pageCount: number;
+            /** @description Pages that already exist and have a new content */
+            updated: components["schemas"]["UpdatedPage"][];
+            /** @description Pages to add at the end of the diary, in order */
+            added: components["schemas"]["InsertDiaryPageDTO"][];
+        };
+        /** @description New content of an existing page */
+        UpdatedPage: {
+            /**
+             * Format: uuid
+             * @description Page identifier
+             * @example 7e2b4d10-5a3c-4c8e-9f61-2a0b6d3e8c45
+             */
+            id: string;
+            /**
+             * @description New content of the page as a rich text document (JSON), with the same rules as the update of a single page
+             * @example {
+             *       "type": "doc",
+             *       "content": [
+             *         {
+             *           "type": "paragraph",
+             *           "content": [
+             *             {
+             *               "type": "text",
+             *               "text": "Day one on the road to Erebor."
+             *             }
+             *           ]
+             *         }
+             *       ]
+             *     }
+             */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description Version of the page the client last read
+             * @example 3
+             */
+            version: number;
+            /**
+             * @description True if the user did not write in this page and only received or gave text because the pages shifted: the date of the last change of its text stays the same
+             * @default false
+             * @example false
+             */
+            moved: boolean;
         };
         /** @description A page found by keyword, with the diary and the character it belongs to */
         BaseKeywordPageDTO: {
@@ -3941,6 +3999,77 @@ export interface operations {
             };
             /** @description Diary not found, its character is owned by another user, or the diary was deleted while the page was being created */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+        };
+    };
+    saveDiaryPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identifier of the diary the pages belong to
+                 * @example 5d1e7c0a-2b43-4f6e-8a79-91c2d6f0b8a4
+                 */
+                diaryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDiaryPagesDTO"];
+            };
+        };
+        responses: {
+            /** @description Pages saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseDiaryPageDTO"][];
+                };
+            };
+            /** @description Invalid request body (no page, same page twice, empty content or missing version), content that is not a valid diary document or is too large, diary full (100 pages), or diary identifier that is not a UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description Missing, expired or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has neither the user nor the admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Diary not found, its character is owned by another user, or one of the pages is not in the diary */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionResponse"];
+                };
+            };
+            /** @description A page was modified or the number of pages changed in the meantime: nothing is saved and the pages must be read again */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

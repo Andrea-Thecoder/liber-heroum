@@ -17,7 +17,7 @@
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import { checkSheetFile } from '#lib/sheets/format.js';
 	import { Notice } from '#lib/ui/notice.svelte.js';
-	import LeaveEditorDialog from './LeaveEditorDialog.svelte';
+	import LeaveDialog from '#lib/components/ui/LeaveDialog.svelte';
 
 	interface Props {
 		sheet: SheetDetail;
@@ -276,7 +276,8 @@
 	</div>
 </Container>
 
-<LeaveEditorDialog
+<LeaveDialog
+	subtitle="Se esci adesso perdi quello che hai scritto nella scheda."
 	open={leavingTo !== null}
 	onstay={() => {
 		leavingTo = null;

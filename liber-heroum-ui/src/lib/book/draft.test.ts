@@ -63,7 +63,10 @@ describe('judgeDraft', () => {
 
 		expect(judgeDraft(created, undefined, 10)).toBe('apply');
 		expect(judgeDraft({ ...created, page: 12 }, undefined, 10)).toBe('drop');
-		expect(judgeDraft({ ...created, page: 10 }, undefined, 10)).toBe('drop');
+	});
+
+	it('waits for the page that took the number of a page never created', () => {
+		expect(judgeDraft(draft({ page: 10, pageId: null }), undefined, 10)).toBe('wait');
 	});
 
 	it('drops a copy of a new page that has no text', () => {

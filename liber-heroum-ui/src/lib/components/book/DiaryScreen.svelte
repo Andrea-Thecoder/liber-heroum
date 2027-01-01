@@ -29,6 +29,7 @@
 	import { buttonClasses } from '#lib/components/ui/button.js';
 	import DiaryDialog from '#lib/components/diaries/DiaryDialog.svelte';
 	import { deleteDiary, fetchDiary, type DiaryDetail, type SavedDiary } from '#lib/diaries/api.js';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
 	import BookMessage from './BookMessage.svelte';
@@ -201,6 +202,8 @@
 		await book.flush();
 	});
 
+	onDestroy(leaveGuard.register(() => book.flush()));
+
 	onDestroy(() => {
 		void book.leave();
 		book.dispose();
@@ -236,8 +239,18 @@
 		}
 	}
 
+	function pageList(pages: number[]): string {
+		return new Intl.ListFormat('it', { type: 'conjunction' }).format(pages.map(String));
+	}
+
+	function notSaved(pages: number[]): string {
+		return pages.length > 1
+			? `Le pagine ${pageList(pages)} non sono state salvate`
+			: `La pagina ${pageList(pages)} non è stata salvata`;
+	}
+
 	function leaving(event: BeforeUnloadEvent): void {
-		if (book.unsaved) {
+		if (book.unsaved && !leaveGuard.leaving) {
 			event.preventDefault();
 		}
 	}
@@ -314,8 +327,14 @@
 		/>
 		{#if book.conflict !== null}
 			<BookMessage tone="error">
-				La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
-				un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				{#if book.conflict.pages.length > 1}
+					Le pagine {pageList(book.conflict.pages)} sono legate, perché del testo è passato da una all’altra,
+					e almeno una è stata modificata altrove. Il salvataggio è in pausa: scegli quale versione tenere,
+					vale per tutte.
+				{:else}
+					La pagina {book.conflict.page} è stata modificata altrove, forse da un altro dispositivo o da
+					un’altra scheda. Il salvataggio è in pausa: scegli quale versione tenere.
+				{/if}
 				{#snippet action()}
 					<div class="flex flex-wrap gap-3">
 						<Button
@@ -348,10 +367,9 @@
 				{#if book.offline}
 					Sei offline. Il testo resta qui sopra e lo salvo appena torni online.
 				{:else if book.rejected}
-					La pagina {book.failure.page} non è stata salvata: {book.failure.message} Il testo è ancora
-					qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}: {book.failure.message} Il testo è ancora qui sopra: non lo perdi.
 				{:else}
-					La pagina {book.failure.page} non è stata salvata. Il testo è ancora qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}. Il testo è ancora qui sopra: non lo perdi.
 				{/if}
 				{#snippet action()}
 					<Button

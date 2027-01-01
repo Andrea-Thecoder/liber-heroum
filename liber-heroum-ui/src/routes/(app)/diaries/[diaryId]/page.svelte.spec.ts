@@ -7,7 +7,13 @@ import '../../../layout.css';
 type Call = (...args: unknown[]) => Promise<unknown>;
 
 const { api, navigation } = vi.hoisted(() => ({
-	api: { GET: vi.fn<Call>(), POST: vi.fn<Call>(), PUT: vi.fn<Call>(), DELETE: vi.fn<Call>() },
+	api: {
+		GET: vi.fn<Call>(),
+		POST: vi.fn<Call>(),
+		PUT: vi.fn<Call>(),
+		PATCH: vi.fn<Call>(),
+		DELETE: vi.fn<Call>()
+	},
 	navigation: {
 		goto: vi.fn<(...args: unknown[]) => Promise<void>>(),
 		beforeNavigate: vi.fn<(...args: unknown[]) => void>(),
@@ -26,7 +32,7 @@ import { DEFAULT_PREFERENCES } from '#lib/settings/preferences.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import type { Bookmark } from '#lib/book/bookmark.js';
 import { clearAllDrafts, type Draft } from '#lib/book/draft.js';
-import { emptyDoc, type SpreadData } from '#lib/book/pages.js';
+import { emptyDoc, type PagesToSave, type SpreadData } from '#lib/book/pages.js';
 import {
 	characterFixture,
 	diaryFixture,
@@ -84,6 +90,14 @@ function watchLeaf(selector = LEAF): () => boolean {
 	return () => seen;
 }
 
+function pagesSaved(): { updated: number; added: number } {
+	const bodies = api.PATCH.mock.calls.map((call) => (call[1] as { body: PagesToSave }).body);
+	return {
+		updated: bodies.flatMap(({ updated }) => updated).length,
+		added: bodies.flatMap(({ added }) => added).length
+	};
+}
+
 function putCalls(): unknown[][] {
 	return api.PUT.mock.calls;
 }
@@ -117,6 +131,7 @@ beforeEach(async () => {
 	vi.clearAllMocks();
 	api.GET.mockReset();
 	api.POST.mockReset();
+	api.PATCH.mockReset();
 	api.PUT.mockReset();
 	api.DELETE.mockReset();
 	navigation.goto.mockImplementation(async (href: unknown, options: unknown) => {
@@ -479,12 +494,12 @@ describe('writing', () => {
 			await page.getByRole('textbox', { name: 'Pagina 1' }).click();
 			await userEvent.keyboard('{Enter}');
 			await expect.element(page.getByText('Salvato', { exact: true })).toBeVisible();
-			expect(api.POST).not.toHaveBeenCalled();
+			expect(api.PATCH).not.toHaveBeenCalled();
 
 			await userEvent.keyboard('Primo giorno');
 			await vi.waitFor(
 				() => {
-					expect(api.POST).toHaveBeenCalledTimes(1);
+					expect(api.PATCH).toHaveBeenCalledTimes(1);
 				},
 				{ timeout: 4000 }
 			);
@@ -735,7 +750,7 @@ describe('writing', () => {
 			.not.toHaveTextContent('riga 16');
 		await vi.waitFor(
 			() => {
-				expect(api.POST).toHaveBeenCalledTimes(2);
+				expect(pagesSaved()).toEqual({ updated: 0, added: 2 });
 			},
 			{ timeout: 9000 }
 		);
@@ -873,11 +888,10 @@ describe('overflow', () => {
 			.toHaveTextContent('Testo della pagina 2');
 		await vi.waitFor(
 			() => {
-				expect(putCalls()).toHaveLength(2);
+				expect(pagesSaved()).toEqual({ updated: 2, added: 0 });
 			},
 			{ timeout: 8000 }
 		);
-		expect(api.POST).not.toHaveBeenCalled();
 	});
 
 	it('creates the next spread and turns the page to it when the right page is full', async () => {
@@ -916,29 +930,6 @@ describe('overflow', () => {
 		await expect
 			.element(page.getByRole('textbox', { name: 'Pagina 2' }))
 			.toHaveTextContent('nuova 13nuova 14Testo della pagina 2');
-	});
-
-	it('does not turn the page when both pages on screen are full', async () => {
-		localStorage.removeItem('lh.crowded:d1');
-		mockServer(23);
-		renderPage(23);
-		const first = page.getByRole('textbox', { name: 'Pagina 1' });
-		await page.getByRole('textbox', { name: 'Pagina 2' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
-		await typeLines(enteredLines('due', 1, 14));
-		await first.click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
-		await typeLines(enteredLines('uno', 1, 14));
-		await userEvent.keyboard('{Control>}{Home}{/Control}');
-
-		await typeLines(['A{Enter}', 'B']);
-
-		await expect.element(first).toHaveFocus();
-		await expect.element(first).toHaveTextContent(/^ABTesto della pagina 1/);
-		await vi.waitFor(() => {
-			expect(localStorage.getItem('lh.crowded:d1')).toBe('[3]');
-		});
-		await expect.element(page.getByText('Pagine 1 e 2 di 23')).toBeVisible();
 	});
 
 	it('moves on the text that does not fit when a page crowded out of sight is opened', async () => {
@@ -990,8 +981,296 @@ describe('overflow', () => {
 		await expect
 			.element(page.getByText('Il diario è pieno: la pagina 100 non ha più spazio.'))
 			.toBeVisible();
-		expect(api.POST).not.toHaveBeenCalled();
+		expect(api.PATCH).not.toHaveBeenCalled();
 		await expect.element(page.getByText('100 pagine scritte')).toBeVisible();
+	});
+});
+
+describe('no room left', () => {
+	const PAIR_FULL = 'Questa pagina e la successiva sono piene: togli qualcosa per scrivere ancora.';
+	const CUT = 'Il testo incollato era troppo lungo: ho tenuto solo la parte che entrava.';
+
+	const box = (number: number): ReturnType<typeof page.getByRole> =>
+		page.getByRole('textbox', { name: `Pagina ${String(number)}`, exact: true });
+
+	function lines(label: string, count: number): string[] {
+		return Array.from({ length: count }, (_, index) => `${label} ${String(index + 1)}`);
+	}
+
+	function sheet(label: string, count = 15): JSONContent {
+		return {
+			type: 'doc',
+			content: lines(label, count).map((text) => ({
+				type: 'paragraph',
+				content: [{ type: 'text', text }]
+			}))
+		};
+	}
+
+	function open(total: number, spread: number, contents: Record<number, JSONContent>): void {
+		const textOf = (number: number): string | JSONContent =>
+			contents[number] ?? `Testo ${String(number)}`;
+		serveBook(api, total, textOf);
+		setPageUrl(`http://localhost/diaries/d1?vista=${String(spread)}`);
+		render(Page, {
+			data: {
+				diary,
+				character,
+				initial: spreadData(total, spread, textOf),
+				spread,
+				drafts: [],
+				bookmark: null
+			},
+			params: { diaryId: 'd1' }
+		} as never);
+	}
+
+	function shown(number: number): string[] {
+		return [...box(number).element().querySelectorAll('p')].map((line) => line.textContent);
+	}
+
+	function paste(number: number, pasted: string[]): void {
+		const data = new DataTransfer();
+		data.setData('text/html', pasted.map((line) => `<p>${line}</p>`).join(''));
+		box(number)
+			.element()
+			.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+	}
+
+	async function writeAt(number: number, key: 'Home' | 'End'): Promise<void> {
+		await box(number).click();
+		await userEvent.keyboard(`{Control>}{${key}}{/Control}`);
+	}
+
+	it('does not let write when this page and the next one are full', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'Home');
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		expect([shown(1), shown(2)]).toEqual([lines('uno', 15), lines('due', 15)]);
+		await expect.element(box(1)).toHaveFocus();
+		expect(api.PATCH).not.toHaveBeenCalled();
+	});
+
+	it('still lets correct a word that needs no more lines', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'End');
+
+		await userEvent.keyboard('!');
+
+		expect(shown(1).at(-1)).toBe('uno 15!');
+	});
+
+	it('lets write until the last free line of the two pages is used', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due', 14) });
+		await writeAt(1, 'Home');
+		await userEvent.keyboard('{Enter}');
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		expect(shown(2)).toEqual(['uno 15', ...lines('due', 14)]);
+		expect(shown(1)).toEqual(['', ...lines('uno', 14)]);
+	});
+
+	it('stops at the first letter that does not fit, without skipping some in the middle', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'Home');
+		const typed = 'parole in più su una pagina già piena di testo che non ci stanno ';
+
+		await userEvent.keyboard(typed);
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		const kept = (shown(1)[0] ?? '').replace(/uno 1$/, '');
+		expect(kept).not.toBe('');
+		expect(typed.startsWith(kept)).toBe(true);
+	});
+
+	it('lets write again after something is taken away', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'Home');
+		await userEvent.keyboard('{Enter}');
+
+		await userEvent.keyboard('{Delete}');
+		await userEvent.keyboard('U');
+
+		expect(shown(1)[0]).toBe('Uno 1');
+	});
+
+	it('lets write in another point of the page after a refusal', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'Home');
+		await userEvent.keyboard('{Enter}');
+
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('X');
+
+		expect(shown(1)[1]).toBe('Xuno 2');
+	});
+
+	it('keeps what can be undone after a refusal', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'End');
+		await userEvent.keyboard('!');
+		await writeAt(1, 'Home');
+		await userEvent.keyboard('{Enter}');
+
+		await userEvent.keyboard('{Control>}z{/Control}');
+
+		expect(shown(1)).toEqual(lines('uno', 15));
+	});
+
+	it('does not lose the line just moved when undoing on the page that received it', async () => {
+		open(23, 1, { 1: sheet('uno') });
+		await writeAt(1, 'End');
+		await userEvent.keyboard(' con altre parole che non stanno più su questa riga');
+		await expect.element(box(2)).toHaveFocus();
+
+		await userEvent.keyboard('{Control>}z{/Control}');
+
+		expect(shown(2)).toHaveLength(2);
+	});
+
+	it('looks at the next page on a phone too, where it is not shown', async () => {
+		await page.viewport(390, 844);
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'Home');
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		expect(shown(1)).toEqual(lines('uno', 15));
+	});
+
+	it('moves the line to the next page on a phone when it has room', async () => {
+		await page.viewport(390, 844);
+		open(23, 1, { 1: sheet('uno') });
+		await writeAt(1, 'Home');
+
+		await userEvent.keyboard('{Enter}');
+
+		await vi.waitFor(
+			() => {
+				expect(pagesSaved()).toEqual({ updated: 2, added: 0 });
+			},
+			{ timeout: 4000 }
+		);
+		expect(shown(1)).toEqual(['', ...lines('uno', 14)]);
+	});
+
+	it('looks at the first page of the next two when writing on the right one', async () => {
+		open(23, 1, { 2: sheet('due'), 3: sheet('tre') });
+		await writeAt(2, 'Home');
+		await vi.waitFor(() => {
+			expect(api.GET).toHaveBeenCalled();
+		});
+		await settle();
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		expect(shown(2)).toEqual(lines('due', 15));
+	});
+
+	it('does not write over a page that cannot be opened', async () => {
+		open(23, 1, { 2: sheet('due') });
+		api.GET.mockRejectedValue(new TypeError('Failed to fetch'));
+		await writeAt(2, 'Home');
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(/Non ho ancora aperto la pagina 3/)).toBeVisible();
+		expect(shown(2)).toEqual(lines('due', 15));
+	});
+
+	it('does not lose the last line of page 99 when page 100 is full', async () => {
+		open(100, 50, { 99: sheet('novantanove'), 100: sheet('cento') });
+		await writeAt(99, 'Home');
+
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByText(PAIR_FULL)).toBeVisible();
+		expect([shown(99), shown(100)]).toEqual([lines('novantanove', 15), lines('cento', 15)]);
+	});
+
+	it('lets take text away from a page that already had too much', async () => {
+		open(23, 1, { 1: sheet('uno', 18), 2: sheet('due') });
+		await writeAt(1, 'Home');
+
+		await userEvent.keyboard('{Delete}');
+
+		expect(shown(1)).toEqual(['no 1', ...lines('uno', 18).slice(1)]);
+	});
+
+	it('spreads a long pasted text over new pages and follows it', async () => {
+		open(1, 1, { 1: sheet('prima', 1) });
+		await writeAt(1, 'End');
+		await userEvent.keyboard('{Enter}');
+
+		paste(1, lines('incollata', 50));
+
+		await expect.element(page.getByText('Pagine 3 e 4 di 4')).toBeVisible();
+		await expect.element(box(4)).toHaveFocus();
+		expect(shown(4)).toEqual(lines('incollata', 50).slice(44));
+		await vi.waitFor(
+			() => {
+				expect(pagesSaved()).toEqual({ updated: 1, added: 3 });
+			},
+			{ timeout: 4000 }
+		);
+	});
+
+	it('cuts only the pasted text, never what was already written', async () => {
+		open(23, 1, { 1: sheet('uno', 10), 2: sheet('due', 10) });
+		await writeAt(1, 'Home');
+
+		paste(1, lines('incollata', 40));
+
+		await expect.element(page.getByText(CUT)).toBeVisible();
+		await vi.waitFor(() => {
+			expect([...shown(1), ...shown(2)]).toHaveLength(30);
+		});
+		expect([...shown(1), ...shown(2)].join('|')).toMatch(
+			/^incollata 1\|.*uno 1\|uno 2\|.*uno 10\|due 1\|.*due 10$/
+		);
+	});
+
+	it('stops a pasted text at the hundredth page and says it was cut', async () => {
+		open(99, 50, { 99: sheet('fine', 1) });
+		await writeAt(99, 'End');
+		await userEvent.keyboard('{Enter}');
+
+		paste(99, lines('incollata', 60));
+
+		await expect.element(page.getByText(CUT)).toBeVisible();
+		await vi.waitFor(() => {
+			expect([...shown(99), ...shown(100)]).toEqual(['fine 1', ...lines('incollata', 29)]);
+		});
+	});
+
+	it('cuts a long pasted paragraph between two words', async () => {
+		open(99, 50, { 99: sheet('fine', 1) });
+		await writeAt(99, 'End');
+		await userEvent.keyboard('{Enter}');
+
+		paste(99, [lines('parola', 900).join(' ')]);
+
+		await expect.element(page.getByText(CUT)).toBeVisible();
+		await vi.waitFor(() => {
+			expect(shown(100).at(-1)).toMatch(/(parola|parola \d+)\s?$/);
+		});
+	});
+
+	it('pastes nothing when there is no room at all', async () => {
+		open(23, 1, { 1: sheet('uno'), 2: sheet('due') });
+		await writeAt(1, 'End');
+
+		paste(1, lines('incollata', 5));
+
+		expect([shown(1), shown(2)].flat().slice(-15)).toEqual(lines('due', 15));
+		await expect.element(page.getByText(/sono piene|era troppo lungo/)).toBeVisible();
 	});
 });
 
@@ -1562,11 +1841,17 @@ describe('leaving the page', () => {
 
 	it('cancels a link navigation while the overflow of a page is held back', async () => {
 		mockServer(23);
-		renderPage(23);
-		await page.getByRole('textbox', { name: 'Pagina 2' }).click();
 		api.GET.mockRejectedValue(new TypeError('Failed to fetch'));
-		await userEvent.keyboard('{Control>}{End}{/Control}');
-		await typeLines(enteredLines('nuova', 1, 16));
+		renderPage(23, 1, [
+			draftFixture({
+				page: 2,
+				pageId: 'p2',
+				baseVersion: 3,
+				content: doc('accorciata'),
+				tied: true,
+				overflow: [doc('avanzo')]
+			})
+		]);
 		await expect.element(page.getByText(/Non riesco ad aprire la pagina 3/)).toBeVisible();
 
 		const cancel = navigate('link');

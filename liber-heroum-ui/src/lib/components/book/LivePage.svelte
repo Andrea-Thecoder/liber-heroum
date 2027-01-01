@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { JSONContent } from '@tiptap/core';
 	import type { DiaryBook, PageHandle, Slot } from '#lib/book/book.svelte.js';
-	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { fillText } from '#lib/limits/text.js';
+	import type { Placed, Refusal } from '#lib/book/room.js';
 	import type { Typography } from '#lib/book/layout.js';
 	import BookPage from './BookPage.svelte';
 
@@ -17,6 +17,19 @@
 	let { book, slot, side, typography, hint }: Props = $props();
 
 	const page = $derived(slot.page);
+
+	function refusalText(reason: Refusal): string {
+		switch (reason) {
+			case 'cut':
+				return 'Il testo incollato era troppo lungo: ho tenuto solo la parte che entrava.';
+			case 'closed':
+				return fillText('Il diario è pieno: la pagina {maxPages} non ha più spazio.');
+			case 'unknown':
+				return `Non ho ancora aperto la pagina ${String(page + 1)}: riprova tra un attimo.`;
+			case 'full':
+				return 'Questa pagina e la successiva sono piene: togli qualcosa per scrivere ancora.';
+		}
+	}
 </script>
 
 <BookPage
@@ -26,15 +39,20 @@
 	{side}
 	{typography}
 	{hint}
-	canSpill={page < siteLimits.value.diary.maxPages}
+	following={(offset: number) => book.following(page + offset)}
 	onchange={(content: JSONContent) => {
 		book.update(page, content);
 	}}
-	onoverflow={(rest: JSONContent, cursor: number | null) => {
-		void book.spill(page, rest, book.activePage === page ? cursor : null);
+	onoverflow={(rest: JSONContent, cursor: number | null, placed: Placed) => {
+		const writing = book.activePage === page;
+		if (placed.pages.length > 1) {
+			void book.spillAcross(page, placed.pages, writing ? placed.landing : null);
+		} else {
+			void book.spill(page, rest, writing ? cursor : null);
+		}
 	}}
-	onfull={() => {
-		book.notice.show(fillText('Il diario è pieno: la pagina {maxPages} non ha più spazio.'), true);
+	onrefused={(reason: Refusal) => {
+		book.notice.show(refusalText(reason), true);
 	}}
 	onfocus={() => {
 		book.activate(page);

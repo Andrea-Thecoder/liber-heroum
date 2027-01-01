@@ -151,7 +151,9 @@ describe('profile page', () => {
 
 		await page.getByRole('button', { name: 'Esci', exact: true }).click();
 
-		expect(logout).toHaveBeenCalledOnce();
+		await vi.waitFor(() => {
+			expect(logout).toHaveBeenCalledOnce();
+		});
 	});
 
 	it('does not scroll horizontally on a phone', async () => {

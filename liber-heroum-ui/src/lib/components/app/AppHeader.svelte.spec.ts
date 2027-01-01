@@ -117,7 +117,9 @@ describe('AppHeader', () => {
 
 		await page.getByRole('button', { name: 'Esci' }).click();
 
-		expect(logout).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => {
+			expect(logout).toHaveBeenCalledTimes(1);
+		});
 	});
 
 	it('opens the guide', async () => {

@@ -31,6 +31,11 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Corretto
 
+- Diario: una pagina non salva più testo di quanto ne mostra. Se la pagina e la successiva sono piene non si scrive altro e un avviso lo dice; un testo incollato troppo lungo si taglia allo spazio libero. Prima la riga che passava a una pagina 100 piena andava persa.
+- Diario: «Annulla» nella pagina che aveva appena ricevuto una riga da quella prima la cancellava.
+- Diario: se la connessione cade mentre del testo passa da una pagina alla successiva, quel testo non può più mancare da entrambe. Le pagine legate si salvano insieme, tutte o nessuna (`PATCH /diaries/{diaryId}/pages`), anche dopo aver chiuso il browser.
+- Diario e Background: un salvataggio riuscito proprio mentre si chiudeva il browser diventava un falso conflitto alla riapertura.
+- «Esci» cancellava il testo non ancora salvato senza dirlo. Ora prima lo salva e, se non riesce, chiede.
 - Un paragrafo diviso fra due pagine del diario torna intero quando il testo si sposta: prima ogni passaggio lasciava un paragrafo in più. Vale per i paragrafi divisi da questa versione in poi.
 - Frontend: scrivendo a metà di una pagina piena il cursore resta dove si scrive. Prima saltava alla pagina successiva insieme al testo spostato, e sul telefono il libro girava pagina.
 - Backend: il pacchetto per la produzione (jar) non trovava le entity del database e ogni richiesta di un utente rispondeva 500. Ora le trova e, se mancassero, il backend non parte.

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { auth } from '#lib/auth/auth.svelte.js';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { accountName } from '#lib/auth/display.js';
 	import UserAvatar from './UserAvatar.svelte';
 	import ArrowIcon from '#lib/components/ui/ArrowIcon.svelte';
@@ -28,7 +29,7 @@
 	}
 
 	function logout(): void {
-		void auth.logout();
+		void leaveGuard.logout();
 	}
 </script>
 

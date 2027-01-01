@@ -2,6 +2,7 @@
 	import type { Editor, JSONContent } from '@tiptap/core';
 	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { getApi } from '#lib/api/index.js';
 	import { downloadBackgroundPdf, type BackgroundData } from '#lib/background/api.js';
@@ -130,6 +131,8 @@
 		await background.flush();
 	});
 
+	onDestroy(leaveGuard.register(() => background.flush()));
+
 	onDestroy(() => {
 		void background.flush();
 		background.dispose();
@@ -179,7 +182,7 @@
 	}
 
 	function leaving(event: BeforeUnloadEvent): void {
-		if (background.unsaved) {
+		if (background.unsaved && !leaveGuard.leaving) {
 			event.preventDefault();
 		}
 	}
