@@ -1509,7 +1509,7 @@ describe('local drafts', () => {
 		expect(PATCH).toHaveBeenCalledTimes(1);
 	});
 
-	it('drops a copy of a new page that cannot be the next one', async () => {
+	it('brings back a new page right after the last one when its number is too far', async () => {
 		const { book, drafts } = setup(4);
 		await drafts.put({
 			diaryId: 'd1',
@@ -1522,8 +1522,8 @@ describe('local drafts', () => {
 
 		book.restore(await drafts.list('d1'));
 
-		expect(book.content(9)).toEqual(emptyDoc());
-		expect(await drafts.list('d1')).toEqual([]);
+		expect(book.content(5)).toEqual(doc('inizio'));
+		expect((await drafts.list('d1')).map(({ page }) => page)).toEqual([5]);
 	});
 
 	it('keeps saving when the draft store fails', async () => {

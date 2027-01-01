@@ -58,11 +58,11 @@ describe('judgeDraft', () => {
 		expect(judgeDraft(draft({ page: 12 }), undefined, 10)).toBe('search');
 	});
 
-	it('applies the text of a page that was never created only for the next page', () => {
+	it('applies the text of every page that was never created', () => {
 		const created = draft({ page: 11, pageId: null });
 
 		expect(judgeDraft(created, undefined, 10)).toBe('apply');
-		expect(judgeDraft({ ...created, page: 12 }, undefined, 10)).toBe('drop');
+		expect(judgeDraft({ ...created, page: 12 }, undefined, 10)).toBe('apply');
 	});
 
 	it('waits for the page that took the number of a page never created', () => {

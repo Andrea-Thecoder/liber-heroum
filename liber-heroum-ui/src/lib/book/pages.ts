@@ -76,6 +76,31 @@ export function sameContent(a: JSONContent, b: JSONContent): boolean {
 	return sameValue(a, b);
 }
 
+function canonical(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map((item) => canonical(item));
+	}
+	if (typeof value !== 'object' || value === null) {
+		return value;
+	}
+	return Object.entries(value)
+		.filter(([, item]) => item !== undefined)
+		.sort(([a], [b]) => (a < b ? -1 : 1))
+		.map(([key, item]) => [key, canonical(item)]);
+}
+
+const HASH_SEED = 5381n;
+const HASH_FACTOR = 1_099_511_628_211n;
+
+export function fingerprint(content: JSONContent): string {
+	const text = JSON.stringify(canonical(content));
+	let hash = HASH_SEED;
+	for (let index = 0; index < text.length; index += 1) {
+		hash = BigInt.asUintN(64, (hash ^ BigInt(text.charCodeAt(index))) * HASH_FACTOR);
+	}
+	return `${String(text.length)}:${hash.toString(36)}`;
+}
+
 function normalize(dto: PageDto): DiaryPageData | null {
 	if (dto.id === undefined || dto.pageNumber === undefined) {
 		return null;

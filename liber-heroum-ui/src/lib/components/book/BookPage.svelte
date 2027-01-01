@@ -182,6 +182,10 @@
 		if (keepsStopped(current, before, pasted) || !check(current, before, pasted)) {
 			return;
 		}
+		publish(current);
+	}
+
+	function publish(current: Editor): void {
 		accepted = current.state;
 		report(current);
 		const json = withoutEmptySigns(current.getJSON());
@@ -270,7 +274,11 @@
 		void document.fonts.ready.then(() => {
 			if (editor === created) {
 				if (request !== null && cursor === null) {
+					const opened = created.state.doc;
 					check(created, null, false);
+					if (!created.state.doc.eq(opened)) {
+						publish(created);
+					}
 				}
 				report(created);
 			}

@@ -968,6 +968,12 @@ describe('overflow', () => {
 			.toHaveTextContent('riga 16riga 17Testo della pagina 4');
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 3' })).not.toHaveFocus();
 		expect(localStorage.getItem('lh.crowded:d1')).toBeNull();
+		await userEvent.keyboard('{Control>}s{/Control}');
+		await expect.poll(() => api.PATCH.mock.calls.length).toBe(1);
+		const { updated } = (api.PATCH.mock.calls[0]?.[1] as { body: PagesToSave }).body;
+		expect(
+			updated.map(({ content }) => JSON.stringify(content).split('riga 17').length - 1)
+		).toEqual([0, 1]);
 	});
 
 	it('refuses the text that does not fit on the hundredth page', async () => {

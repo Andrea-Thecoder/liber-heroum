@@ -11,6 +11,7 @@ export interface Draft {
 	tied?: boolean;
 	moved?: boolean;
 	overflow?: JSONContent[];
+	sent?: string[];
 }
 
 export interface DraftStore {
@@ -42,7 +43,7 @@ export function judgeDraft(
 		return draft.baseVersion < server.version ? 'conflict' : 'apply';
 	}
 	if (draft.pageId === null && draft.page > total) {
-		return draft.page === total + 1 && hasText(draft.content) ? 'apply' : 'drop';
+		return hasText(draft.content) ? 'apply' : 'drop';
 	}
 	return draft.page <= total ? 'wait' : 'search';
 }
@@ -137,7 +138,8 @@ function isDraft(value: unknown): value is Draft {
 		typeof row['content'] === 'object' &&
 		row['content'] !== null &&
 		typeof row['savedAt'] === 'number' &&
-		(row['overflow'] === undefined || Array.isArray(row['overflow']))
+		(row['overflow'] === undefined || Array.isArray(row['overflow'])) &&
+		(row['sent'] === undefined || Array.isArray(row['sent']))
 	);
 }
 
@@ -151,7 +153,8 @@ function withoutKey(row: Draft): Draft {
 		savedAt: row.savedAt,
 		...(row.tied === true ? { tied: true } : {}),
 		...(row.moved === true ? { moved: true } : {}),
-		...(row.overflow === undefined ? {} : { overflow: row.overflow })
+		...(row.overflow === undefined ? {} : { overflow: row.overflow }),
+		...(row.sent === undefined ? {} : { sent: row.sent })
 	};
 }
 
