@@ -141,6 +141,7 @@ I token minori (`--mock*`, `--cover-1/2`, `--tool-*`, `--pager`, `--track`, `--f
 - **Salta al contenuto:** `SkipLink` (`components/ui`), nel `+layout.svelte` radice, si vede solo quando riceve il fuoco. Porta all'elemento con `id={CONTENT_ID}` e `tabindex="-1"`: ogni guscio di pagina ne ha uno solo, subito dopo l'intestazione.
 - Se un pulsante mostra del testo, il suo `aria-label` lo contiene ("H1 - Titolo 1", "Nome A-Z. Ordina per nome, dalla A alla Z"): chi comanda a voce dice quello che legge.
 - **Controlli automatici:** `axe-core` con le regole WCAG A e AA nei due temi, in `src/routes/accessibility.e2e.ts` per le pagine pubbliche e con `accessibilityProblems` (`lib/axe-test-support.ts`) per l'area riservata. Trovano solo una parte dei problemi: tastiera e lettore di schermo si provano a mano.
+- **Logo accanto al nome:** `BrandSeal` (`components/ui`), da 30 a 38 px secondo la larghezza, in tutte le intestazioni: lo stesso disegno delle icone grandi (penna, L e H, scelta di Andrea del 2027-01-02) dentro un cerchio `--accent`, quindi rosso in chiaro e viola in scuro. Penna e lettere usano `--logo-quill` e `--logo-letter`, uguali nei due temi. Se cambia `icon-large.svg` va aggiornato anche lui. `QuillIcon` resta per "scrivi" e "modifica".
 - **Icona del sito:** sigillo rosso con la penna d'oca, in `static/`: `favicon.svg` (originale) e `favicon.ico` (16, 32 e 48 px) per la scheda del browser. Le icone grandi aggiungono L e H in corsivo dorato, che a 16 px non si leggerebbero: `icon-large.svg` (originale, lettere già convertite in tracciati), `apple-touch-icon.png` (180 px) per iPhone, `icon-192.png` e `icon-512.png` per Android, elencate in `site.webmanifest`. Sono quadrati pieni: gli angoli li ritaglia il telefono. Se cambia un SVG vanno rigenerate le sue copie. L'anteprima dei link è `anteprima.jpg` (1200 × 630 px).
 
 ## 9. Testi e promesse
@@ -163,7 +164,6 @@ I token minori (`--mock*`, `--cover-1/2`, `--tool-*`, `--pager`, `--track`, `--f
 ## 11. Da decidere
 
 - Un accento solo per le due modalità (viola anche in light) oppure tenere rosso e viola come ora.
-- Logo vero al posto della penna generica.
 - Se e quando aggiungere una sezione "in arrivo" (tag, ricerca, esportazione, condivisione): oggi è fuori di proposito.
 - La schermata dei personaggi è fatta (sezione 14). Restano da ridisegnare con lo stesso linguaggio la pagina del singolo personaggio (`/characters/[characterId]`, dove andrà anche la modifica) e quella del diario.
 - Eliminazione di personaggi, diari e pagine: nella tela non è disegnata. È fatta con il cestino e il popup di conferma universale (sezioni 14, 17, 18 e 19).

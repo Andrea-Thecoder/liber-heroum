@@ -2,7 +2,7 @@
 	import BrandName from '#lib/components/ui/BrandName.svelte';
 	import BurgerButton from '#lib/components/ui/BurgerButton.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
-	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
+	import BrandSeal from '#lib/components/ui/BrandSeal.svelte';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import AuthButton from './AuthButton.svelte';
 	import NavLinks from './NavLinks.svelte';
@@ -42,7 +42,7 @@
 
 <Container as="header" class="flex flex-wrap items-center justify-between gap-x-4 py-[22px]">
 	<a href="#top" class="inline-flex min-h-[44px] items-center gap-2.5 text-ink no-underline">
-		<QuillIcon size={30} class="text-orn" />
+		<BrandSeal />
 		<BrandName />
 	</a>
 	<div class="ml-auto flex items-center gap-x-2 min-[1100px]:gap-x-[26px]">
