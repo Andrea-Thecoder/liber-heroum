@@ -82,7 +82,7 @@ const CREATE_CHARACTER: TutorialStep = {
 	anchor: 'new-character',
 	allow: ['new-character'],
 	title: 'Crea il tuo personaggio',
-	text: 'Premi qui e dagli un nome: ritratto, campagna e colore li puoi aggiungere anche dopo. Il piano gratuito ne permette fino a {freeMaxCharacters}.',
+	text: 'Premi qui e dagli un nome: ritratto, campagna e colore li puoi aggiungere anche dopo. Il piano gratuito ne permette fino a {freeMaxCharacters}: il numero varia in base al piano.',
 	advance: { by: 'character-card' },
 	full: 'characters-full',
 	doing: true
@@ -135,7 +135,7 @@ export const FIRST_STEPS: TutorialChapter = {
 			anchor: 'character-tabs',
 			allow: [],
 			title: 'Le sezioni del personaggio',
-			text: 'Ogni personaggio ha i suoi diari e le sue schede di gioco in PDF, fino a {maxSheetSize} per file. Ora restiamo sui diari.',
+			text: 'Ogni personaggio ha i suoi diari e le sue schede di gioco in PDF, fino a {maxSheetSize} per file. Quanti puoi averne varia in base al piano. Ora restiamo sui diari.',
 			advance: { by: 'button' }
 		},
 		CREATE_DIARY,
@@ -340,7 +340,7 @@ const SHEETS: TutorialChapter = {
 			anchor: 'new-sheet',
 			allow: ['new-sheet'],
 			title: 'Carica un PDF',
-			text: 'Scegli la scheda dal tuo dispositivo, fino a {maxSheetSize}. Nel piano gratuito ogni personaggio ha {freeMaxSheets|scheda|schede}.',
+			text: 'Scegli la scheda dal tuo dispositivo, fino a {maxSheetSize}. Nel piano gratuito ogni personaggio ha {freeMaxSheets|scheda|schede}: il numero varia in base al piano.',
 			advance: { by: 'sheet-card' }
 		},
 		{
@@ -376,7 +376,7 @@ const ACCOUNT: TutorialChapter = {
 			anchor: 'profile-storage',
 			allow: [],
 			title: 'Lo spazio',
-			text: 'Contano solo immagini e PDF, non il testo. Il piano gratuito ha {freeStorage}.',
+			text: 'Contano solo immagini e PDF, non il testo. Il piano gratuito ha {freeStorage}: lo spazio varia in base al piano.',
 			advance: { by: 'button' }
 		},
 		{

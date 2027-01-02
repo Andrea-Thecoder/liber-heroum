@@ -43,6 +43,7 @@ import {
 } from '#lib/book/test-support.js';
 import { answerByPath, required, settle } from '#lib/test-support.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import Page from './+page.svelte';
 import { pageState, setPageUrl, setShallowUrl } from './page-state.svelte.js';
 
@@ -147,6 +148,19 @@ beforeEach(async () => {
 });
 
 describe('open diary', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			mockServer(23);
+			renderPage(23);
+			await expect.element(page.getByRole('textbox', { name: 'Pagina 2' })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('shows the recap, the counter and the two pages', async () => {
 		mockServer(23);
 		renderPage(23);
@@ -1289,8 +1303,8 @@ describe('formatting bar', () => {
 			.toBeVisible();
 
 		const names = [
-			'Titolo 1',
-			'Titolo 2',
+			'H1 - Titolo 1',
+			'H2 - Titolo 2',
 			'Grassetto',
 			'Corsivo',
 			'Sottolineato',

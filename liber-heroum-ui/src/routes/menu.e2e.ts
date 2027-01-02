@@ -101,12 +101,12 @@ test('resizing from phone to desktop and back leaves the menu closed', async ({ 
 	await expect(page.getByRole('button', { name: 'Apri il menu' })).toBeVisible();
 });
 
-test('the burger breakpoint sits at 900 px', async ({ page }) => {
-	await page.setViewportSize({ width: 899, height: 800 });
+test('the burger breakpoint sits at 1100 px', async ({ page }) => {
+	await page.setViewportSize({ width: 1099, height: 800 });
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Apri il menu' })).toBeVisible();
 
-	await page.setViewportSize({ width: 900, height: 800 });
+	await page.setViewportSize({ width: 1100, height: 800 });
 	await expect(page.getByRole('button', { name: 'Apri il menu' })).toBeHidden();
 	await expect(page.getByRole('link', link)).toBeVisible();
 });

@@ -4,7 +4,7 @@ Da incollare in Supabase, in **Authentication › Emails › Templates**. Supaba
 
 | Template in Supabase | Oggetto                                  | File                     |
 | -------------------- | ---------------------------------------- | ------------------------ |
-| Confirm sign up      | Conferma la tua email · Liber Heroum     | `conferma-email.html`    |
-| Reset password       | Scegli una nuova password · Liber Heroum | `recupero-password.html` |
+| Confirm sign up      | Conferma la tua email - Liber Heroum     | `conferma-email.html`    |
+| Reset password       | Scegli una nuova password - Liber Heroum | `recupero-password.html` |
 
 I link usano **Site URL** (**Authentication › URL Configuration**): `http://localhost:5173` in locale, l'indirizzo del sito online.

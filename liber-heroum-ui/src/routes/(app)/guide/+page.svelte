@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head>
-	<title>Guida · Liber Heroum</title>
+	<title>Guida - Liber Heroum</title>
 </svelte:head>
 
 <AccountHeader

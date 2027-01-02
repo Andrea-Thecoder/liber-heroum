@@ -69,7 +69,7 @@
 </script>
 
 <svelte:head>
-	<title>Profilo · Liber Heroum</title>
+	<title>Profilo - Liber Heroum</title>
 </svelte:head>
 
 <AccountHeader

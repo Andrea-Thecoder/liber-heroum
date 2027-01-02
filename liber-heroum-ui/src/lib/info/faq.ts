@@ -71,7 +71,7 @@ const GROUPS: readonly FaqGroup[] = [
 			{
 				question: 'Posso caricare la scheda del mio personaggio?',
 				answer:
-					'Sì, in PDF e fino a {maxSheetSize}. Apri il personaggio e vai in «Schede del personaggio». Quante puoi tenerne dipende dal piano: i numeri sono nella pagina Piani.'
+					'Sì, in PDF e fino a {maxSheetSize}. Apri il personaggio e vai in «Schede del personaggio». Quante puoi tenerne varia in base al piano: i numeri sono nella pagina Piani.'
 			},
 			{
 				question: 'Posso compilare la scheda dentro l’app?',

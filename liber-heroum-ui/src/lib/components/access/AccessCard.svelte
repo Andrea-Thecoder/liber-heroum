@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import BrandLink from '#lib/components/ui/BrandLink.svelte';
 	import OrnamentRule from '#lib/components/ui/OrnamentRule.svelte';
 	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
@@ -26,7 +27,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Liber Heroum</title>
+	<title>{title} - Liber Heroum</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -38,8 +39,10 @@
 	</header>
 
 	<main
+		id={CONTENT_ID}
+		tabindex="-1"
 		class={[
-			'mx-auto flex w-full flex-1 flex-col pr-[max(clamp(16px,4vw,48px),env(safe-area-inset-right))] pb-[max(48px,env(safe-area-inset-bottom))] pl-[max(clamp(16px,4vw,48px),env(safe-area-inset-left))]',
+			'mx-auto flex w-full flex-1 flex-col pr-[max(clamp(16px,4vw,48px),env(safe-area-inset-right))] pb-[max(48px,env(safe-area-inset-bottom))] pl-[max(clamp(16px,4vw,48px),env(safe-area-inset-left))] focus:outline-none',
 			width === 'lg' ? 'max-w-[760px]' : 'max-w-[560px]'
 		]}
 	>

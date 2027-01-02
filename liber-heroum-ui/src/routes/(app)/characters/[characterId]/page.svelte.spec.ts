@@ -20,6 +20,7 @@ vi.mock('$app/state', () => ({ page: { url: { pathname: '/characters/id-alira' }
 import { answerByPath, settle } from '#lib/test-support.js';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import Page from './+page.svelte';
 
 const character = {
@@ -96,6 +97,17 @@ beforeEach(async () => {
 });
 
 describe('diaries page', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			await ready();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('calls a game master by its name in the header', async () => {
 		renderPage({ ...character, kind: 'GAME_MASTER' });
 

@@ -82,7 +82,7 @@
 			class="grid grid-cols-1 gap-x-5 gap-y-5 min-[640px]:grid-cols-2"
 		>
 			<p role="status" class="col-span-full m-0 text-center text-soft">
-				Passo {step} di 2 · {step === 1 ? 'I tuoi dati' : 'La password'}
+				Passo {step} di 2 - {step === 1 ? 'I tuoi dati' : 'La password'}
 			</p>
 			{#if step === 1}
 				<AccessField

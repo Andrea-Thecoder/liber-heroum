@@ -32,7 +32,7 @@
 					<div class="min-w-0 flex-[1_1_220px]">
 						<p class="m-0 text-[18px] [overflow-wrap:anywhere] text-ink">{payment.description}</p>
 						<p class="m-0 mt-1 text-base text-soft">
-							{formatDate(payment.paidAt) || 'Data non disponibile'} · {statusLabel(payment.status)}
+							{formatDate(payment.paidAt) || 'Data non disponibile'} - {statusLabel(payment.status)}
 						</p>
 					</div>
 					<div class="flex flex-none items-center gap-4">

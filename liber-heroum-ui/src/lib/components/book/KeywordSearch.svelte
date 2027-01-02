@@ -83,7 +83,7 @@
 						</p>
 
 						<p class="m-0 text-base text-soft">
-							Pagina {page.pageNumber} · Scritto in data {formatDate(page.contentUpdatedAt)}
+							Pagina {page.pageNumber} - Scritto in data {formatDate(page.contentUpdatedAt)}
 						</p>
 					</div>
 

@@ -160,7 +160,7 @@ class RichTextPdfRendererTest {
 
     @Test
     void renderPages_threePages_startsEveryPageOnANewSheetWithItsNumber() throws IOException {
-        byte[] pdf = renderer.renderPages("Capitolo uno", "Alira · Il Nord",
+        byte[] pdf = renderer.renderPages("Capitolo uno", "Alira - Il Nord",
                 List.of(doc(paragraph(text("Prima"))), doc(paragraph(text("Seconda"))), doc(paragraph(text("Terza")))));
 
         try (PDDocument document = read(pdf)) {

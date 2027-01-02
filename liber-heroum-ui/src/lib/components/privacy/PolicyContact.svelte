@@ -10,7 +10,7 @@
 
 {#if contact !== undefined}
 	<p class="m-0">
-		<strong class="font-medium">{contact.name}</strong> ·
+		<strong class="font-medium">{contact.name}</strong> -
 		<a href={`mailto:${contact.email}`} class="text-ink underline underline-offset-4">
 			{contact.email}
 		</a>

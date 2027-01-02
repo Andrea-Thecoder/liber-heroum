@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.sheet.title ?? 'Scheda'} · Scheda · Liber Heroum</title>
+	<title>{data.sheet.title ?? 'Scheda'} - Scheda - Liber Heroum</title>
 </svelte:head>
 
 {#key data.sheet.id}

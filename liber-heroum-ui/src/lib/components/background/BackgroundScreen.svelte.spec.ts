@@ -23,6 +23,7 @@ vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 import { doc } from '#lib/book/test-support.js';
 import { settle } from '#lib/test-support.js';
 import { emptyDoc } from '#lib/book/pages.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import BackgroundScreen from './BackgroundScreen.svelte';
 
 const character = {
@@ -62,6 +63,18 @@ beforeEach(async () => {
 });
 
 describe('story screen, reading', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			renderScreen(writtenStory());
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('shows the name of the character and the campaign under the title', async () => {
 		renderScreen(writtenStory());
 

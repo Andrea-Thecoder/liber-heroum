@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head>
-	<title>Liber Heroum · Le cronache dei tuoi eroi</title>
+	<title>Liber Heroum - Le cronache dei tuoi eroi</title>
 	<meta
 		name="description"
 		content={fillText(

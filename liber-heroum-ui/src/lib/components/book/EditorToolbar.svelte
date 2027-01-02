@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { Editor } from '@tiptap/core';
 	import { KEYWORD, toggleKeyword } from '#lib/book/keyword.js';
 	import { isTextColor, TEXT_COLORS, type TextColor } from '#lib/book/text-color.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import ToggleButton from '#lib/components/ui/ToggleButton.svelte';
+	import Tooltip from '#lib/components/ui/Tooltip.svelte';
+	import { ariaShortcut, matchesShortcut, shortcutLabel } from '#lib/ui/shortcut.js';
 
 	interface Props {
 		editor: Editor | null;
@@ -16,6 +19,8 @@
 
 	const colorsId = $props.id();
 
+	let toolbar = $state<HTMLDivElement | null>(null);
+	let palette = $state<HTMLDivElement | null>(null);
 	let colorsOpen = $state(false);
 
 	const currentColor = $derived.by<TextColor | null>(() => {
@@ -36,6 +41,8 @@
 
 	interface Tool {
 		label: string;
+		shortcut: string;
+		bound?: 'toolbar';
 		tour?: string;
 		glyph?: string;
 		glyphClass?: string;
@@ -48,6 +55,8 @@
 
 	const keywordTool: Tool = {
 		label: 'Segna come parola chiave',
+		shortcut: 'Mod-k',
+		bound: 'toolbar',
 		tour: 'keyword-tool',
 		path: 'M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3M13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z',
 		run: (e) => {
@@ -62,14 +71,16 @@
 	const formatting: readonly (readonly Tool[])[] = [
 		[
 			{
-				label: 'Titolo 1',
+				label: 'H1 - Titolo 1',
+				shortcut: 'Mod-Alt-1',
 				glyph: 'H1',
 				glyphClass: 'font-display text-[22px] font-bold',
 				run: (e) => e.chain().focus().toggleTitle(1).run(),
 				active: (e) => e.isActive('title', { level: 1 })
 			},
 			{
-				label: 'Titolo 2',
+				label: 'H2 - Titolo 2',
+				shortcut: 'Mod-Alt-2',
 				glyph: 'H2',
 				glyphClass: 'font-display text-[19px] font-bold',
 				run: (e) => e.chain().focus().toggleTitle(2).run(),
@@ -79,6 +90,7 @@
 		[
 			{
 				label: 'Grassetto',
+				shortcut: 'Mod-b',
 				glyph: 'B',
 				glyphClass: 'text-[20px] font-bold',
 				run: (e) => e.chain().focus().toggleBold().run(),
@@ -86,6 +98,7 @@
 			},
 			{
 				label: 'Corsivo',
+				shortcut: 'Mod-i',
 				glyph: 'I',
 				glyphClass: 'text-[20px] italic',
 				run: (e) => e.chain().focus().toggleItalic().run(),
@@ -93,6 +106,7 @@
 			},
 			{
 				label: 'Sottolineato',
+				shortcut: 'Mod-u',
 				glyph: 'U',
 				glyphClass: 'text-[20px] underline',
 				run: (e) => e.chain().focus().toggleUnderline().run(),
@@ -100,6 +114,8 @@
 			},
 			{
 				label: 'Colore del testo',
+				shortcut: 'Mod-Alt-c',
+				bound: 'toolbar',
 				expands: true,
 				run: () => {
 					colorsOpen = !colorsOpen;
@@ -110,18 +126,21 @@
 		[
 			{
 				label: 'Elenco puntato',
+				shortcut: 'Mod-Shift-8',
 				path: 'M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01',
 				run: (e) => e.chain().focus().toggleBulletList().run(),
 				active: (e) => e.isActive('bulletList')
 			},
 			{
 				label: 'Elenco numerato',
+				shortcut: 'Mod-Shift-7',
 				path: 'M10 7h10M10 12h10M10 17h10M4 6l1.5-1v4M4 15.5c.5-1 2.5-1 2.5.3 0 1-2.5 1.7-2.5 2.7h2.7',
 				run: (e) => e.chain().focus().toggleOrderedList().run(),
 				active: (e) => e.isActive('orderedList')
 			},
 			{
 				label: 'Citazione',
+				shortcut: 'Mod-Shift-b',
 				path: 'M5 17c0-4 1-7 4-9M13 17c0-4 1-7 4-9M5 17h4v-4M13 17h4v-4',
 				run: (e) => e.chain().focus().toggleBlockquote().run(),
 				active: (e) => e.isActive('blockquote')
@@ -130,24 +149,29 @@
 		[
 			{
 				label: 'Allinea a sinistra',
+				shortcut: 'Mod-Shift-l',
 				path: 'M4 7h16M4 12h10M4 17h14',
 				run: (e) => e.chain().focus().setTextAlign('left').run(),
 				active: (e) => e.isActive({ textAlign: 'left' })
 			},
 			{
 				label: 'Centra',
+				shortcut: 'Mod-Shift-e',
 				path: 'M4 7h16M7 12h10M5 17h14',
 				run: (e) => e.chain().focus().setTextAlign('center').run(),
 				active: (e) => e.isActive({ textAlign: 'center' })
 			},
 			{
 				label: 'Allinea a destra',
+				shortcut: 'Mod-Shift-r',
 				path: 'M4 7h16M10 12h10M6 17h14',
 				run: (e) => e.chain().focus().setTextAlign('right').run(),
 				active: (e) => e.isActive({ textAlign: 'right' })
 			},
 			{
 				label: 'Linea di separazione',
+				shortcut: 'Mod-Alt-r',
+				bound: 'toolbar',
 				path: 'M4 12h16M8 7l4-3 4 3M8 17l4 3 4-3',
 				run: (e) => e.chain().focus().setHorizontalRule().run()
 			}
@@ -155,12 +179,14 @@
 		[
 			{
 				label: 'Annulla',
+				shortcut: 'Mod-z',
 				path: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
 				run: (e) => e.chain().focus().undo().run(),
 				enabled: (e) => e.can().undo()
 			},
 			{
 				label: 'Ripeti',
+				shortcut: 'Mod-Shift-z',
 				path: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3',
 				run: (e) => e.chain().focus().redo().run(),
 				enabled: (e) => e.can().redo()
@@ -171,9 +197,47 @@
 	const groups = $derived(
 		onkeywordrefused === undefined ? formatting : [[keywordTool], ...formatting]
 	);
+
+	async function useShortcut(event: KeyboardEvent): Promise<void> {
+		if (
+			editor === null ||
+			event.defaultPrevented ||
+			!(editor.isFocused || toolbar?.contains(document.activeElement) === true)
+		) {
+			return;
+		}
+		if (event.key === 'Escape' && palette?.contains(document.activeElement) === true) {
+			colorsOpen = false;
+			editor.commands.focus();
+			return;
+		}
+		const tool = groups
+			.flat()
+			.find(({ bound, shortcut }) => bound === 'toolbar' && matchesShortcut(event, shortcut));
+		if (tool === undefined) {
+			return;
+		}
+		event.preventDefault();
+		if (event.repeat) {
+			return;
+		}
+		tool.run(editor);
+		if (tool.expands !== true) {
+			return;
+		}
+		if (colorsOpen) {
+			await tick();
+			palette?.querySelector('button')?.focus();
+		} else {
+			editor.commands.focus();
+		}
+	}
 </script>
 
+<svelte:window onkeydown={useShortcut} />
+
 <div
+	bind:this={toolbar}
 	role="toolbar"
 	data-tour="editor-toolbar"
 	aria-label="Formattazione del testo"
@@ -191,89 +255,97 @@
 				></span>
 			{/if}
 			{#each group as tool (tool.label)}
-				<ToggleButton
-					label={tool.label}
-					data-tour={tool.tour}
-					pressed={tool.active === undefined || editor === null
-						? undefined
-						: touched >= 0 && tool.active(editor)}
-					disabled={editor === null ||
-						(tool.enabled !== undefined && touched >= 0 && !tool.enabled(editor))}
-					aria-expanded={tool.expands === true ? colorsOpen : undefined}
-					aria-controls={tool.expands === true ? colorsId : undefined}
-					onclick={() => {
-						if (editor !== null) {
-							tool.run(editor);
-						}
-					}}
-				>
-					{#if tool.expands === true}
-						<span class="flex flex-col items-center gap-px">
+				<Tooltip text={tool.label} shortcut={shortcutLabel(tool.shortcut)} class="flex-none">
+					<ToggleButton
+						aria-keyshortcuts={ariaShortcut(tool.shortcut)}
+						label={tool.label}
+						data-tour={tool.tour}
+						pressed={tool.active === undefined || editor === null
+							? undefined
+							: touched >= 0 && tool.active(editor)}
+						disabled={editor === null ||
+							(tool.enabled !== undefined && touched >= 0 && !tool.enabled(editor))}
+						aria-expanded={tool.expands === true ? colorsOpen : undefined}
+						aria-controls={tool.expands === true ? colorsId : undefined}
+						onclick={() => {
+							if (editor !== null) {
+								tool.run(editor);
+							}
+						}}
+					>
+						{#if tool.expands === true}
+							<span class="flex flex-col items-center gap-px">
+								<Icon size={20} strokeWidth={1.8}>
+									<circle cx="13.5" cy="6.5" r="0.6" />
+									<circle cx="17.5" cy="10.5" r="0.6" />
+									<circle cx="8.5" cy="7.5" r="0.6" />
+									<circle cx="6.5" cy="12.5" r="0.6" />
+									<path
+										d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"
+									/>
+								</Icon>
+								<span
+									aria-hidden="true"
+									class="h-[3px] w-5 rounded-full"
+									style:background={currentColor === null
+										? 'currentColor'
+										: `var(--ink-${currentColor})`}
+								></span>
+							</span>
+						{:else if tool.glyph !== undefined}
+							<span class={tool.glyphClass}>{tool.glyph}</span>
+						{:else if tool.path !== undefined}
 							<Icon size={20} strokeWidth={1.8}>
-								<circle cx="13.5" cy="6.5" r="0.6" />
-								<circle cx="17.5" cy="10.5" r="0.6" />
-								<circle cx="8.5" cy="7.5" r="0.6" />
-								<circle cx="6.5" cy="12.5" r="0.6" />
-								<path
-									d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.12a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"
-								/>
+								<path d={tool.path} />
 							</Icon>
-							<span
-								aria-hidden="true"
-								class="h-[3px] w-5 rounded-full"
-								style:background={currentColor === null
-									? 'currentColor'
-									: `var(--ink-${currentColor})`}
-							></span>
-						</span>
-					{:else if tool.glyph !== undefined}
-						<span class={tool.glyphClass}>{tool.glyph}</span>
-					{:else if tool.path !== undefined}
-						<Icon size={20} strokeWidth={1.8}>
-							<path d={tool.path} />
-						</Icon>
-					{/if}
-				</ToggleButton>
+						{/if}
+					</ToggleButton>
+				</Tooltip>
 			{/each}
 		{/each}
 	</div>
 	{#if colorsOpen}
 		<div
+			bind:this={palette}
 			id={colorsId}
 			role="group"
 			aria-label="Scegli il colore"
 			class="mt-1.5 flex flex-wrap items-center gap-1 border-t border-(--tool-border) pt-1.5"
 		>
-			<ToggleButton
-				label="Colore automatico"
-				pressed={editor !== null && touched >= 0 && currentColor === null}
-				disabled={editor === null}
-				onclick={() => {
-					editor?.chain().focus().unsetTextColor().run();
-				}}
-			>
-				<Icon size={20} strokeWidth={1.8}>
-					<circle cx="12" cy="12" r="7" />
-					<path d="M7 17L17 7" />
-				</Icon>
-			</ToggleButton>
-			{#each TEXT_COLORS as color (color.key)}
+			<Tooltip text="Colore automatico">
 				<ToggleButton
-					label={color.label}
-					pressed={editor !== null && touched >= 0 && currentColor === color.key}
+					label="Colore automatico"
+					pressed={editor !== null && touched >= 0 && currentColor === null}
 					disabled={editor === null}
 					onclick={() => {
-						if (editor !== null) {
-							pickColor(editor, color.key);
-						}
+						editor?.chain().focus().unsetTextColor().run();
 					}}
 				>
-					<span
-						aria-hidden="true"
-						class="size-6 rounded-full border border-(--tool-border)"
-						style:background={`var(--ink-${color.key})`}
-					></span>
+					<Icon size={20} strokeWidth={1.8}>
+						<circle cx="12" cy="12" r="7" />
+						<path d="M7 17L17 7" />
+					</Icon>
 				</ToggleButton>
+			</Tooltip>
+			{#each TEXT_COLORS as color (color.key)}
+				<Tooltip text={color.label}>
+					<ToggleButton
+						label={color.label}
+						pressed={editor !== null && touched >= 0 && currentColor === color.key}
+						disabled={editor === null}
+						onclick={() => {
+							if (editor !== null) {
+								pickColor(editor, color.key);
+							}
+						}}
+					>
+						<span
+							aria-hidden="true"
+							class="size-6 rounded-full border border-(--tool-border)"
+							style:background={`var(--ink-${color.key})`}
+						></span>
+					</ToggleButton>
+				</Tooltip>
 			{/each}
 		</div>
 	{/if}

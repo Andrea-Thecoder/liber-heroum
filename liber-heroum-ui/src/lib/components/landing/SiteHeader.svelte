@@ -25,7 +25,7 @@
 	}
 
 	$effect(() => {
-		const wide = window.matchMedia('(min-width: 900px)');
+		const wide = window.matchMedia('(min-width: 1100px)');
 		const closeWhenWide = (): void => {
 			if (wide.matches) {
 				open = false;
@@ -45,10 +45,13 @@
 		<QuillIcon size={30} class="text-orn" />
 		<BrandName />
 	</a>
-	<div class="ml-auto flex items-center gap-x-2 min-[900px]:gap-x-[26px]">
+	<div class="ml-auto flex items-center gap-x-2 min-[1100px]:gap-x-[26px]">
 		<nav
 			aria-label="Principale"
-			class={['hidden items-center gap-x-[26px] min-[900px]:flex', navText]}
+			class={[
+				'hidden items-center gap-x-[18px] min-[1100px]:flex min-[1200px]:gap-x-[26px]',
+				navText
+			]}
 		>
 			<NavLinks layout="inline" />
 			<div class="flex items-center gap-3">
@@ -64,14 +67,14 @@
 			onclick={() => {
 				open = !open;
 			}}
-			class="min-[900px]:hidden"
+			class="min-[1100px]:hidden"
 		/>
 	</div>
 	{#if open}
 		<nav
 			id={menuId}
 			aria-label="Principale"
-			class={['mt-2 flex basis-full flex-col min-[900px]:hidden', navText]}
+			class={['mt-2 flex basis-full flex-col min-[1100px]:hidden', navText]}
 		>
 			<NavLinks layout="stacked" onnavigate={close} />
 			<div class="min-h-[64px] border-t border-(color:--rule) py-2.5">

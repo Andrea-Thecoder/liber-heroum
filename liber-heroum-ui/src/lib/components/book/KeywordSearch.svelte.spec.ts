@@ -46,7 +46,7 @@ describe('KeywordSearch', () => {
 		await expect.element(page.getByText('Cronache del Nord')).toBeVisible();
 		await expect.element(page.getByText('Diario di Alira dei Salici')).toBeVisible();
 		await expect
-			.element(page.getByText('Pagina 8 · Scritto in data 12 novembre 2026'))
+			.element(page.getByText('Pagina 8 - Scritto in data 12 novembre 2026'))
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Vai alla pagina 8 di Cronache del Nord' }))

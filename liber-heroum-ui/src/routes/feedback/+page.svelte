@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>Feedback · Liber Heroum</title>
+	<title>Feedback - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Hai un problema o un’idea? Scrivilo e lascia che il nostro servitore inosservato lo recapiti alle persone giuste."

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import Container from '#lib/components/ui/Container.svelte';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import Eyebrow from '#lib/components/ui/Eyebrow.svelte';
 	import BookSpread from './BookSpread.svelte';
 	import AuthButton from './AuthButton.svelte';
@@ -8,8 +9,10 @@
 
 <Container
 	as="section"
+	id={CONTENT_ID}
+	tabindex={-1}
 	aria-labelledby="hero-title"
-	class="flex flex-wrap items-center gap-x-12 gap-y-16 pt-[clamp(24px,5vw,64px)] pb-[clamp(64px,9vw,120px)]"
+	class="flex flex-wrap items-center gap-x-12 gap-y-16 pt-[clamp(24px,5vw,64px)] pb-[clamp(64px,9vw,120px)] focus:outline-none"
 >
 	<div class="min-w-0 flex-[1_1_420px]">
 		<Eyebrow class="mb-[22px] text-label">Le cronache dei tuoi eroi</Eyebrow>

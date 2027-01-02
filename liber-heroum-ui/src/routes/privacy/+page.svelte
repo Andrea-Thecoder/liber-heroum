@@ -121,7 +121,7 @@
 </script>
 
 <svelte:head>
-	<title>Privacy · Liber Heroum</title>
+	<title>Privacy - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Quali dati raccoglie Liber Heroum, perché, per quanto tempo li conserva e come puoi controllarli."

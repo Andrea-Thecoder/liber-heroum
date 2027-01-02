@@ -24,6 +24,7 @@ vi.mock('#lib/pdf/thumbnail.js', () => ({
 
 vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import SheetsScreen from './SheetsScreen.svelte';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { answerByPath } from '#lib/test-support.js';
@@ -105,6 +106,18 @@ afterEach(() => {
 });
 
 describe('sheets screen', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			await ready();
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('opens on the Schede tab with the character in the header and the count', async () => {
 		await ready();
 

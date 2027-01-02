@@ -353,7 +353,11 @@
 		style:--diary-font={`'${typography.font}'`}
 		style:--diary-size={`${String(typography.size)}px`}
 	>
-		<div bind:this={element} data-tour="page-text" class="size-full overflow-hidden"></div>
+		<div
+			bind:this={element}
+			data-tour="page-text"
+			class="absolute -inset-x-2 inset-y-0 overflow-hidden px-2"
+		></div>
 		{#if hint !== '' && blank}
 			<p
 				class="pointer-events-none absolute inset-x-0 top-0 m-0 font-body text-[19px] leading-(--lh) text-page-soft italic"

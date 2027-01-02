@@ -172,7 +172,7 @@ public class UserExportService {
                                                  String folder, List<UserExport.Entry> files) {
         String subtitle = Stream.of(character.getName(), StringUtils.trimToNull(character.getCampaignName()))
                 .filter(StringUtils::isNotBlank)
-                .collect(Collectors.joining(" · "));
+                .collect(Collectors.joining(" - "));
         List<UserExport.Diary> result = new ArrayList<>();
         for (int index = 0; index < diaries.size(); index++) {
             Diary diary = diaries.get(index);

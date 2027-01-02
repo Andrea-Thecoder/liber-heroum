@@ -3,6 +3,7 @@
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import AppHeader from '#lib/components/app/AppHeader.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import Eyebrow from '#lib/components/ui/Eyebrow.svelte';
 	import InfoFooter from './InfoFooter.svelte';
 	import InfoHeader from './InfoHeader.svelte';
@@ -29,7 +30,13 @@
 		{:else}
 			<InfoHeader />
 		{/if}
-		<Container as="section" aria-labelledby="page-title" class="pb-[clamp(24px,4vw,48px)]">
+		<Container
+			as="section"
+			id={CONTENT_ID}
+			tabindex={-1}
+			aria-labelledby="page-title"
+			class="pb-[clamp(24px,4vw,48px)] focus:outline-none"
+		>
 			<div class="pt-[clamp(8px,2vw,24px)]">
 				<Eyebrow class="text-label">{eyebrow}</Eyebrow>
 				<h1

@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Domande frequenti · Liber Heroum</title>
+	<title>Domande frequenti - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Le risposte alle domande più frequenti su Liber Heroum: come si scrive, le schede, l’account e i piani."

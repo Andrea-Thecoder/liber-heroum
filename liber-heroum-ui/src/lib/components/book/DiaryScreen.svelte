@@ -267,7 +267,7 @@
 </script>
 
 <svelte:head>
-	<title>{current.title ?? 'Diario'} · Liber Heroum</title>
+	<title>{current.title ?? 'Diario'} - Liber Heroum</title>
 </svelte:head>
 
 <svelte:window onkeydown={keys} onbeforeunload={leaving} ononline={reconnect} />

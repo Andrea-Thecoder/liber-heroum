@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>Piani · Liber Heroum</title>
+	<title>Piani - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Il piano gratuito basta per tenere i tuoi diari. Il Premium, quando arriverà, aggiungerà spazio e qualche extra."

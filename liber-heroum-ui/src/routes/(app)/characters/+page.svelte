@@ -118,7 +118,7 @@
 </script>
 
 <svelte:head>
-	<title>I tuoi personaggi · Liber Heroum</title>
+	<title>I tuoi personaggi - Liber Heroum</title>
 </svelte:head>
 
 <Container class="pt-[clamp(16px,3vw,40px)]">

@@ -55,6 +55,7 @@ import { RecentLoginRequiredError } from '#lib/profile/api.js';
 import { profileAvatar } from '#lib/profile/avatar.svelte.js';
 import { lastPlace } from '#lib/ui/last-place.svelte.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import Page from './+page.svelte';
 
 const id = '3f2b8c1e-5a47-4d0e-9b6a-1c2d3e4f5a6b';
@@ -94,6 +95,18 @@ describe('profile page', () => {
 		profileAvatar.url = null;
 		await page.viewport(1280, 800);
 	});
+
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			renderPage();
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
 
 	it('shows the title and a way back to the characters', async () => {
 		renderPage();

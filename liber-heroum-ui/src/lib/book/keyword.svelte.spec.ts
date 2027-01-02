@@ -5,6 +5,7 @@ import { diaryExtensions, proseExtensions } from './extensions.js';
 import { limitKeywords, NO_SELECTION_MESSAGE, toggleKeyword } from './keyword.js';
 import { prependToEditor } from './pagination.js';
 import { doc } from './test-support.js';
+import { required } from '#lib/test-support.js';
 
 const MARK = [{ type: 'keyword' }];
 
@@ -66,6 +67,39 @@ describe('keyword mark', () => {
 		toggleKeyword(editor);
 
 		expect(keywords(editor)).toEqual([]);
+	});
+
+	it('takes the same room on the page as the plain words', () => {
+		const editor = make(doc('il 5 marzo 1999 pioveva'));
+		editor.view.dom.classList.add('diary-prose');
+		const room = (): number[] => {
+			const range = document.createRange();
+			range.selectNodeContents(editor.view.dom);
+			const { width, height } = range.getBoundingClientRect();
+			return [width, height, editor.view.dom.scrollWidth, editor.view.dom.scrollHeight];
+		};
+		const plain = room();
+		editor.commands.setTextSelection({ from: 4, to: 16 });
+
+		toggleKeyword(editor);
+
+		expect(keywords(editor)).toEqual(['5 marzo 1999']);
+		expect(room()).toEqual(plain);
+	});
+
+	it('drops its glow while it is selected and the page has the focus', () => {
+		const editor = make('<p>il <mark data-keyword>5 marzo</mark> pioveva</p>');
+		editor.view.dom.classList.add('diary-prose');
+		const glow = (): string =>
+			getComputedStyle(required(editor.view.dom.querySelector('mark'), 'Parola chiave'))
+				.backgroundImage;
+		const unselected = glow();
+		editor.view.focus();
+
+		editor.commands.setTextSelection({ from: 5, to: 8 });
+
+		expect(unselected).toContain('radial-gradient');
+		expect(glow()).toBe('none');
 	});
 
 	it('does not grow with the words typed after it', () => {

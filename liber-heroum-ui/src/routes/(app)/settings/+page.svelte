@@ -81,7 +81,7 @@
 <svelte:window onpagehide={restoreSavedTheme} />
 
 <svelte:head>
-	<title>Impostazioni · Liber Heroum</title>
+	<title>Impostazioni - Liber Heroum</title>
 </svelte:head>
 
 <AccountHeader
@@ -236,7 +236,7 @@
 
 		{#if dirty}
 			<SaveBar
-				message="Hai modifiche non salvate. Si inviano solo le voci cambiate."
+				message="Salva le modifiche per renderle effettive."
 				{saving}
 				error={saveError}
 				oncancel={cancel}

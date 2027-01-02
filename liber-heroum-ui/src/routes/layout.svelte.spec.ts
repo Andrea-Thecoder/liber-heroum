@@ -48,7 +48,7 @@ describe('root layout', () => {
 	it('shows nothing when no page left an error', async () => {
 		render(Layout, { children } as never);
 
-		await expect.element(page.getByText('Contenuto')).toBeVisible();
+		await expect.element(page.getByText('Contenuto', { exact: true })).toBeVisible();
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
 	});
 });

@@ -74,6 +74,21 @@ describe.each(THEMES)('legibility of the page in the %s theme', (theme) => {
 		}
 	);
 
+	it.each(['--page-ink', '--page-h', ...TEXT_COLORS.map((color) => `--ink-${color.key}`)])(
+		'reads %s on the glow of a keyword',
+		(token) => {
+			document.documentElement.setAttribute('data-theme', theme);
+			const editor = make('<p>ciao</p>');
+
+			const ratio = contrast(
+				channels(tokenColor(editor, token)),
+				channels(tokenColor(editor, '--keyword-glow'))
+			);
+
+			expect(ratio).toBeGreaterThan(4.5);
+		}
+	);
+
 	it('draws the separator line in a color that stands out from the paper', () => {
 		document.documentElement.setAttribute('data-theme', theme);
 		const editor = make('<p>sopra</p><hr><p>sotto</p>');

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { translateMessage } from '#lib/api/messages.js';
 	import { auth } from '#lib/auth/auth.svelte.js';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import BrandLink from '#lib/components/ui/BrandLink.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { buttonClasses } from '#lib/components/ui/button.js';
@@ -35,7 +36,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Liber Heroum</title>
+	<title>{title} - Liber Heroum</title>
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col font-body text-ink surface-hero">
@@ -46,7 +47,9 @@
 	</header>
 
 	<main
-		class="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center pr-[max(clamp(16px,4vw,48px),env(safe-area-inset-right))] pb-[max(64px,env(safe-area-inset-bottom))] pl-[max(clamp(16px,4vw,48px),env(safe-area-inset-left))]"
+		id={CONTENT_ID}
+		tabindex="-1"
+		class="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center pr-[max(clamp(16px,4vw,48px),env(safe-area-inset-right))] pb-[max(64px,env(safe-area-inset-bottom))] pl-[max(clamp(16px,4vw,48px),env(safe-area-inset-left))] focus:outline-none"
 	>
 		<div
 			class="min-w-0 rounded-[6px] border border-(color:--card-border) px-[clamp(20px,6vw,40px)] pt-9 pb-10 text-center shadow-(--card-shadow) outline-1 -outline-offset-8 outline-(color:--card-outline) surface-card"

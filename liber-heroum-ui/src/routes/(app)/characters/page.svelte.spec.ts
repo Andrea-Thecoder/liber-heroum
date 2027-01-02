@@ -20,6 +20,7 @@ import { areaChoice } from '#lib/characters/area.svelte.js';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { answerByPath, settle } from '#lib/test-support.js';
 import { chooseAndCrop, samplePng } from '#lib/ui/test-image.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import Page from './+page.svelte';
 
 const characters = [
@@ -71,6 +72,18 @@ beforeEach(async () => {
 });
 
 describe('characters page', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			render(Page);
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('lists the characters with their campaign', async () => {
 		render(Page);
 
