@@ -17,7 +17,7 @@
 		},
 		{
 			"id": "premium",
-			"kind": "Per chi scrive tanto",
+			"kind": "Per chi ha bisogno di più spazio",
 			"name": "Premium",
 			"price": "Prezzo da definire",
 			"per": "",
@@ -86,7 +86,7 @@
 			"title": "Extra",
 			"rows": [
 				{
-					"label": "Esportazione del diario",
+					"label": "Esportazione di un singolo diario",
 					"free": true,
 					"premium": true,
 					"soon": true
@@ -116,5 +116,5 @@
 			]
 		}
 	],
-	"note": "* Per personaggi si intende una combinazione di personaggi e/o master."
+	"note": "* Il limite comprende sia i personaggi sia i master."
 }

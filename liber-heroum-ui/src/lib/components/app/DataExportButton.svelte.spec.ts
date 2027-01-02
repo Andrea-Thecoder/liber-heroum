@@ -136,7 +136,9 @@ describe('data export button', () => {
 
 		await page.getByRole('button', { name: 'Scarica i miei dati' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Preparo il file…' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: 'Preparazione del file in corso' }))
+			.toBeDisabled();
 	});
 
 	it('keeps the button as tall as a finger', async () => {

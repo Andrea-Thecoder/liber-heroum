@@ -212,7 +212,7 @@ describe('savePages and updatePage', () => {
 		const PUT = vi.fn<Call>().mockResolvedValue({ error: {}, response: { status: 500 } });
 
 		await expect(updatePage(fakeApi({ PUT }), 'a', text, 1)).rejects.toThrow(
-			'Non riesco a salvare la pagina.'
+			'Impossibile salvare la pagina.'
 		);
 	});
 

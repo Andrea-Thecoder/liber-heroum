@@ -14,7 +14,7 @@ export async function downloadUserExport(api: ApiClient): Promise<DownloadedFile
 		throw new RecentLoginRequiredError();
 	}
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a preparare la copia dei tuoi dati.'));
+		throw new Error(describeApiError(error, 'Impossibile preparare la copia dei tuoi dati.'));
 	}
 	return {
 		blob: data,

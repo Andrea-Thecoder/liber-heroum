@@ -23,7 +23,7 @@
 		<StepCard
 			numeral="I"
 			title="Forgia il personaggio"
-			text="Un nome, un volto, la campagna a cui appartiene. Ogni personaggio ha i suoi diari, separati da quelli degli altri."
+			text="Scegli nome, immagine e campagna. Ogni personaggio ha i propri diari."
 			mockLabel="Scheda di un personaggio con iniziale, nome e campagna"
 			padded
 		>
@@ -49,7 +49,7 @@
 		<StepCard
 			numeral="II"
 			title="Rilega un diario"
-			text="Scegli un titolo e il colore della copertina. Personalizza ogni diario per renderlo unico."
+			text="Scegli il titolo, il colore della rilegatura e un’immagine di copertina."
 			mockLabel="Due copertine di diario con rifiniture dorate"
 		>
 			{#snippet mock()}
@@ -76,7 +76,7 @@
 
 		<StepCard
 			numeral="III"
-			title="Scrivi, pagina dopo pagina"
+			title="Scrivi le tue sessioni"
 			text={fillText(
 				'Personalizza il tuo diario e racconta ogni momento della tua avventura: hai fino a {maxPages|pagina|pagine} a disposizione.'
 			)}

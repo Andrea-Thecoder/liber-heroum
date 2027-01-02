@@ -56,7 +56,7 @@ describe('app user', () => {
 		vi.stubGlobal('fetch', probe);
 
 		await expect(ensureAppUser()).rejects.toThrow(
-			'Non riesco a raggiungere il server. Riprova tra poco.'
+			'Impossibile raggiungere il server. Riprova tra poco.'
 		);
 		expect(probe).toHaveBeenCalledWith('http://api.test/api', {
 			mode: 'no-cors',
@@ -76,7 +76,7 @@ describe('app user', () => {
 
 		expect(failure).toHaveProperty(
 			'message',
-			'Non riesco a raggiungere il server. Riprova tra poco.'
+			'Impossibile raggiungere il server. Riprova tra poco.'
 		);
 	});
 

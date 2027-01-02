@@ -15,14 +15,14 @@
 	<title>Piani - Liber Heroum</title>
 	<meta
 		name="description"
-		content="Il piano gratuito basta per tenere i tuoi diari. Il Premium, quando arriverà, aggiungerà spazio e qualche extra."
+		content="Il piano gratuito include tutte le funzioni di scrittura. Il piano Premium, in arrivo, offrirà più spazio e funzioni aggiuntive."
 	/>
 </svelte:head>
 
 <InfoPage
 	eyebrow="Piani"
-	title="Gratis per scrivere, Premium per avere di più."
-	lead="Il piano gratuito basta per tenere i tuoi diari. Il Premium, quando arriverà, aggiungerà spazio e qualche extra."
+	title="Piani e prezzi"
+	lead="Il piano gratuito include tutte le funzioni di scrittura. Il piano Premium, in arrivo, offrirà più spazio e funzioni aggiuntive."
 >
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
 		<div class="grid gap-7 min-[761px]:grid-cols-2">
@@ -31,9 +31,9 @@
 			{/each}
 		</div>
 		<section aria-labelledby="confronto" class="flex flex-col gap-4">
-			<SubHeading as="h2" id="confronto">Il confronto, voce per voce</SubHeading>
+			<SubHeading as="h2" id="confronto">Confronto tra i piani</SubHeading>
 			<p class="m-0 text-soft">
-				Le voci e i limiti di questa tabella sono ancora provvisori: non sono una promessa.
+				Le funzioni e i limiti indicati sono provvisori e potranno cambiare.
 			</p>
 			<PlanTable groups={data.groups} note={data.note} />
 		</section>

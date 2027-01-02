@@ -2,7 +2,7 @@ export const PUBLIC_PAGES = ['/', '/piani', '/faq', '/contatti', '/feedback', '/
 
 const TITLE = 'Liber Heroum - Le cronache dei tuoi eroi';
 const DESCRIPTION =
-	'Scrivi le cronache dei tuoi personaggi su un diario vero e portale sempre con te.';
+	'Scrivi le cronache dei tuoi personaggi in un diario da sfogliare come un libro, dal computer o dal telefono.';
 const IMAGE = {
 	path: '/anteprima.jpg',
 	width: '1200',

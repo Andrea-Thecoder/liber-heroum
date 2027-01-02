@@ -65,7 +65,7 @@
 			draft = { ...preferences.value };
 			savedTheme = theme.preference;
 		} catch (cause) {
-			saveError = cause instanceof Error ? cause.message : 'Non riesco a salvare le impostazioni.';
+			saveError = cause instanceof Error ? cause.message : 'Impossibile salvare le impostazioni.';
 		} finally {
 			saving = false;
 		}

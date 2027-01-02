@@ -560,7 +560,7 @@ describe('writing', () => {
 			await expect
 				.element(page.getByRole('alert'), { timeout: 4000 })
 				.toHaveTextContent(
-					'La pagina 1 non è stata salvata: Contenuto non valido Il testo è ancora qui sopra: non lo perdi.'
+					'La pagina 1 non è stata salvata: Contenuto non valido Il testo è ancora presente in questa pagina.'
 				);
 		});
 
@@ -1008,7 +1008,7 @@ describe('overflow', () => {
 
 describe('no room left', () => {
 	const PAIR_FULL = 'Questa pagina e la successiva sono piene: togli qualcosa per scrivere ancora.';
-	const CUT = 'Il testo incollato era troppo lungo: ho tenuto solo la parte che entrava.';
+	const CUT = 'Il testo incollato era troppo lungo: è stata inserita solo la parte che entrava.';
 
 	const box = (number: number): ReturnType<typeof page.getByRole> =>
 		page.getByRole('textbox', { name: `Pagina ${String(number)}`, exact: true });
@@ -1080,7 +1080,7 @@ describe('no room left', () => {
 
 		await userEvent.keyboard('!');
 
-		expect(shown(1).at(-1)).toBe('uno 15!');
+		await expect.poll(() => shown(1).at(-1)).toBe('uno 15!');
 	});
 
 	it('lets write until the last free line of the two pages is used', async () => {
@@ -1201,7 +1201,7 @@ describe('no room left', () => {
 
 		await userEvent.keyboard('{Enter}');
 
-		await expect.element(page.getByText(/Non ho ancora aperto la pagina 3/)).toBeVisible();
+		await expect.element(page.getByText(/La pagina 3 non è ancora aperta/)).toBeVisible();
 		expect(shown(2)).toEqual(lines('due', 15));
 	});
 
@@ -1872,7 +1872,7 @@ describe('leaving the page', () => {
 				overflow: [doc('avanzo')]
 			})
 		]);
-		await expect.element(page.getByText(/Non riesco ad aprire la pagina 3/)).toBeVisible();
+		await expect.element(page.getByText(/Impossibile aprire la pagina 3/)).toBeVisible();
 
 		const cancel = navigate('link');
 

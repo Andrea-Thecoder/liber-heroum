@@ -51,6 +51,6 @@ for (const route of [...privateRoutes, '/characters']) {
 		await page.goto(route);
 
 		await expect(page).toHaveURL(`/accedi?ritorno=${encodeURIComponent(route)}`);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bentornato, avventuriero');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('La tua avventura ti attende');
 	});
 }

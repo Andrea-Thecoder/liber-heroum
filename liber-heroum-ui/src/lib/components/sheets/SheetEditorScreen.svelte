@@ -203,7 +203,7 @@
 			notice.show('Scheda salvata.');
 		} catch (cause) {
 			offline = cause instanceof TypeError;
-			fail(cause instanceof Error ? cause.message : 'Non riesco a salvare il PDF.', true);
+			fail(cause instanceof Error ? cause.message : 'Impossibile salvare il PDF.', true);
 		} finally {
 			saving = false;
 		}
@@ -258,7 +258,7 @@
 	{/if}
 
 	{#if editor.status === 'loading'}
-		<p role="status" class="mx-0 mt-6 mb-0 text-[18px] text-soft">Apro la scheda…</p>
+		<p role="status" class="mx-0 mt-6 mb-0 text-[18px] text-soft">Apertura della scheda in corso</p>
 	{/if}
 
 	<!-- oninput/onchange arrivano dai campi che pdf.js disegna dentro la pagina: non è un elemento interattivo -->

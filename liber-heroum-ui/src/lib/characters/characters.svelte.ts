@@ -16,7 +16,7 @@ export class CharacterList extends PagedList<CharacterSummary> {
 	);
 	readonly hasFilters = $derived(this.name.trim() !== '' || this.campaignName.trim() !== '');
 
-	protected readonly failure = 'Non riesco a caricare i personaggi.';
+	protected readonly failure = 'Impossibile caricare i personaggi.';
 
 	applyFilters(): void {
 		this.name = this.draftName.trim();

@@ -39,7 +39,7 @@
 	{#if result === 'copied'}
 		Indirizzo copiato
 	{:else if result === 'failed'}
-		Non riesco a copiare
+		Impossibile copiare
 	{:else}
 		Copia l’indirizzo
 	{/if}

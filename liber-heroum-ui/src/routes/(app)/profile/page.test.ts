@@ -55,7 +55,7 @@ describe('profile page load', () => {
 
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 502,
-			body: { message: 'Non riesco a leggere il tuo profilo. Riprova più tardi.' }
+			body: { message: 'Impossibile leggere il tuo profilo. Riprova più tardi.' }
 		});
 	});
 
@@ -65,7 +65,7 @@ describe('profile page load', () => {
 
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 502,
-			body: { message: 'Non riesco a leggere il tuo profilo. Riprova più tardi.' }
+			body: { message: 'Impossibile leggere il tuo profilo. Riprova più tardi.' }
 		});
 	});
 });

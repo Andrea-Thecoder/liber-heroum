@@ -29,12 +29,12 @@ describe('loadCharacter', () => {
 
 		await expect(loadCharacter('c1')).rejects.toMatchObject({
 			status: 404,
-			body: { message: 'Non trovo questo personaggio.' }
+			body: { message: 'Personaggio non trovato.' }
 		});
 	});
 
 	it('answers 503 when the failure is a network error', async () => {
-		fetchCharacter.mockRejectedValue(new TypeError('Non riesco a raggiungere il server'));
+		fetchCharacter.mockRejectedValue(new TypeError('Impossibile raggiungere il server'));
 
 		await expect(loadCharacter('c1')).rejects.toMatchObject({ status: 503 });
 	});

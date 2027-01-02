@@ -386,9 +386,11 @@ describe('upload progress', () => {
 
 		const bar = page.getByRole('progressbar');
 		await expect.element(bar).toHaveAttribute('aria-valuenow', '50');
-		await expect.element(bar).toHaveAccessibleName('Carico il PDF… 50%');
+		await expect.element(bar).toHaveAccessibleName('Caricamento del PDF in corso: 50%');
 		xhr.progress(2, 2);
-		await expect.element(page.getByRole('progressbar')).toHaveAccessibleName('Archivio la scheda…');
+		await expect
+			.element(page.getByRole('progressbar'))
+			.toHaveAccessibleName('Archiviazione della scheda in corso');
 		xhr.finish(201, JSON.stringify({ ...sheets[0], title: 'Scheda nuova' }));
 		await expect.element(page.getByText('Scheda nuova è stata archiviata.')).toBeVisible();
 		expect(page.getByRole('progressbar').elements()).toHaveLength(0);

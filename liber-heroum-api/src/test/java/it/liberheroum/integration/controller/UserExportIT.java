@@ -123,7 +123,7 @@ class UserExportIT extends AbstractIntegrationTest {
             softly.assertThat(entries.get(folder + "avatar.png")).isEqualTo(PNG);
             softly.assertThat(entries.get(folder + "schede/01-alira-dei-salici-level-9.pdf")).isEqualTo(PDF);
             softly.assertThat(story)
-                    .contains("Il Background di Alira dei Salici", "Born in the woods of Alira dei Salici");
+                    .contains("La storia di Alira dei Salici", "Born in the woods of Alira dei Salici");
             softly.assertThat(diary)
                     .contains("Chapter one", "Pagina 1", "Page one of Alira dei Salici", "Pagina 2", "Page two of Alira dei Salici");
             softly.assertThat(csv).contains("Premium annual;29,90;EUR;Pagato").doesNotContain("Their payment");

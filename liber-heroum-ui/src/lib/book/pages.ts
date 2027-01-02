@@ -123,7 +123,7 @@ export async function fetchSpread(
 		params: { path: { diaryId }, query: { page: String(spread) } }
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare le pagine del diario.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare le pagine del diario.'));
 	}
 	const pages = (data.list ?? [])
 		.map((dto) => normalize(dto))
@@ -134,7 +134,7 @@ export async function fetchSpread(
 export async function deletePage(api: ApiClient, id: string): Promise<void> {
 	const { error, response } = await api.DELETE('/pages/{id}', { params: { path: { id } } });
 	if (!response.ok && response.status !== NOT_FOUND) {
-		throw new Error(describeApiError(error, 'Non riesco a eliminare la pagina.'));
+		throw new Error(describeApiError(error, 'Impossibile eliminare la pagina.'));
 	}
 }
 
@@ -150,7 +150,7 @@ export async function updatePage(
 	});
 	const page = data === undefined ? null : normalize(data);
 	if (page === null) {
-		throw saveError(response.status, describeApiError(error, 'Non riesco a salvare la pagina.'));
+		throw saveError(response.status, describeApiError(error, 'Impossibile salvare la pagina.'));
 	}
 	return page;
 }
@@ -172,7 +172,7 @@ export async function savePages(
 	});
 	const saved = (data ?? []).map((dto) => normalize(dto)).filter((page) => page !== null);
 	if (saved.length !== pages.updated.length + pages.added.length) {
-		throw saveError(response.status, describeApiError(error, 'Non riesco a salvare le pagine.'));
+		throw saveError(response.status, describeApiError(error, 'Impossibile salvare le pagine.'));
 	}
 	return saved;
 }

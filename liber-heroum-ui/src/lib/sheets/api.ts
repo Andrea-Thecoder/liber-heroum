@@ -74,7 +74,7 @@ export async function fetchSheets(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare le schede.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare le schede.'));
 	}
 	return {
 		items: data.list ?? [],
@@ -98,7 +98,7 @@ export async function createSheet(
 		...withProgress(onProgress)
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare la scheda.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare la scheda.'));
 	}
 	return data;
 }
@@ -116,7 +116,7 @@ export async function updateSheet(
 		body: { title: fields.title.trim(), system: system === '' ? null : system }
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a salvare la scheda.'));
+		throw new Error(describeApiError(error, 'Impossibile salvare la scheda.'));
 	}
 	if (file === null) {
 		return { sheet: data, fileError: null };
@@ -130,7 +130,7 @@ export async function updateSheet(
 	if (replaced.data === undefined) {
 		return {
 			sheet: data,
-			fileError: describeApiError(replaced.error, 'Non riesco a sostituire il PDF.')
+			fileError: describeApiError(replaced.error, 'Impossibile sostituire il PDF.')
 		};
 	}
 	return { sheet: replaced.data, fileError: null };
@@ -139,16 +139,14 @@ export async function updateSheet(
 export async function deleteSheet(api: ApiClient, id: string): Promise<void> {
 	const { error, response } = await api.DELETE('/sheets/{id}', { params: { path: { id } } });
 	if (!response.ok && response.status !== NOT_FOUND) {
-		throw new Error(
-			describeApiError(error, 'Non riesco a eliminare la scheda. Riprova più tardi.')
-		);
+		throw new Error(describeApiError(error, 'Impossibile eliminare la scheda. Riprova più tardi.'));
 	}
 }
 
 export async function fetchSheet(api: ApiClient, id: string): Promise<SheetDetail> {
 	const { data, error } = await api.GET('/sheets/{id}', { params: { path: { id } } });
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare la scheda.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare la scheda.'));
 	}
 	return data;
 }
@@ -156,7 +154,7 @@ export async function fetchSheet(api: ApiClient, id: string): Promise<SheetDetai
 export async function freshDownloadUrl(api: ApiClient, id: string): Promise<string> {
 	const { data, error } = await api.GET('/sheets/{id}', { params: { path: { id } } });
 	if (data?.downloadUrl === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a scaricare la scheda. Riprova.'));
+		throw new Error(describeApiError(error, 'Impossibile scaricare la scheda. Riprova.'));
 	}
 	return data.downloadUrl;
 }
@@ -172,7 +170,7 @@ export async function replaceSheetFile(
 		bodySerializer: fileForm(file)
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a salvare il PDF.'));
+		throw new Error(describeApiError(error, 'Impossibile salvare il PDF.'));
 	}
 	return data;
 }

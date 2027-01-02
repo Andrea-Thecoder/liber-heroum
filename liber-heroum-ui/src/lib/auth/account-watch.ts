@@ -3,7 +3,7 @@ import { accountIsGone } from '#lib/api/me.js';
 import { auth } from '#lib/auth/auth.svelte.js';
 import { recallError, rememberError } from '#lib/ui/flash-error.js';
 
-export const ACCOUNT_GONE_MESSAGE = 'Questo account non esiste più. Sei stato disconnesso.';
+export const ACCOUNT_GONE_MESSAGE = 'Questo account non esiste più. La sessione è stata chiusa.';
 
 async function leaveIfGone(): Promise<void> {
 	if (!(await accountIsGone())) {

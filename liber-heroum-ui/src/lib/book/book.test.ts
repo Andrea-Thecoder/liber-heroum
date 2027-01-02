@@ -942,7 +942,7 @@ describe('connection problems', () => {
 
 		expect(book.offline).toBe(true);
 		expect(book.state).toBe('offline');
-		expect(book.failure?.message).toBe('Non riesco a raggiungere il server.');
+		expect(book.failure?.message).toBe('Impossibile raggiungere il server.');
 		expect(book.content(1)).toEqual(doc('importante'));
 	});
 
@@ -1938,7 +1938,7 @@ describe('blank pages', () => {
 
 		expect(ids()).toEqual(['p1', 'p2', 'p3', 'p4']);
 		expect(book.total).toBe(4);
-		expect(book.notice.message).toBe('Non riesco a eliminare la pagina.');
+		expect(book.notice.message).toBe('Impossibile eliminare la pagina.');
 	});
 
 	it('deletes one page on request and the next pages slide back', async () => {
@@ -1985,7 +1985,7 @@ describe('blank pages', () => {
 	it('keeps every page and says so when the server refuses a requested deletion', async () => {
 		const { book, ids } = blankSetup([doc('uno'), doc('due')], true);
 
-		await expect(book.removePage(2)).rejects.toThrow('Non riesco a eliminare la pagina.');
+		await expect(book.removePage(2)).rejects.toThrow('Impossibile eliminare la pagina.');
 
 		expect(ids()).toEqual(['p1', 'p2']);
 		expect(book.total).toBe(2);
@@ -2230,7 +2230,7 @@ describe('spread loading problems', () => {
 
 		expect(turned).toBe(false);
 		expect(book.notice.message).toBe(
-			'Non riesco a raggiungere il server: controlla la connessione e riprova.'
+			'Impossibile raggiungere il server: controlla la connessione e riprova.'
 		);
 		expect(book.notice.failed).toBe(true);
 		expect(book.visible).toEqual([1, 2]);
@@ -2454,7 +2454,7 @@ describe('bookmark', () => {
 
 		await book.toggleBookmark(1);
 
-		expect(book.notice.message).toBe('Non riesco a raggiungere il server.');
+		expect(book.notice.message).toBe('Impossibile raggiungere il server.');
 		expect(book.bookmark).toBeNull();
 	});
 
@@ -2503,7 +2503,7 @@ describe('bookmark', () => {
 
 		expect(PUT).not.toHaveBeenCalled();
 		expect(book.notice.message).toBe(
-			'Prima devo salvare la pagina, ma non ci riesco. Riprova tra poco.'
+			'Impossibile salvare la pagina prima di continuare. Riprova tra poco.'
 		);
 	});
 

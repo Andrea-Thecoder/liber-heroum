@@ -54,7 +54,7 @@ describe('feedback page', () => {
 			.element(other.getByRole('link', { name: 'Le domande frequenti' }))
 			.toHaveAttribute('href', '/faq');
 		await expect
-			.element(other.getByRole('link', { name: 'Scrivimi direttamente' }))
+			.element(other.getByRole('link', { name: 'Contatti' }))
 			.toHaveAttribute('href', '/contatti');
 	});
 
@@ -89,9 +89,7 @@ describe('feedback page', () => {
 		await page.getByRole('checkbox', { name: /Ho letto/ }).click();
 		await page.getByRole('button', { name: 'Invia il feedback' }).click();
 
-		await expect
-			.element(page.getByRole('heading', { name: 'Grazie, messaggio ricevuto.' }))
-			.toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Prossimi passi' })).toBeVisible();
 		expect(page.getByRole('heading', { name: 'Cerchi altro?' }).elements()).toHaveLength(0);
 	});
 });

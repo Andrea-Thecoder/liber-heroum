@@ -1,7 +1,7 @@
 export type LoginNotice = 'email-inviata' | 'password-cambiata' | 'password-cambiata-dispositivi';
 
 export const DEVICES_STILL_CONNECTED =
-	'La tua password è stata aggiornata, ma non siamo riusciti a scollegare gli altri dispositivi.';
+	'La tua password è stata aggiornata, ma non è stato possibile scollegare gli altri dispositivi.';
 
 const LOGIN_NOTICES: Record<LoginNotice, string> = {
 	'email-inviata': 'Riceverai a breve un’email con maggiori istruzioni.',

@@ -6,7 +6,7 @@ export type ApiClient = Client<paths>;
 export type ExceptionResponse = components['schemas']['ExceptionResponse'];
 
 export const NETWORK_MESSAGE =
-	'Non riesco a raggiungere il server: controlla la connessione e riprova.';
+	'Impossibile raggiungere il server: controlla la connessione e riprova.';
 
 const NOT_FOUND = 404;
 

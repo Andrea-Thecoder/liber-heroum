@@ -23,8 +23,8 @@
 			Ogni eroe merita il suo <em class="surface-em text-em-ink not-italic">diario</em>.
 		</h1>
 		<p class="mx-0 mt-7 mb-0 max-w-[29em] text-[clamp(19px,2vw,22px)] text-soft">
-			Scrivi le cronache dei tuoi personaggi su un diario vero e portale sempre con te. Il piacere
-			di sfogliarle, sessione dopo sessione.
+			Scrivi le cronache dei tuoi personaggi in un diario da sfogliare come un libro, dal computer o
+			dal telefono.
 		</p>
 		<div class="mt-[38px] flex flex-wrap items-center gap-x-7 gap-y-3.5">
 			<AuthButton action="register">Crea il tuo diario</AuthButton>

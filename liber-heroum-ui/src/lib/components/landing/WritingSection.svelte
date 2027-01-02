@@ -10,12 +10,12 @@
 			text: 'Il diario si apre come un libro: pagina di sinistra, pagina di destra, e si sfoglia avanti e indietro.'
 		},
 		{
-			title: 'Testo ricco, nessuna distrazione',
-			text: "Titoli, grassetto, corsivo, elenchi. L’editor c'è quando serve e si toglie di mezzo quando scrivi."
+			title: 'Formattazione del testo',
+			text: 'Titoli, grassetto, corsivo, colori ed elenchi dalla barra dell’editor.'
 		},
 		{
-			title: 'Solo tuo',
-			text: 'Personaggi, diari e pagine li vedi solo tu, dopo l’accesso.'
+			title: 'Diari privati e condivisibili',
+			text: 'Personaggi, diari e pagine sono visibili solo a te. La condivisione con altri è in arrivo con il piano Premium.'
 		}
 	];
 </script>

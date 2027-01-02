@@ -58,7 +58,7 @@
 	<LeaveDialog
 		open={leaveGuard.asking}
 		title="Testo non ancora salvato"
-		subtitle="Non riesco a salvarlo online. La copia è solo su questo dispositivo e uscendo viene cancellata: lo perdi."
+		subtitle="Impossibile salvarlo online. La copia è solo su questo dispositivo e verrà cancellata all’uscita."
 		leaveLabel="Esci e perdi il testo"
 		onstay={() => {
 			leaveGuard.stay();

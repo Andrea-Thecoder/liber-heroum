@@ -79,7 +79,7 @@ describe('setBookmark', () => {
 		const { api } = clientWith(() => json({}));
 
 		await expect(setBookmark(api, 'd1', 'p3')).rejects.toThrow(
-			'Non riesco a mettere il segnalibro.'
+			'Impossibile mettere il segnalibro.'
 		);
 	});
 });

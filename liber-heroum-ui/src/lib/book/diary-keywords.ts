@@ -8,7 +8,7 @@ export interface DiaryKeyword {
 }
 
 export const DIARY_KEYWORDS_SIZE = 50;
-export const DIARY_KEYWORDS_FAILURE = 'Non riesco a caricare le parole chiave del diario.';
+export const DIARY_KEYWORDS_FAILURE = 'Impossibile caricare le parole chiave del diario.';
 
 export async function fetchDiaryKeywords(
 	api: ApiClient,

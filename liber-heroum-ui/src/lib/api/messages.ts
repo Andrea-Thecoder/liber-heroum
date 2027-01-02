@@ -35,7 +35,7 @@ const SENTENCES: Readonly<Record<string, string>> = {
 		'Il tipo del file non corrisponde al suo contenuto',
 	'File extension does not match the file content':
 		'L’estensione del file non corrisponde al suo contenuto',
-	'Cannot read the file': 'Non riesco a leggere il file',
+	'Cannot read the file': 'Impossibile leggere il file',
 	'Storage not available': 'L’archivio dei file non è disponibile al momento: riprova più tardi',
 	'Page content too large': 'Il testo della pagina è troppo lungo',
 	'Background content too large': 'La storia è troppo lunga',
@@ -81,9 +81,9 @@ const SENTENCES: Readonly<Record<string, string>> = {
 	'A more recent authentication is required': 'Per continuare devi accedere di nuovo',
 	'Access denied': 'Non hai il permesso di farlo',
 	'The account could not be verified on the authentication server, try again later':
-		'Non riesco a verificare il tuo account in questo momento: riprova tra poco',
+		'Impossibile verificare il tuo account in questo momento: riprova tra poco',
 	'The account could not be deleted on the authentication server, try again later':
-		'Non riesco a chiudere il tuo accesso in questo momento e non ho cancellato niente: riprova tra poco.',
+		'Impossibile chiudere il tuo accesso in questo momento e nulla è stato cancellato: riprova tra poco.',
 	'An unexpected error occurred': 'Si è verificato un errore imprevisto: riprova più tardi'
 };
 

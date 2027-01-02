@@ -48,7 +48,7 @@
 	<CheckEmailScreen identifier={identifier.trim()} {gateway} />
 {:else}
 	<AccessCard
-		title="Bentornato, avventuriero"
+		title="La tua avventura ti attende"
 		message={submission.failure ?? (wrong ? null : notice)}
 		tone={submission.failure === null ? 'status' : 'alert'}
 	>

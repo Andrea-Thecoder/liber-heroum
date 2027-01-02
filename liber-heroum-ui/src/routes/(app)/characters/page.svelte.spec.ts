@@ -89,7 +89,7 @@ describe('characters page', () => {
 
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Chi scrive oggi?');
+			.toHaveTextContent('I tuoi personaggi');
 		await expect.element(page.getByRole('heading', { name: 'Alira dei Salici' })).toBeVisible();
 		await expect.element(page.getByText('Il Nord Spezzato')).toBeVisible();
 		await expect.element(page.getByText('Senza campagna')).toBeVisible();
@@ -290,7 +290,6 @@ describe('areas', () => {
 
 		await page.getByRole('tab', { name: 'Le mie campagne' }).click();
 
-		await expect.element(page.getByText('Coming Soon')).toBeVisible();
 		await expect.element(page.getByText('Prossimamente')).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
@@ -353,7 +352,7 @@ describe('areas', () => {
 
 		await page.getByRole('tab', { name: 'Le mie campagne' }).click();
 
-		await expect.element(page.getByText('Coming Soon')).toBeVisible();
+		await expect.element(page.getByText('Prossimamente')).toBeVisible();
 		expect(document.documentElement.scrollWidth - document.documentElement.clientWidth).toBe(0);
 	});
 });

@@ -87,7 +87,7 @@
 					void list.loadMore();
 				}}
 			>
-				{list.loadingMore ? 'Carico…' : moreLabel}
+				{list.loadingMore ? 'Caricamento in corso' : moreLabel}
 			</Button>
 		</div>
 	{/if}

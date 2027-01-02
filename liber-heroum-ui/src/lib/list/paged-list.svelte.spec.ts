@@ -10,7 +10,7 @@ interface Deferred {
 class TestList extends PagedList<string> {
 	readonly requests: Deferred[] = [];
 
-	protected readonly failure = 'Non riesco a caricare.';
+	protected readonly failure = 'Impossibile caricare.';
 
 	protected load(page: number): Promise<PageResult<string>> {
 		return new Promise((resolve, reject) => {
@@ -132,6 +132,6 @@ describe('PagedList loadMore', () => {
 		list.requests[1]?.reject('boom');
 		await more;
 
-		expect(list.error).toBe('Non riesco a caricare.');
+		expect(list.error).toBe('Impossibile caricare.');
 	});
 });

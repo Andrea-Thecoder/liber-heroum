@@ -150,7 +150,7 @@ describe('ImageUpload with a crop frame', () => {
 
 		await upload.upload(new File(['x'], 'rotta.png', { type: 'image/png' }));
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Non riesco a leggere');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Impossibile leggere');
 		await expect.element(confirm).toBeDisabled();
 		expect(onfile).not.toHaveBeenCalled();
 	});

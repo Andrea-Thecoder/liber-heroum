@@ -26,7 +26,7 @@ describe('privacy page', () => {
 
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
-			.toHaveTextContent('Come tratto i tuoi dati');
+			.toHaveTextContent('Trattamento dei dati personali');
 		await expect.element(page.getByText('1 gennaio 2027')).toBeVisible();
 	});
 

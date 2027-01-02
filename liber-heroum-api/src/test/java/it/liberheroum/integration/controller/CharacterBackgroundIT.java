@@ -262,7 +262,7 @@ class CharacterBackgroundIT extends AbstractIntegrationTest {
 
         assertThat(result).hasStatusOk().hasContentType(MediaType.APPLICATION_PDF).headers().hasValue("Content-Disposition",
                 "attachment; filename=\"background-thorin.pdf\"; filename*=UTF-8''background-thorin.pdf");
-        assertThat(pdfText(result)).contains("Il Background di Thorin", "Born in Erebor");
+        assertThat(pdfText(result)).contains("La storia di Thorin", "Born in Erebor");
     }
 
     @Test

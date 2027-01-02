@@ -73,7 +73,7 @@
 	</div>
 	{#if contact !== undefined}
 		<SettingsSection
-			title="Chi c’è dietro"
+			title="Gestione del servizio"
 			intro="Liber Heroum è gestito dal titolare indicato nella pagina Privacy. Per le richieste sui dati personali scrivi allo stesso indirizzo."
 			class="mt-7"
 		>

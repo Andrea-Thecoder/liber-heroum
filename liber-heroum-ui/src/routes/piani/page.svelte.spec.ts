@@ -41,7 +41,7 @@ describe('plans page', () => {
 		render(Page);
 
 		await expect
-			.element(page.getByText('sono ancora provvisori: non sono una promessa', { exact: false }))
+			.element(page.getByText('sono provvisori e potranno cambiare', { exact: false }))
 			.toBeVisible();
 	});
 
@@ -49,9 +49,7 @@ describe('plans page', () => {
 		render(Page);
 
 		await expect
-			.element(
-				page.getByText('* Per personaggi si intende una combinazione di personaggi e/o master.')
-			)
+			.element(page.getByText('* Il limite comprende sia i personaggi sia i master.'))
 			.toBeVisible();
 	});
 

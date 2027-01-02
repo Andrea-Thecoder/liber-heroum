@@ -166,7 +166,7 @@
 			}, 60_000);
 		} catch (cause) {
 			errorNotice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a preparare il PDF della storia.',
+				cause instanceof Error ? cause.message : 'Impossibile preparare il PDF della storia.',
 				true
 			);
 		} finally {
@@ -219,7 +219,7 @@
 						id="page-title"
 						class="m-0 font-display text-[clamp(32px,4.4vw,48px)] leading-[1.05] font-bold text-ink"
 					>
-						Il Background
+						La storia
 					</h1>
 					<p
 						class="mx-0 mt-1.5 mb-0 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[18px] text-soft"
@@ -341,7 +341,7 @@
 				<div class="mt-3 flex flex-col gap-3 empty:hidden">
 					{#if background.conflict}
 						<BookMessage tone="error">
-							<strong class="text-danger">Il Background è stato modificato anche altrove.</strong>
+							<strong class="text-danger">La storia è stata modificata anche altrove.</strong>
 							Scegli quale versione tenere: l’altra non si recupera.
 							{#snippet action()}
 								<div class="flex flex-wrap gap-3">
@@ -368,17 +368,16 @@
 					{:else if background.failure !== null && background.offline}
 						<BookMessage tone="info">
 							<strong>Sei offline.</strong>
-							Puoi continuare a scrivere: il testo resta in questo dispositivo e parte appena torna la
-							rete.
+							Puoi continuare a scrivere. Il salvataggio riprenderà al ritorno della connessione.
 						</BookMessage>
 					{:else if background.failure !== null}
 						<BookMessage tone="error">
-							<strong class="text-danger">Il Background non è stato salvato.</strong>
+							<strong class="text-danger">La storia non è stata salvata.</strong>
 							{#if background.rejected}
-								{background.failure} Il testo è ancora qui sotto: non lo perdi.
+								{background.failure} Il testo è ancora presente in questa pagina.
 							{:else}
-								Il testo è ancora qui sotto: non lo perdi. Appena la connessione torna proviamo di
-								nuovo da soli.
+								Il testo è ancora presente in questa pagina. Il salvataggio riprenderà al ritorno
+								della connessione.
 							{/if}
 							{#snippet action()}
 								<Button
@@ -394,8 +393,7 @@
 						</BookMessage>
 					{:else if background.restored}
 						<BookMessage tone="info">
-							Ho ritrovato il testo che stavi scrivendo e non era ancora salvato: lo trovi qui
-							sotto.
+							È stato recuperato un testo non ancora salvato. Lo trovi qui sotto.
 						</BookMessage>
 					{/if}
 					{#if background.full || refused}
@@ -432,7 +430,7 @@
 		<div class="relative mx-auto w-[min(860px,calc(100%-2*var(--ov)-16px))]">
 			<article
 				data-tour="story-page"
-				aria-label={`Il background di ${name}`}
+				aria-label={`La storia di ${name}`}
 				class="relative min-h-[60dvh] overflow-hidden bg-(--page) px-[76px] pt-[78px] pb-[104px] text-page-ink shadow-(--page-shadow) max-[900px]:px-[52px] max-[760px]:px-5 max-[760px]:pt-[62px] max-[760px]:pb-[84px] print:min-h-0 print:p-0 print:shadow-none"
 			>
 				<div

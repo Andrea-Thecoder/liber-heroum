@@ -58,6 +58,7 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 
 ### Modificato
 
+- Frontend: testi rivisti. L'app parla in forma impersonale, le attese dicono "in corso", FAQ, Piani, Contatti, Feedback e Privacy hanno un tono professionale, la storia del personaggio si chiama sempre "La storia". La FAQ sulla connessione dice che il testo non salvato resta sul dispositivo e torna alla riapertura del diario.
 - Frontend: tutorial e FAQ dicono che numero di personaggi, diari, schede e spazio variano in base al piano. Nella pagina Piani «Parole chiave e ricerca nei diari» prende il posto dei tag.
 - Frontend: i limiti mostrati nel sito arrivano da `GET /limits` e i testi li richiamano con un segnaposto; se l'API non risponde valgono i valori predefiniti, che un test confronta con quelli del backend.
 - Registrazione in due passi: prima i dati, poi la password.

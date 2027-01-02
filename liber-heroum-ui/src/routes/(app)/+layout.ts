@@ -10,7 +10,7 @@ import { recallError, rememberError } from '#lib/ui/flash-error.js';
 import type { LayoutLoad } from './$types';
 
 async function signOutWith(reason: string, keepDrafts = true): Promise<never> {
-	const message = `${reason.replace(/\.$/, '')}. Sei stato disconnesso.`;
+	const message = `${reason.replace(/\.$/, '')}. La sessione è stata chiusa.`;
 	rememberError(message);
 	try {
 		await auth.logout({ keepDrafts });

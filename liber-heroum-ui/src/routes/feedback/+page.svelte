@@ -20,18 +20,13 @@
 
 <svelte:head>
 	<title>Feedback - Liber Heroum</title>
-	<meta
-		name="description"
-		content="Hai un problema o un’idea? Scrivilo e lascia che il nostro servitore inosservato lo recapiti alle persone giuste."
-	/>
+	<meta name="description" content="Segnala un problema o proponi un miglioramento." />
 </svelte:head>
 
 <InfoPage
 	eyebrow="Feedback"
-	title={sent ? 'Fatto.' : 'Raccontaci la tua esperienza'}
-	lead={sent
-		? 'Il servitore inosservato ha ricevuto il tuo messaggio.'
-		: 'Hai un problema o un’idea? Scrivilo e lascia che il nostro servitore inosservato lo recapiti alle persone giuste.'}
+	title={sent ? 'Messaggio inviato' : 'Raccontaci la tua esperienza'}
+	lead={sent ? 'Grazie per il tuo feedback.' : 'Segnala un problema o proponi un miglioramento.'}
 >
 	<div
 		class={[
@@ -45,7 +40,7 @@
 				<SettingsSection title="Cerchi altro?">
 					<nav aria-label="Altre pagine" class="flex flex-col">
 						<a href={resolve('/faq')} class={linkClass}>Le domande frequenti</a>
-						<a href={resolve('/contatti')} class={linkClass}>Scrivimi direttamente</a>
+						<a href={resolve('/contatti')} class={linkClass}>Contatti</a>
 					</nav>
 				</SettingsSection>
 			</aside>

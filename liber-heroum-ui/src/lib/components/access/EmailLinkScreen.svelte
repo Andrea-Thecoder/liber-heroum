@@ -15,7 +15,7 @@
 
 	let { token, gateway = access, redirectMs = 4000 }: Props = $props();
 
-	const TO_HOME = 'Ti porto alla home tra pochi secondi…';
+	const TO_HOME = 'Ritorno alla home tra pochi secondi…';
 
 	const submission = new Submission();
 	let confirmed = $state(false);
@@ -55,7 +55,7 @@
 {:else}
 	<AccessCard title="Verifica dell’indirizzo email" message={submission.failure}>
 		{#if submission.failure === null}
-			<p role="status" class="m-0 text-center">Sto confermando il tuo indirizzo email…</p>
+			<p role="status" class="m-0 text-center">Verifica dell’indirizzo email in corso</p>
 		{:else}
 			<Button onclick={confirm} class="w-full">Riprova</Button>
 		{/if}

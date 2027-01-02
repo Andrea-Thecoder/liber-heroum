@@ -397,14 +397,14 @@ describe('profile page', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('Non riesco a confermare il tuo accesso');
+			.toHaveTextContent('Impossibile confermare il tuo accesso');
 		expect(reauthenticate).not.toHaveBeenCalled();
 		expect(close).not.toHaveBeenCalled();
 	});
 
 	it('keeps the account and shows the problem when the deletion fails', async () => {
 		removeAccount.mockRejectedValue(
-			new Error('Non riesco a eliminare l’account. Riprova più tardi.')
+			new Error('Impossibile eliminare l’account. Riprova più tardi.')
 		);
 		renderPage();
 		await page.getByRole('button', { name: 'Elimina account' }).click();
@@ -414,7 +414,7 @@ describe('profile page', () => {
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('Non riesco a eliminare l’account. Riprova più tardi.');
+			.toHaveTextContent('Impossibile eliminare l’account. Riprova più tardi.');
 		expect(close).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('button', { name: 'Elimina per sempre' })).toBeEnabled();
 	});

@@ -135,7 +135,7 @@ export const FIRST_STEPS: TutorialChapter = {
 			anchor: 'character-tabs',
 			allow: [],
 			title: 'Le sezioni del personaggio',
-			text: 'Ogni personaggio ha i suoi diari e le sue schede di gioco in PDF, fino a {maxSheetSize} per file. Quanti puoi averne varia in base al piano. Ora restiamo sui diari.',
+			text: 'Ogni personaggio ha i suoi diari e le sue schede di gioco in PDF, fino a {maxSheetSize} per file. Quanti puoi averne varia in base al piano. Questo capitolo riguarda i diari.',
 			advance: { by: 'button' }
 		},
 		CREATE_DIARY,
@@ -190,7 +190,7 @@ const DIARY: TutorialChapter = {
 		{ ...CREATE_DIARY, setup: true },
 		{
 			...OPEN_DIARY,
-			text: 'Premi «Apri il diario»: gli strumenti che vediamo ora stanno tutti lì.',
+			text: 'Premi «Apri il diario»: gli strumenti di questo capitolo si trovano lì.',
 			setup: true
 		},
 		{
@@ -200,7 +200,7 @@ const DIARY: TutorialChapter = {
 			beside: 'save-status',
 			allow: ['page-text', 'save-status'],
 			title: 'Scrivi qualche parola',
-			text: 'Scrivi una riga e aspetta il salvataggio, o premi «Salva»: poi andiamo avanti da soli.',
+			text: 'Scrivi una riga e aspetta il salvataggio, o premi «Salva». Il passo successivo si apre da solo.',
 			advance: { by: 'page-saved' },
 			setup: true,
 			doing: true
@@ -384,7 +384,7 @@ const ACCOUNT: TutorialChapter = {
 			route: '/(app)/profile',
 			anchor: 'profile-export',
 			allow: [],
-			title: 'I tuoi dati restano tuoi',
+			title: 'Copia dei dati',
 			text: 'Quando vuoi scarichi una copia di quello che hai scritto e caricato, in un file ZIP.',
 			advance: { by: 'button' }
 		},
@@ -393,7 +393,7 @@ const ACCOUNT: TutorialChapter = {
 			route: '/(app)/profile',
 			anchor: 'account-menu',
 			allow: ['account-menu'],
-			title: 'Andiamo alle impostazioni',
+			title: 'Apri le impostazioni',
 			text: 'Premi qui per aprire il menu.',
 			advance: { by: 'open-settings' },
 			doing: true
@@ -403,7 +403,7 @@ const ACCOUNT: TutorialChapter = {
 			route: '/(app)/profile',
 			anchor: 'open-settings',
 			allow: ['open-settings'],
-			title: 'Andiamo alle impostazioni',
+			title: 'Apri le impostazioni',
 			text: 'Premi «Impostazioni».',
 			advance: { by: 'route' },
 			doing: true

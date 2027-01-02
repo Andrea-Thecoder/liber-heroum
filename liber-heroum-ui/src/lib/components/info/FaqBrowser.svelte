@@ -71,7 +71,8 @@
 			</section>
 		{:else}
 			<p role="status" class="m-0 text-soft">
-				Nessuna domanda corrisponde a «{query.trim()}». Prova con un’altra parola, oppure scrivimi.
+				Nessuna domanda corrisponde a «{query.trim()}». Prova con un’altra parola o consulta la
+				pagina Contatti.
 			</p>
 		{/each}
 	</div>

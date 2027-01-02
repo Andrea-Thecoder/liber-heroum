@@ -40,7 +40,7 @@
 
 {#if token === '' || submission.expired}
 	<AccessMessage
-		title="Siamo spiacenti…"
+		title="Siamo spiacenti, il link non è valido"
 		text={EXPIRED_LINK}
 		to="/password-dimenticata"
 		action="Chiedi un nuovo link"

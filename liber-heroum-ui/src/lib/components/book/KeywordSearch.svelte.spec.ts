@@ -66,12 +66,12 @@ describe('KeywordSearch', () => {
 	});
 
 	it('shows the error of a failed search', async () => {
-		GET.mockRejectedValue(new Error('Non riesco a raggiungere il server.'));
+		GET.mockRejectedValue(new Error('Impossibile raggiungere il server.'));
 		open();
 
 		await search('marzo');
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Non riesco a raggiungere');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Impossibile raggiungere');
 	});
 
 	it('does not ask the server for a blank text', async () => {

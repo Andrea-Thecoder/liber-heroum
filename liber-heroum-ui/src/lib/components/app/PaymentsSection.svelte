@@ -18,7 +18,7 @@
 	intro="Quello che hai pagato con questo account, con le ricevute."
 >
 	{#if list.status === 'loading'}
-		<p role="status" class="m-0 text-[17px] text-soft">Carico i pagamenti…</p>
+		<p role="status" class="m-0 text-[17px] text-soft">Caricamento dei pagamenti in corso</p>
 	{:else if list.status === 'error'}
 		<p role="alert" class="m-0 text-[17px] text-danger">{list.error}</p>
 	{:else if list.items.length === 0}
@@ -65,7 +65,7 @@
 					void list.loadMore();
 				}}
 			>
-				{list.loadingMore ? 'Carico…' : 'Mostra altri pagamenti'}
+				{list.loadingMore ? 'Caricamento in corso' : 'Mostra altri pagamenti'}
 			</Button>
 		{/if}
 	{/if}

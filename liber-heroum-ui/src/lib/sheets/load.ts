@@ -8,7 +8,7 @@ export async function loadSheet(sheetId: string): Promise<{ sheet: SheetDetail }
 	} catch (cause) {
 		error(
 			cause instanceof TypeError ? 503 : 404,
-			cause instanceof Error ? cause.message : 'Non trovo questa scheda.'
+			cause instanceof Error ? cause.message : 'Scheda non trovata.'
 		);
 	}
 }

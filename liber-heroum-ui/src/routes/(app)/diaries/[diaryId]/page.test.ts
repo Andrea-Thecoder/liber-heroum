@@ -91,21 +91,21 @@ describe('diary page load', () => {
 
 		await expect(runLoad(null)).rejects.toMatchObject({
 			status: 404,
-			body: { message: 'Non trovo questo diario.' }
+			body: { message: 'Diario non trovato.' }
 		});
 	});
 
 	it('answers 503 when the diary cannot be reached because of the network', async () => {
-		fetchDiary.mockRejectedValue(new TypeError('Non riesco a raggiungere il server'));
+		fetchDiary.mockRejectedValue(new TypeError('Impossibile raggiungere il server'));
 
 		await expect(runLoad(null)).rejects.toMatchObject({
 			status: 503,
-			body: { message: 'Non riesco a raggiungere il server' }
+			body: { message: 'Impossibile raggiungere il server' }
 		});
 	});
 
 	it('answers 503 when the spread cannot be reached because of the network', async () => {
-		fetchSpread.mockRejectedValue(new TypeError('Non riesco a raggiungere il server'));
+		fetchSpread.mockRejectedValue(new TypeError('Impossibile raggiungere il server'));
 
 		await expect(runLoad(null)).rejects.toMatchObject({ status: 503 });
 	});
@@ -205,7 +205,7 @@ describe('diary page load', () => {
 		});
 
 		it('goes to the last spread when the bookmark cannot be read', async () => {
-			fetchBookmark.mockRejectedValue(new Error('Non riesco a leggere il segnalibro.'));
+			fetchBookmark.mockRejectedValue(new Error('Impossibile leggere il segnalibro.'));
 
 			await expect(runLoad(null)).rejects.toMatchObject({
 				status: 307,

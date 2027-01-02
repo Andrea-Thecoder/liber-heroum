@@ -23,7 +23,7 @@
 	<div class="flex flex-wrap gap-3">
 		<Button variant="outline" size="form" onclick={oncancel} disabled={saving}>Annulla</Button>
 		<Button type="submit" size="form" disabled={saving}>
-			{saving ? 'Salvo…' : 'Salva le impostazioni'}
+			{saving ? 'Salvataggio in corso' : 'Salva le impostazioni'}
 		</Button>
 	</div>
 </div>

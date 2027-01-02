@@ -365,11 +365,12 @@
 		{:else if book.failure !== null}
 			<BookMessage tone="error">
 				{#if book.offline}
-					Sei offline. Il testo resta qui sopra e lo salvo appena torni online.
+					Sei offline. Il salvataggio riprenderà al ritorno della connessione.
 				{:else if book.rejected}
-					{notSaved(book.failure.pages)}: {book.failure.message} Il testo è ancora qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}: {book.failure.message} Il testo è ancora presente in questa
+					pagina.
 				{:else}
-					{notSaved(book.failure.pages)}. Il testo è ancora qui sopra: non lo perdi.
+					{notSaved(book.failure.pages)}. Il testo è ancora presente in questa pagina.
 				{/if}
 				{#snippet action()}
 					<Button
@@ -385,8 +386,8 @@
 			</BookMessage>
 		{:else if book.held.length > 0}
 			<BookMessage tone="error">
-				Non riesco ad aprire la pagina {book.held[0]}: il testo che ci va lo tengo qui e lo aggiungo
-				appena si apre.
+				Impossibile aprire la pagina {book.held[0]}. Il testo in eccesso resta conservato e verrà
+				aggiunto appena la pagina si apre.
 				{#snippet action()}
 					<Button
 						variant="outline"
@@ -458,7 +459,7 @@
 	subtitle="Stai per cancellare questa pagina."
 	intro="Verrà cancellato per sempre:"
 	consequences={['tutto il testo scritto in questa pagina.']}
-	fallbackError="Non riesco a eliminare la pagina."
+	fallbackError="Impossibile eliminare la pagina."
 	onconfirm={removePage}
 	onclose={() => {
 		deleting = null;
@@ -481,7 +482,7 @@
 	title={`Eliminare ${current.title ?? 'il diario'}?`}
 	subtitle="Stai per cancellare questo diario."
 	consequences={['il diario e la sua copertina;', 'tutte le sue pagine, con il testo scritto.']}
-	fallbackError="Non riesco a eliminare il diario."
+	fallbackError="Impossibile eliminare il diario."
 	onconfirm={removeDiary}
 	onclose={() => {
 		deletingDiary = false;

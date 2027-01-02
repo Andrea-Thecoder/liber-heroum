@@ -13,7 +13,7 @@ export async function fetchBookmark(api: ApiClient, diaryId: string): Promise<Bo
 		params: { path: { id: diaryId } }
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a leggere il segnalibro.'));
+		throw new Error(describeApiError(error, 'Impossibile leggere il segnalibro.'));
 	}
 	if (typeof data.pageId !== 'string' || typeof data.pageNumber !== 'number') {
 		return null;
@@ -35,7 +35,7 @@ export async function setBookmark(
 		typeof data.pageId !== 'string' ||
 		typeof data.pageNumber !== 'number'
 	) {
-		throw new Error(describeApiError(error, 'Non riesco a mettere il segnalibro.'));
+		throw new Error(describeApiError(error, 'Impossibile mettere il segnalibro.'));
 	}
 	return { pageId: data.pageId, pageNumber: data.pageNumber };
 }
@@ -45,6 +45,6 @@ export async function removeBookmark(api: ApiClient, diaryId: string): Promise<v
 		params: { path: { id: diaryId } }
 	});
 	if (!response.ok && response.status !== NOT_FOUND) {
-		throw new Error(describeApiError(error, 'Non riesco a togliere il segnalibro.'));
+		throw new Error(describeApiError(error, 'Impossibile togliere il segnalibro.'));
 	}
 }

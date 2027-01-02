@@ -43,7 +43,7 @@ describe('CopyEmailButton', () => {
 
 		await page.getByRole('button', { name: 'Copia l’indirizzo' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Non riesco a copiare' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Impossibile copiare' })).toBeVisible();
 	});
 
 	it('goes back to the first label after a moment', async () => {

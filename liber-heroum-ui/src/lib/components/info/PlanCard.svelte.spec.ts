@@ -26,7 +26,7 @@ const free: Plan = {
 
 const premium: Plan = {
 	id: 'premium',
-	kind: 'Per chi scrive tanto',
+	kind: 'Per chi ha bisogno di più spazio',
 	name: 'Premium',
 	price: 'Prezzo da definire',
 	per: '',
