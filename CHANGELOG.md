@@ -15,7 +15,8 @@ Le modifiche rilevanti di **Liber Heroum** (backend e frontend) vengono annotate
 - Frontend: tutorial interattivo in cinque capitoli («Primi passi», «Il diario», «La storia», «Le schede», «Account»). Il primo è proposto una volta sola al primo ingresso; tutti si avviano dalla nuova pagina «Guida», nel menu dell'account, che segna quelli completati. Durante un passo si può usare solo quello che il passo chiede; si esce quando si vuole. Le azioni si possono saltare: il capitolo prosegue a parole dove non c'è niente da mostrare.
 - Frontend: la pagina Privacy dice durata e cancellazione di tema, accesso e tutorial.
 - Icona del sito con il sigillo e la penna, al posto di quella di SvelteKit; nella schermata Home del telefono anche con le lettere L e H. Nei titoli delle pagine, nei testi, nelle email e nei PDF il separatore è il trattino.
-- Frontend: accanto al nome del sito c'è il sigillo con la penna e le lettere L e H, al posto della penna generica.
+- Frontend: «Torna alla home» nelle pagine di accesso, registrazione e verifica dell'email.
+- Frontend: accanto al nome del sito e nei tondi di cera della home e delle pagine di accesso c'è il sigillo con la penna e le lettere L e H, al posto della penna generica.
 - Frontend: anteprima con titolo, descrizione e immagine quando si condivide un link; `sitemap.xml` con le pagine pubbliche. Nuova variabile `VITE_SITE_URL`.
 - Frontend: link «Salta al contenuto» per chi usa la tastiera, controlli automatici di accessibilità con `axe-core` e nomi dei pulsanti dell'ordinamento e dei titoli uguali al testo che si vede. Il menu della home passa al burger sotto i 1100 px, così non va più su due righe.
 - Frontend: etichetta «Beta» accanto al nome del sito e avviso nella home e nella registrazione.

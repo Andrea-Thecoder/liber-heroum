@@ -56,7 +56,7 @@
 	});
 </script>
 
-<AccessCard title="Verifica l’email" {message} {tone}>
+<AccessCard title="Verifica l’email" homeLink {message} {tone}>
 	<p class="m-0 text-center [overflow-wrap:anywhere]">
 		{#if address === undefined}
 			Prima di entrare devi verificare il tuo indirizzo email. Apri il link ricevuto al momento

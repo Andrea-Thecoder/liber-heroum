@@ -1,5 +1,5 @@
 <script lang="ts">
-	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
+	import BrandSeal from '#lib/components/ui/BrandSeal.svelte';
 
 	const corners = [
 		'top-1.5 left-1.5 rounded-tl-[6px] border-t-2 border-l-2',
@@ -99,6 +99,6 @@
 	<div
 		class="absolute bottom-1 -left-0.5 z-[4] flex size-[78px] items-center justify-center rounded-full shadow-(--seal-shadow) surface-seal"
 	>
-		<QuillIcon size={34} class="text-seal-ink" />
+		<BrandSeal variant="drawing" />
 	</div>
 </div>

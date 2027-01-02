@@ -28,7 +28,7 @@
 	<meta
 		name="description"
 		content={fillText(
-			'Scrivi le cronache del tuo personaggio su un diario vero: una copertina, {maxPages|pagina|pagine} e il piacere di sfogliarle.'
+			'Scrivi le cronache dei tuoi personaggi in un diario da sfogliare come un libro, con copertina e fino a {maxPages|pagina|pagine}.'
 		)}
 	/>
 </svelte:head>

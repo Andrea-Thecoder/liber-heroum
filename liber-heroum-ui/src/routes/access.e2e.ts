@@ -36,7 +36,9 @@ for (const { route, prepare } of [
 			const { overflow, small } = await page.evaluate(() => ({
 				overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 				small: Array.from(
-					document.querySelectorAll('header a, form button, form a.inline-flex, label:has(input)')
+					document.querySelectorAll(
+						'header a, main > a, form button, form a.inline-flex, label:has(input)'
+					)
 				).filter((element) => element.getBoundingClientRect().height < 44).length
 			}));
 
@@ -52,5 +54,16 @@ for (const route of [...privateRoutes, '/characters']) {
 
 		await expect(page).toHaveURL(`/accedi?ritorno=${encodeURIComponent(route)}`);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('La tua avventura ti attende');
+	});
+}
+
+for (const route of ['/accedi', '/registrati']) {
+	test(`${route} has a link that goes back to the home`, async ({ page }) => {
+		await page.goto(route);
+
+		await page.getByRole('link', { name: 'Torna alla home' }).click();
+
+		await expect(page).toHaveURL('/');
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	});
 }

@@ -6,15 +6,15 @@
 
 	const points = [
 		{
-			title: 'Due pagine alla volta',
-			text: 'Il diario si apre come un libro: pagina di sinistra, pagina di destra, e si sfoglia avanti e indietro.'
+			title: 'Ritrova ogni indizio',
+			text: 'Segna nomi, luoghi e misteri come parole chiave e cercali in tutti i tuoi diari. Con il segnalibro il diario si riapre dalla pagina che hai scelto.'
 		},
 		{
-			title: 'Formattazione del testo',
-			text: 'Titoli, grassetto, corsivo, colori ed elenchi dalla barra dell’editor.'
+			title: 'Testo personalizzabile',
+			text: 'Titoli, grassetto, corsivo, sottolineato, colori, elenchi e citazioni. Ogni diario può avere il proprio font e la propria dimensione del testo.'
 		},
 		{
-			title: 'Diari privati e condivisibili',
+			title: 'Un diario privato',
 			text: 'Personaggi, diari e pagine sono visibili solo a te. La condivisione con altri è in arrivo con il piano Premium.'
 		}
 	];
