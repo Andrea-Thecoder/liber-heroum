@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Container from '#lib/components/ui/Container.svelte';
-	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
+	import BrandSeal from '#lib/components/ui/BrandSeal.svelte';
 	import SectionHeading from '#lib/components/ui/SectionHeading.svelte';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { loginToApp } from '#lib/auth/login.js';
@@ -14,13 +14,13 @@
 			aria-hidden="true"
 			class="flex size-[100px] items-center justify-center rounded-full shadow-(--seal-shadow) surface-seal"
 		>
-			<QuillIcon size={44} class="text-seal-ink" />
+			<BrandSeal variant="drawing" />
 		</div>
 		<SectionHeading id="cta-title" size="xl" class="mt-[34px] max-w-[14em]">
 			Il tuo eroe ha già una storia da scrivere.
 		</SectionHeading>
 		<p class="mx-0 mt-5 mb-0 max-w-[30em] text-[21px] text-soft">
-			Crea un account, poi apri il primo diario e scrivi la prima riga.
+			Crea un account e inizia oggi a forgiare la tua storia.
 		</p>
 		<AuthButton action="register" size="lg" class="mt-[38px]"
 			>Registrati e inizia a scrivere</AuthButton

@@ -1,17 +1,20 @@
 <script lang="ts">
 	interface Props {
+		variant?: 'logo' | 'drawing';
 		class?: string;
 	}
 
-	let { class: className = '' }: Props = $props();
+	let { variant = 'logo', class: className = '' }: Props = $props();
 </script>
 
 <svg
 	viewBox="0 0 64 64"
 	aria-hidden="true"
-	class={['size-[clamp(30px,9vw,38px)] flex-none', className]}
+	class={[variant === 'logo' ? 'size-[clamp(30px,9vw,38px)]' : 'size-full', 'flex-none', className]}
 >
-	<circle cx="32" cy="32" r="32" fill="var(--accent)" />
+	{#if variant === 'logo'}
+		<circle cx="32" cy="32" r="32" fill="var(--accent)" />
+	{/if}
 	<g transform="translate(3.84 3.84) scale(.88)">
 		<g transform="matrix(0.78 -0.22 -0.22 0.78 14.08 14.08)"
 			><path

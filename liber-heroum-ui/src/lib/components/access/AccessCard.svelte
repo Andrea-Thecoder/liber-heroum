@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
 	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
+	import ArrowIcon from '#lib/components/ui/ArrowIcon.svelte';
+	import { backLinkClasses } from '#lib/components/ui/button.js';
 	import BrandLink from '#lib/components/ui/BrandLink.svelte';
 	import OrnamentRule from '#lib/components/ui/OrnamentRule.svelte';
-	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
+	import BrandSeal from '#lib/components/ui/BrandSeal.svelte';
 
 	interface Props {
 		title: string;
 		width?: 'md' | 'lg';
 		requiredFields?: boolean;
+		homeLink?: boolean;
 		message?: string | null;
 		tone?: 'status' | 'alert';
 		info?: Snippet;
@@ -19,6 +23,7 @@
 		title,
 		width = 'md',
 		requiredFields = false,
+		homeLink = false,
 		message = null,
 		tone = 'alert',
 		info,
@@ -46,14 +51,20 @@
 			width === 'lg' ? 'max-w-[760px]' : 'max-w-[560px]'
 		]}
 	>
+		{#if homeLink}
+			<a href={resolve('/')} class={[backLinkClasses, 'mb-3 self-start']}>
+				<ArrowIcon direction="left" size={18} />
+				Torna alla home
+			</a>
+		{/if}
 		<div
 			class="min-w-0 rounded-[6px] border border-(color:--card-border) px-[clamp(20px,6vw,40px)] pt-9 pb-10 shadow-(--card-shadow) outline-1 -outline-offset-8 outline-(color:--card-outline) surface-card"
 		>
 			<div
 				aria-hidden="true"
-				class="mx-auto flex size-[72px] items-center justify-center rounded-full text-seal-ink shadow-(--seal-shadow) surface-seal"
+				class="mx-auto flex size-[72px] items-center justify-center rounded-full shadow-(--seal-shadow) surface-seal"
 			>
-				<QuillIcon />
+				<BrandSeal variant="drawing" />
 			</div>
 
 			<h1

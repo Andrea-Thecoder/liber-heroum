@@ -49,6 +49,7 @@
 {:else}
 	<AccessCard
 		title="La tua avventura ti attende"
+		homeLink
 		message={submission.failure ?? (wrong ? null : notice)}
 		tone={submission.failure === null ? 'status' : 'alert'}
 	>

@@ -74,7 +74,13 @@
 {#if registered}
 	<CheckEmailScreen identifier={registration.email} address={registration.email} {gateway} />
 {:else}
-	<AccessCard title="Crea il tuo account" width="lg" requiredFields message={submission.failure}>
+	<AccessCard
+		title="Crea il tuo account"
+		width="lg"
+		requiredFields
+		homeLink
+		message={submission.failure}
+	>
 		<form
 			novalidate
 			aria-label="Registrazione"

@@ -24,6 +24,7 @@ import { doc } from '#lib/book/test-support.js';
 import { settle } from '#lib/test-support.js';
 import { emptyDoc } from '#lib/book/pages.js';
 import { accessibilityProblems } from '#lib/axe-test-support.js';
+import { moveCaret } from '#lib/book/caret-test-support.js';
 import BackgroundScreen from './BackgroundScreen.svelte';
 
 const character = {
@@ -188,7 +189,8 @@ describe('story screen, reading', () => {
 		renderScreen({ content: doc('Nata'), version: 3 });
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control} tra i salici.');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard(' tra i salici.');
 
 		await userEvent.click(page.getByRole('button', { name: 'Scarica PDF' }));
 
@@ -237,7 +239,8 @@ describe('story screen, writing', () => {
 		renderScreen({ content: doc('Nata'), version: 3 });
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control} tra i salici.');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard(' tra i salici.');
 
 		await userEvent.click(page.getByRole('button', { name: 'Salva', exact: true }));
 
@@ -264,7 +267,8 @@ describe('story screen, writing', () => {
 		renderScreen({ content: doc('Nata'), version: 3 });
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control}!');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard('!');
 
 		await userEvent.click(page.getByRole('button', { name: 'Fatto' }));
 
@@ -277,7 +281,8 @@ describe('story screen, writing', () => {
 		renderScreen({ content: doc('Nata'), version: 3 });
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control}!');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard('!');
 
 		await userEvent.click(page.getByRole('button', { name: 'Salva', exact: true }));
 
@@ -327,7 +332,8 @@ describe('story screen, notices and shortcuts', () => {
 		renderScreen(initial);
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control}!');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard('!');
 	}
 
 	it('saves at once with Ctrl+S', async () => {
@@ -501,7 +507,8 @@ describe('story screen, steady header', () => {
 			const savedBottom = controlsBottom();
 			await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
 
-			await userEvent.keyboard('{Control>}{End}{/Control}!');
+			await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+			await userEvent.keyboard('!');
 
 			await expect.element(page.getByRole('status')).toHaveTextContent('Da salvare');
 			expect([headerHeight(), counterWidth(), controlsBottom()]).toEqual([
@@ -544,7 +551,8 @@ describe('story screen, text not saved yet', () => {
 		renderScreen({ content: doc('Nata'), version: 3 });
 		await userEvent.click(page.getByRole('button', { name: 'Modifica' }));
 		await userEvent.click(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }));
-		await userEvent.keyboard('{Control>}{End}{/Control}!');
+		await moveCaret(page.getByRole('textbox', { name: 'La storia di Alira dei Salici' }), 'End');
+		await userEvent.keyboard('!');
 	}
 
 	async function writeAndSave(): Promise<void> {

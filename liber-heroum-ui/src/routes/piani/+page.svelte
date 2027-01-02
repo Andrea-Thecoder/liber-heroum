@@ -15,14 +15,14 @@
 	<title>Piani - Liber Heroum</title>
 	<meta
 		name="description"
-		content="Il piano gratuito include tutte le funzioni di scrittura. Il piano Premium, in arrivo, offrirà più spazio e funzioni aggiuntive."
+		content="Il piano gratuito ti offre le basi per forgiare la tua leggenda. Con il Premium, in arrivo, avrai più spazio, personaggi e diari senza limiti."
 	/>
 </svelte:head>
 
 <InfoPage
 	eyebrow="Piani"
 	title="Piani e prezzi"
-	lead="Il piano gratuito include tutte le funzioni di scrittura. Il piano Premium, in arrivo, offrirà più spazio e funzioni aggiuntive."
+	lead="Il piano gratuito ti offre le basi per forgiare la tua leggenda. Con il Premium, in arrivo, avrai più spazio, personaggi e diari senza limiti."
 >
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
 		<div class="grid gap-7 min-[761px]:grid-cols-2">

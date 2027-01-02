@@ -31,6 +31,7 @@ vi.mock('$app/state', async () => {
 import { DEFAULT_PREFERENCES } from '#lib/settings/preferences.js';
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import type { Bookmark } from '#lib/book/bookmark.js';
+import { caretLine, moveCaret } from '#lib/book/caret-test-support.js';
 import { clearAllDrafts, type Draft } from '#lib/book/draft.js';
 import { emptyDoc, type PagesToSave, type SpreadData } from '#lib/book/pages.js';
 import {
@@ -482,7 +483,8 @@ describe('writing', () => {
 		renderPage(23);
 
 		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}!');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 1' }), 'End');
+		await userEvent.keyboard('!');
 
 		await expect.element(page.getByText('Da salvare', { exact: true })).toBeVisible();
 		expect(page.getByText('Salvataggio…').elements()).toHaveLength(0);
@@ -808,7 +810,7 @@ describe('a blank page after a page that is not full', () => {
 			.element(page.getByRole('textbox', { name: 'Pagina 2' }))
 			.toHaveAttribute('contenteditable', 'false');
 		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 1' }), 'End');
 		await typeLines(enteredLines('riga', 2, 14));
 		await expect
 			.element(page.getByRole('textbox', { name: 'Pagina 2' }))
@@ -891,7 +893,7 @@ describe('overflow', () => {
 		renderPage(23);
 
 		await page.getByRole('textbox', { name: 'Pagina 1' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 1' }), 'End');
 		await typeLines(enteredLines('nuova', 1, 16));
 
 		await expect
@@ -914,7 +916,7 @@ describe('overflow', () => {
 		renderPage(2);
 
 		await page.getByRole('textbox', { name: 'Pagina 2' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 2' }), 'End');
 		await typeLines(enteredLines('nuova', 1, 16));
 
 		await expect.element(page.getByText('Pagina 3 di 3'), { timeout: 4000 }).toBeVisible();
@@ -933,9 +935,9 @@ describe('overflow', () => {
 		renderPage(23);
 		const first = page.getByRole('textbox', { name: 'Pagina 1' });
 		await first.click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(first, 'End');
 		await typeLines(enteredLines('nuova', 1, 14));
-		await userEvent.keyboard('{Control>}{Home}{/Control}');
+		await moveCaret(first, 'Home');
 
 		await typeLines(['A{Enter}', 'B{Enter}', 'C']);
 
@@ -995,7 +997,7 @@ describe('overflow', () => {
 		renderPage(100, 50);
 
 		await page.getByRole('textbox', { name: 'Pagina 100' }).click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 100' }), 'End');
 		await typeLines(enteredLines('ancora', 1, 16));
 
 		await expect
@@ -1059,7 +1061,7 @@ describe('no room left', () => {
 
 	async function writeAt(number: number, key: 'Home' | 'End'): Promise<void> {
 		await box(number).click();
-		await userEvent.keyboard(`{Control>}{${key}}{/Control}`);
+		await moveCaret(box(number), key);
 	}
 
 	it('does not let write when this page and the next one are full', async () => {
@@ -1080,7 +1082,7 @@ describe('no room left', () => {
 
 		await userEvent.keyboard('!');
 
-		await expect.poll(() => shown(1).at(-1)).toBe('uno 15!');
+		expect(shown(1).at(-1)).toBe('uno 15!');
 	});
 
 	it('lets write until the last free line of the two pages is used', async () => {
@@ -1125,6 +1127,7 @@ describe('no room left', () => {
 		await userEvent.keyboard('{Enter}');
 
 		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => caretLine(box(1))).toBe('uno 2');
 		await userEvent.keyboard('X');
 
 		expect(shown(1)[1]).toBe('Xuno 2');
@@ -1347,7 +1350,7 @@ describe('formatting bar', () => {
 
 		const textbox = page.getByRole('textbox', { name: 'Pagina 1' });
 		await textbox.click();
-		await userEvent.keyboard('{Control>}{End}{/Control}');
+		await moveCaret(textbox, 'End');
 		await userEvent.keyboard(' ');
 		await page.getByRole('button', { name: 'Titolo 2' }).click();
 		await userEvent.keyboard('grande');
@@ -1366,7 +1369,7 @@ describe('formatting bar', () => {
 		renderPage(23);
 
 		await page.getByRole('textbox', { name: 'Pagina 2' }).click();
-		await userEvent.keyboard('{Control>}{Home}{/Control}');
+		await moveCaret(page.getByRole('textbox', { name: 'Pagina 2' }), 'Home');
 		await userEvent.keyboard('{Backspace}');
 		await expect.element(page.getByRole('textbox', { name: 'Pagina 1' })).toHaveFocus();
 		await userEvent.keyboard('X');
