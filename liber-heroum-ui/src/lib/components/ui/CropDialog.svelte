@@ -99,7 +99,7 @@
 			);
 			onconfirm(cropped);
 		} catch (cause) {
-			failure = cause instanceof Error ? cause.message : 'Non riesco a ritagliare l’immagine.';
+			failure = cause instanceof Error ? cause.message : 'Impossibile ritagliare l’immagine.';
 		} finally {
 			working = false;
 		}
@@ -115,10 +115,10 @@
 				<ImageCropper src={image.src} {size} {frame} bind:view {label} />
 			{:else if unreadable}
 				<p role="alert" class="m-0 text-base text-label">
-					Non riesco a leggere questa immagine. Prova con un altro file.
+					Impossibile leggere questa immagine. Prova con un altro file.
 				</p>
 			{:else}
-				<p role="status" class="m-0 text-base text-soft">Carico l’immagine…</p>
+				<p role="status" class="m-0 text-base text-soft">Caricamento dell’immagine in corso</p>
 			{/if}
 		</div>
 
@@ -135,7 +135,7 @@
 					void confirm();
 				}}
 			>
-				{working ? 'Ritaglio…' : confirmLabel}
+				{working ? 'Ritaglio in corso' : confirmLabel}
 			</Button>
 		</div>
 	</div>

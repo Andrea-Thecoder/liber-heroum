@@ -83,7 +83,7 @@ describe('FeedbackForm', () => {
 
 		expect(send).not.toHaveBeenCalled();
 		await expect
-			.element(page.getByText('Scrivi la tua email: mi serve per risponderti.'))
+			.element(page.getByText('Scrivi la tua email: serve per la risposta.'))
 			.toBeVisible();
 	});
 
@@ -158,9 +158,7 @@ describe('FeedbackForm', () => {
 
 		await page.getByRole('button', { name: 'Invia il feedback' }).click();
 
-		await expect
-			.element(page.getByRole('heading', { name: 'Grazie, messaggio ricevuto.' }))
-			.toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Prossimi passi' })).toBeVisible();
 		expect(page.getByRole('form', { name: 'Modulo di feedback' }).elements()).toHaveLength(0);
 	});
 

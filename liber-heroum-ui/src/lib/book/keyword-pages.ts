@@ -17,7 +17,7 @@ export async function fetchKeywordPages(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a cercare tra le parole chiave.'));
+		throw new Error(describeApiError(error, 'Impossibile cercare tra le parole chiave.'));
 	}
 	return {
 		items: (data.list ?? []) as KeywordPage[],

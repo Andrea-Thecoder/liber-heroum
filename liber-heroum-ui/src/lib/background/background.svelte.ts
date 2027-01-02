@@ -29,9 +29,9 @@ function isNetworkError(cause: unknown): boolean {
 
 function failureMessage(cause: unknown, offline: boolean): string {
 	if (offline) {
-		return 'Non riesco a raggiungere il server.';
+		return 'Impossibile raggiungere il server.';
 	}
-	return cause instanceof Error ? cause.message : 'Non riesco a salvare la storia.';
+	return cause instanceof Error ? cause.message : 'Impossibile salvare la storia.';
 }
 
 export class CharacterBackground {

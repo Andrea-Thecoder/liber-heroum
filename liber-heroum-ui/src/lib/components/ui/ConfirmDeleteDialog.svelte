@@ -28,9 +28,9 @@
 		intro = 'Verranno cancellati per sempre:',
 		warning = 'Non si può annullare e non c’è modo di recuperare i dati.',
 		confirmLabel = 'Elimina per sempre',
-		pendingLabel = 'Elimino…',
+		pendingLabel = 'Eliminazione in corso',
 		confirmDisabled = false,
-		fallbackError = 'Non riesco a eliminare. Riprova più tardi.',
+		fallbackError = 'Impossibile eliminare. Riprova più tardi.',
 		onconfirm,
 		onclose,
 		children

@@ -40,7 +40,7 @@
 		} catch (cause) {
 			if (cause instanceof RecentLoginRequiredError) {
 				throw new Error(
-					'Non riesco a confermare il tuo accesso. Esci, rientra con la password e riprova.',
+					'Impossibile confermare il tuo accesso. Esci, rientra con la password e riprova.',
 					{ cause }
 				);
 			}
@@ -63,7 +63,7 @@
 		'le schede in PDF e le immagini che hai caricato;',
 		'il tuo accesso: non potrai più entrare con questo account.'
 	]}
-	fallbackError="Non riesco a eliminare l’account."
+	fallbackError="Impossibile eliminare l’account."
 >
 	<p class="mx-0 mt-0 mb-4 text-[18px] text-ink">
 		Per confermare che sei tu, scrivi la tua password.

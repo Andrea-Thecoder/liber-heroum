@@ -8,7 +8,7 @@ export async function loadCharacter(characterId: string): Promise<{ character: C
 	} catch (cause) {
 		error(
 			cause instanceof TypeError ? 503 : 404,
-			cause instanceof Error ? cause.message : 'Non trovo questo personaggio.'
+			cause instanceof Error ? cause.message : 'Personaggio non trovato.'
 		);
 	}
 }

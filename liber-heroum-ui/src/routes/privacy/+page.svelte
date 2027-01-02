@@ -17,10 +17,10 @@
 
 	const titles = {
 		titolare: 'Chi è il titolare',
-		dati: 'Quali dati tratto e perché',
+		dati: 'Quali dati sono trattati e perché',
 		dispositivo: 'Cookie e dati nel tuo dispositivo',
 		destinatari: 'A chi arrivano i dati',
-		conservazione: 'Per quanto tempo li conservo',
+		conservazione: 'Per quanto tempo sono conservati',
 		diritti: 'I tuoi diritti'
 	} as const;
 
@@ -66,7 +66,7 @@
 		{
 			term: 'Bozze delle pagine',
 			detail:
-				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Resta anche se chiudi il browser, così ritrovi il testo quando riapri il diario da qui. Si cancella quando la pagina è salvata o quando esci con «Esci»: se c’è testo non ancora salvato, prima te lo chiedo. Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
+				'Una copia della pagina che stai scrivendo (IndexedDB), per proteggere il testo se cade la connessione. Resta anche se chiudi il browser, così ritrovi il testo quando riapri il diario da qui. Si cancella quando la pagina è salvata o quando esci con «Esci»: se c’è testo non ancora salvato, prima viene chiesta conferma. Se vieni disconnesso per un errore può restare sul dispositivo finché non riapri quella pagina: non è una copia di sicurezza.'
 		},
 		{
 			term: 'Pagine da risistemare',
@@ -107,21 +107,21 @@
 
 	const retention = [
 		'Account, profilo e contenuti: finché non li elimini o non elimini l’account. Nelle copie di sicurezza del database restano al massimo altri 15 giorni, poi la copia viene eliminata.',
-		'Feedback: finché servono a risponderti e a migliorare l’app, o finché non mi chiedi di cancellarli. Anche questi restano nelle copie di sicurezza al massimo altri 15 giorni.',
+		'Feedback: finché servono a risponderti e a migliorare l’app, o finché non ne chiedi la cancellazione. Anche questi restano nelle copie di sicurezza al massimo altri 15 giorni.',
 		'Dati tecnici: per il tempo strettamente necessario alla sicurezza e al funzionamento del servizio.'
 	];
 
 	const rights = [
-		'accedere ai tuoi dati, averne una copia e riceverli in un formato leggibile da un computer (portabilità): dal profilo, con «Scarica i miei dati», oppure scrivendomi per ciò che il file non contiene;',
-		'correggerli: nell’app o, per i dati dell’account, scrivendomi;',
-		'cancellarli: dal profilo, con «Elimina account», o scrivendomi per i feedback;',
+		'accedere ai tuoi dati, averne una copia e riceverli in un formato leggibile da un computer (portabilità): dal profilo, con «Scarica i miei dati», oppure scrivendo al titolare per ciò che il file non contiene;',
+		'correggerli: nell’app o, per i dati dell’account, scrivendo al titolare;',
+		'cancellarli: dal profilo, con «Elimina account», o scrivendo al titolare per i feedback;',
 		'limitare il trattamento e opporti a quello basato sul legittimo interesse;',
 		'revocare in ogni momento il consenso dato per un feedback, senza effetti su quanto fatto prima della revoca.'
 	];
 </script>
 
 <svelte:head>
-	<title>Privacy · Liber Heroum</title>
+	<title>Privacy - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Quali dati raccoglie Liber Heroum, perché, per quanto tempo li conserva e come puoi controllarli."
@@ -130,8 +130,8 @@
 
 <InfoPage
 	eyebrow="Informativa sulla privacy"
-	title="Come tratto i tuoi dati"
-	lead="L’informativa prevista dall’articolo 13 del GDPR: quali dati tratto, perché, per quanto tempo e quali diritti hai."
+	title="Trattamento dei dati personali"
+	lead="L’informativa prevista dall’articolo 13 del GDPR: quali dati sono trattati, perché, per quanto tempo e quali diritti hai."
 >
 	{#snippet extra()}
 		<p class="m-0 text-[17px] text-soft">
@@ -158,7 +158,8 @@
 
 		<PolicySection id="titolare" title={titles.titolare}>
 			<p class="m-0">
-				Il titolare del trattamento sono io. Scrivimi qui per qualsiasi richiesta sui tuoi dati:
+				Il titolare del trattamento è indicato di seguito. Per qualsiasi richiesta sui tuoi dati
+				scrivi a questo recapito:
 			</p>
 			<PolicyContact {contact} />
 		</PolicySection>
@@ -173,22 +174,22 @@
 
 		<PolicySection id="dispositivo" title={titles.dispositivo}>
 			<p class="m-0">
-				Uso solo strumenti tecnici o di preferenza, che non richiedono il tuo consenso. Non ci sono
-				cookie di profilazione né strumenti di analisi.
+				Sono usati solo strumenti tecnici o di preferenza, che non richiedono il tuo consenso. Non
+				ci sono cookie di profilazione né strumenti di analisi.
 			</p>
 			<PolicyFacts items={device} />
 		</PolicySection>
 
 		<PolicySection id="destinatari" title={titles.destinatari}>
 			<p class="m-0">
-				Non vendo i tuoi dati. Li trattano per mio conto (art. 28 GDPR) solo i fornitori che fanno
-				funzionare il servizio:
+				I tuoi dati non vengono venduti. Li trattano per conto del titolare (art. 28 GDPR) solo i
+				fornitori che fanno funzionare il servizio:
 			</p>
 			<PolicyFacts items={providers} />
 			<p class="m-0">
 				I dati sono conservati nell’Unione europea e negli Stati Uniti. I trasferimenti fuori
 				dall’Unione si basano sulle clausole contrattuali standard approvate dalla Commissione
-				europea: puoi chiedermene una copia.
+				europea. Puoi chiederne una copia al titolare.
 			</p>
 		</PolicySection>
 

@@ -11,7 +11,7 @@ export interface Account {
 export async function fetchAccount(api: ApiClient): Promise<Account> {
 	const { data, error } = await api.GET('/me');
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a leggere le tue impostazioni.'));
+		throw new Error(describeApiError(error, 'Impossibile leggere le tue impostazioni.'));
 	}
 	return {
 		settings: data.settings ?? {},
@@ -26,7 +26,7 @@ export async function saveSettings(
 ): Promise<AccountSettings> {
 	const { data, error } = await api.PATCH('/me/settings', { body: { settings: changes } });
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a salvare le impostazioni.'));
+		throw new Error(describeApiError(error, 'Impossibile salvare le impostazioni.'));
 	}
 	return data.payload ?? {};
 }

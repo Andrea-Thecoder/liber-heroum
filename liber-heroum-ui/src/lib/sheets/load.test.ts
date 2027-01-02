@@ -36,12 +36,12 @@ describe('loadSheet', () => {
 
 		await expect(loadSheet('s1')).rejects.toMatchObject({
 			status: 404,
-			body: { message: 'Non trovo questa scheda.' }
+			body: { message: 'Scheda non trovata.' }
 		});
 	});
 
 	it('answers 503 when the failure is a network error', async () => {
-		fetchSheet.mockRejectedValue(new TypeError('Non riesco a raggiungere il server'));
+		fetchSheet.mockRejectedValue(new TypeError('Impossibile raggiungere il server'));
 
 		await expect(loadSheet('s1')).rejects.toMatchObject({ status: 503 });
 	});

@@ -43,7 +43,7 @@
 				return;
 			}
 			notice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a preparare la copia dei tuoi dati.',
+				cause instanceof Error ? cause.message : 'Impossibile preparare la copia dei tuoi dati.',
 				true
 			);
 		} finally {
@@ -68,5 +68,5 @@
 		void exportData();
 	}}
 >
-	{exporting ? 'Preparo il file…' : 'Scarica i miei dati'}
+	{exporting ? 'Preparazione del file in corso' : 'Scarica i miei dati'}
 </Button>

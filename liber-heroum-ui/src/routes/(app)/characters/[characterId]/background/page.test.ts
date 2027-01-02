@@ -105,7 +105,7 @@ describe('background page load', () => {
 
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 404,
-			body: { message: 'Non trovo la storia di questo personaggio.' }
+			body: { message: 'Storia del personaggio non trovata.' }
 		});
 	});
 });

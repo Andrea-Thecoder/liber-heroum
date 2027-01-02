@@ -121,8 +121,8 @@
 				cause instanceof Error
 					? cause.message
 					: editing
-						? 'Non riesco a salvare il diario.'
-						: 'Non riesco a creare il diario.';
+						? 'Impossibile salvare il diario.'
+						: 'Impossibile creare il diario.';
 		} finally {
 			submitting = false;
 		}
@@ -144,7 +144,7 @@
 		accept={AVATAR_TYPES}
 		chooseLabel="Carica una copertina"
 		changeLabel="Cambia copertina"
-		hint="Facoltativa. PNG, JPEG o WebP. Se la carichi, prende il posto del colore."
+		hint="Facoltativa. PNG, JPEG o WebP. Il colore resta sulla rilegatura."
 		rejectMessage="Formato non supportato: usa un file PNG, JPEG o WebP."
 		crop={COVER_FRAME}
 		onfile={chooseFile}
@@ -212,9 +212,9 @@
 		<Button variant="outline" size="form" onclick={cancel}>Annulla</Button>
 		<Button type="submit" size="form" disabled={submitting}>
 			{#if editing}
-				{submitting ? 'Salvo…' : 'Salva le modifiche'}
+				{submitting ? 'Salvataggio in corso' : 'Salva le modifiche'}
 			{:else}
-				{submitting ? 'Rilego…' : 'Rilega il diario'}
+				{submitting ? 'Rilegatura in corso' : 'Rilega il diario'}
 			{/if}
 		</Button>
 	</div>

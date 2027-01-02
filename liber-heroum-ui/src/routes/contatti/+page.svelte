@@ -14,19 +14,19 @@
 </script>
 
 <svelte:head>
-	<title>Contatti · Liber Heroum</title>
+	<title>Contatti - Liber Heroum</title>
 	<meta name="description" content="Come scrivere a chi gestisce Liber Heroum." />
 </svelte:head>
 
 <InfoPage
 	eyebrow="Contatti"
-	title="Parliamone."
-	lead="Una persona vera legge quello che scrivi. Scrivimi all’indirizzo qui sotto."
+	title="Contatti e assistenza"
+	lead="Assistenza, informazioni sul servizio e richieste sui dati personali."
 >
 	<div class="grid items-start gap-7 min-[901px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
 		<SettingsSection
-			title="Scrivimi una lettera"
-			intro="Per domande, richieste sui tuoi dati o qualsiasi altra cosa: scrivi a questo indirizzo."
+			title="Assistenza via email"
+			intro="Per ricevere assistenza o esercitare i diritti sui tuoi dati, scrivi a questo indirizzo."
 		>
 			{#if contact !== undefined}
 				<div class="flex flex-wrap items-center gap-4">
@@ -46,7 +46,7 @@
 		</SettingsSection>
 		<div class="flex flex-col gap-7">
 			<SettingsSection
-				title="Un’idea o un problema?"
+				title="Segnalazioni e suggerimenti"
 				intro="Per segnalare un errore o proporre una novità è più comodo il modulo: puoi anche allegare uno screenshot."
 			>
 				<a href={resolve('/feedback')} class={[buttonClasses('solid', 'md'), 'no-underline']}>
@@ -73,7 +73,7 @@
 	</div>
 	{#if contact !== undefined}
 		<SettingsSection
-			title="Chi c’è dietro"
+			title="Gestione del servizio"
 			intro="Liber Heroum è gestito dal titolare indicato nella pagina Privacy. Per le richieste sui dati personali scrivi allo stesso indirizzo."
 			class="mt-7"
 		>

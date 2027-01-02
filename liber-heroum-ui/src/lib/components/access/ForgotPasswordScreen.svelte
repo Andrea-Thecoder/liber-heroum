@@ -46,6 +46,6 @@
 		<Button type="submit" disabled={submission.sending} class="w-full">Invia</Button>
 	</form>
 	{#snippet info()}
-		Inserisci il tuo indirizzo email e ti manderemo le istruzioni per creare una nuova password.
+		Inserisci il tuo indirizzo email per ricevere le istruzioni con cui creare una nuova password.
 	{/snippet}
 </AccessCard>

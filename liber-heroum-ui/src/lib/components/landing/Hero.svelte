@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import Container from '#lib/components/ui/Container.svelte';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import Eyebrow from '#lib/components/ui/Eyebrow.svelte';
 	import BookSpread from './BookSpread.svelte';
 	import AuthButton from './AuthButton.svelte';
@@ -8,8 +9,10 @@
 
 <Container
 	as="section"
+	id={CONTENT_ID}
+	tabindex={-1}
 	aria-labelledby="hero-title"
-	class="flex flex-wrap items-center gap-x-12 gap-y-16 pt-[clamp(24px,5vw,64px)] pb-[clamp(64px,9vw,120px)]"
+	class="flex flex-wrap items-center gap-x-12 gap-y-16 pt-[clamp(24px,5vw,64px)] pb-[clamp(64px,9vw,120px)] focus:outline-none"
 >
 	<div class="min-w-0 flex-[1_1_420px]">
 		<Eyebrow class="mb-[22px] text-label">Le cronache dei tuoi eroi</Eyebrow>
@@ -20,8 +23,8 @@
 			Ogni eroe merita il suo <em class="surface-em text-em-ink not-italic">diario</em>.
 		</h1>
 		<p class="mx-0 mt-7 mb-0 max-w-[29em] text-[clamp(19px,2vw,22px)] text-soft">
-			Scrivi le cronache dei tuoi personaggi su un diario vero e portale sempre con te. Il piacere
-			di sfogliarle, sessione dopo sessione.
+			Scrivi le cronache dei tuoi personaggi in un diario da sfogliare come un libro, dal computer o
+			dal telefono.
 		</p>
 		<div class="mt-[38px] flex flex-wrap items-center gap-x-7 gap-y-3.5">
 			<AuthButton action="register">Crea il tuo diario</AuthButton>

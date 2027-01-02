@@ -48,7 +48,7 @@
 		text="La tua password è stata aggiornata."
 		to="/(app)/profile"
 		action="Torna al profilo"
-		redirecting="Ti riporto al profilo tra pochi secondi…"
+		redirecting="Ritorno al profilo tra pochi secondi…"
 	/>
 {:else}
 	<AccessCard title="Aggiorna password" message={submission.failure}>

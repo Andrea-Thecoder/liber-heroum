@@ -18,14 +18,13 @@
 <button
 	type="button"
 	aria-label={label}
-	title={label}
 	aria-pressed={pressed}
 	onmousedown={(event) => {
 		event.preventDefault();
 	}}
 	{...rest}
 	class={[
-		'inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-[4px] border text-tool-ink hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35',
+		'inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-[4px] border text-tool-ink hover:opacity-80 disabled:pointer-events-none disabled:opacity-35',
 		pressed === true ? 'border-orn bg-(--tool-active)' : 'border-transparent',
 		className
 	]}

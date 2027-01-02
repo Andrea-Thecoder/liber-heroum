@@ -19,7 +19,7 @@ export class SheetList extends PagedList<SheetSummary> {
 		...this.knownSystems.map((system) => ({ value: system, label: system }))
 	]);
 
-	protected readonly failure = 'Non riesco a caricare le schede.';
+	protected readonly failure = 'Impossibile caricare le schede.';
 
 	private readonly characterId: string;
 

@@ -49,7 +49,7 @@ export async function fetchBackground(
 	});
 	if (data === undefined) {
 		throw new BackgroundLoadError(
-			describeApiError(error, 'Non riesco a caricare la storia del personaggio.'),
+			describeApiError(error, 'Impossibile caricare la storia del personaggio.'),
 			response.status
 		);
 	}
@@ -70,7 +70,7 @@ export async function saveBackground(
 		if (response.status === CONFLICT) {
 			throw new ConflictError(describeApiError(error, 'La storia è stata modificata altrove.'));
 		}
-		const message = describeApiError(error, 'Non riesco a salvare la storia.');
+		const message = describeApiError(error, 'Impossibile salvare la storia.');
 		throw isRejected(response.status) ? new RejectedPageError(message) : new Error(message);
 	}
 	return backgroundFromDto(data);
@@ -93,7 +93,7 @@ export async function downloadBackgroundPdf(
 		parseAs: 'blob'
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a preparare il PDF della storia.'));
+		throw new Error(describeApiError(error, 'Impossibile preparare il PDF della storia.'));
 	}
 	return { blob: data, fileName: fileNameFrom(response.headers.get('Content-Disposition')) };
 }

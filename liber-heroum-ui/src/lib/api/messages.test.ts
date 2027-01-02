@@ -73,11 +73,11 @@ describe('translateMessage sentences', () => {
 		['Background not found', 'Questa storia non è ancora stata scritta'],
 		[
 			'The account could not be deleted on the authentication server, try again later',
-			'Non riesco a chiudere il tuo accesso in questo momento e non ho cancellato niente: riprova tra poco.'
+			'Impossibile chiudere il tuo accesso in questo momento e nulla è stato cancellato: riprova tra poco.'
 		],
 		[
 			'The account could not be verified on the authentication server, try again later',
-			'Non riesco a verificare il tuo account in questo momento: riprova tra poco'
+			'Impossibile verificare il tuo account in questo momento: riprova tra poco'
 		],
 		['Feedback not found', 'Messaggio non trovato'],
 		['Not Found', 'Questa pagina non esiste.'],

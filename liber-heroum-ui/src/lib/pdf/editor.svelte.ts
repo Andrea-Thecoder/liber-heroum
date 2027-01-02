@@ -4,7 +4,7 @@ import { documentOptions, loadPdfjs, PDFJS_ASSETS } from '#lib/pdf/pdfjs.js';
 
 export type EditorStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-export const PDF_NOT_READ = 'Non riesco a leggere il PDF.';
+export const PDF_NOT_READ = 'Impossibile leggere il PDF.';
 
 interface ModifiedStorage {
 	onSetModified: (() => void) | null;

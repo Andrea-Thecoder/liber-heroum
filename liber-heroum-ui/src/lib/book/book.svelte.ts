@@ -47,7 +47,7 @@ export const DRAFT_DELAY = 500;
 const TURN_FALLBACK = 1400;
 const CAPTURE_LIMIT = 3000;
 const UNSAVED_BOOKMARK_MESSAGE =
-	'Prima devo salvare la pagina, ma non ci riesco. Riprova tra poco.';
+	'Impossibile salvare la pagina prima di continuare. Riprova tra poco.';
 
 interface PageState {
 	id: string | null;
@@ -116,9 +116,9 @@ function isNetworkError(cause: unknown): boolean {
 
 function failureMessage(cause: unknown, offline: boolean): string {
 	if (offline) {
-		return 'Non riesco a raggiungere il server.';
+		return 'Impossibile raggiungere il server.';
 	}
-	return cause instanceof Error ? cause.message : 'Non riesco a salvare la pagina.';
+	return cause instanceof Error ? cause.message : 'Impossibile salvare la pagina.';
 }
 
 function wasSent(sent: string[] | undefined, content: JSONContent): boolean {
@@ -127,16 +127,16 @@ function wasSent(sent: string[] | undefined, content: JSONContent): boolean {
 
 function bookmarkMessage(cause: unknown): string {
 	if (isNetworkError(cause)) {
-		return 'Non riesco a raggiungere il server.';
+		return 'Impossibile raggiungere il server.';
 	}
-	return cause instanceof Error ? cause.message : 'Non riesco a cambiare il segnalibro.';
+	return cause instanceof Error ? cause.message : 'Impossibile cambiare il segnalibro.';
 }
 
 function loadMessage(cause: unknown): string {
 	if (isNetworkError(cause)) {
-		return 'Non riesco a raggiungere il server: controlla la connessione e riprova.';
+		return 'Impossibile raggiungere il server: controlla la connessione e riprova.';
 	}
-	return cause instanceof Error ? cause.message : 'Non riesco ad aprire le pagine.';
+	return cause instanceof Error ? cause.message : 'Impossibile aprire le pagine.';
 }
 
 export class DiaryBook {
@@ -500,7 +500,7 @@ export class DiaryBook {
 		this.forget(draft.page);
 		this.keepDraft(target);
 		this.notice.show(
-			`La pagina ${String(draft.page)} non esiste più: ho messo il tuo testo in una nuova pagina (${String(target)}).`,
+			`La pagina ${String(draft.page)} non esiste più: il testo è stato spostato in una nuova pagina (${String(target)}).`,
 			true
 		);
 	}
@@ -586,7 +586,7 @@ export class DiaryBook {
 			this.receive(page);
 			this.keepDraft(page);
 			this.keepDraft(page - 1);
-			this.notice.show(`Ho aggiunto a pagina ${String(page)} il testo che non ci stava.`);
+			this.notice.show(`Il testo in eccesso è stato aggiunto a pagina ${String(page)}.`);
 			this.schedule();
 		}
 	}
@@ -1182,7 +1182,7 @@ export class DiaryBook {
 	}
 
 	private unreadable(): boolean {
-		this.notice.show('Non riesco a leggere la versione salvata. Riprova.', true);
+		this.notice.show('Impossibile leggere la versione salvata. Riprova.', true);
 		return false;
 	}
 
@@ -1357,7 +1357,7 @@ export class DiaryBook {
 			}
 		} catch (cause) {
 			this.notice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a eliminare la pagina.',
+				cause instanceof Error ? cause.message : 'Impossibile eliminare la pagina.',
 				true
 			);
 		}

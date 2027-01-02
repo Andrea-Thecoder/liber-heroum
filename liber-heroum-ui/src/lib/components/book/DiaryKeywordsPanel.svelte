@@ -80,7 +80,9 @@
 					Riprova
 				</Button>
 			{:else if list.status === 'loading' && list.items.length === 0}
-				<p role="status" class="m-0 text-base text-soft">Carico le parole chiave…</p>
+				<p role="status" class="m-0 text-base text-soft">
+					Caricamento delle parole chiave in corso
+				</p>
 			{:else if list.items.length === 0 && list.filter !== ''}
 				<p role="status" class="m-0 text-base [overflow-wrap:anywhere] text-soft">
 					Nessuna parola chiave di questo diario contiene «{list.filter}».

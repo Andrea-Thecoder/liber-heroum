@@ -28,7 +28,7 @@ async function fetchOpened(characterId: string): Promise<Opened | null> {
 	} catch (cause) {
 		error(
 			statusOf(cause),
-			cause instanceof Error ? cause.message : 'Non trovo la storia di questo personaggio.'
+			cause instanceof Error ? cause.message : 'Storia del personaggio non trovata.'
 		);
 	}
 }

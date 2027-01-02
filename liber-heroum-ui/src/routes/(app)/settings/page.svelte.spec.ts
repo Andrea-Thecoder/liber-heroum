@@ -13,6 +13,7 @@ vi.mock('$app/state', () => ({ page: { url: { pathname: '/settings' } } }));
 import { preferences } from '#lib/settings/preferences.svelte.js';
 import { required } from '#lib/test-support.js';
 import { DEFAULT_PREFERENCES } from '#lib/settings/preferences.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import Page from './+page.svelte';
 
 describe('settings page', () => {
@@ -36,6 +37,18 @@ describe('settings page', () => {
 		clearCookie();
 		delete document.documentElement.dataset['theme'];
 	});
+
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			render(Page);
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
 
 	it('shows the title and the three theme choices', async () => {
 		render(Page);

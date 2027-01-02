@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.character.name ?? 'Diari'} · Liber Heroum</title>
+	<title>{data.character.name ?? 'Diari'} - Liber Heroum</title>
 </svelte:head>
 
 {#key data.character.id}

@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import BrandName from '#lib/components/ui/BrandName.svelte';
 	import Container from '#lib/components/ui/Container.svelte';
-	import QuillIcon from '#lib/components/ui/QuillIcon.svelte';
+	import BrandSeal from '#lib/components/ui/BrandSeal.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 </script>
 
@@ -11,7 +11,7 @@
 		href={resolve('/(app)/characters')}
 		class="inline-flex min-h-[44px] items-center gap-2.5 text-ink no-underline"
 	>
-		<QuillIcon size={30} class="text-orn" />
+		<BrandSeal />
 		<BrandName />
 	</a>
 	<AccountMenu />

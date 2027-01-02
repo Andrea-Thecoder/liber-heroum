@@ -3,7 +3,7 @@
 
 	interface Props {
 		title: string;
-		description: string;
+		description?: string;
 		icon: Snippet;
 		onclick?: () => void;
 		tour?: string | undefined;
@@ -30,5 +30,7 @@
 		{@render icon()}
 	</span>
 	<span class="font-display text-[32px] leading-[1.08] font-bold">{title}</span>
-	<span class="max-w-[16em] text-[18px] text-soft">{description}</span>
+	{#if description !== undefined}
+		<span class="max-w-[16em] text-[18px] text-soft">{description}</span>
+	{/if}
 </svelte:element>

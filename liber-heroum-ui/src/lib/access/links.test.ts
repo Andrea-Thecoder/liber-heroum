@@ -11,7 +11,7 @@ describe('loginNotice', () => {
 		{
 			query: '?avviso=password-cambiata-dispositivi',
 			expected:
-				'La tua password è stata aggiornata, ma non siamo riusciti a scollegare gli altri dispositivi.'
+				'La tua password è stata aggiornata, ma non è stato possibile scollegare gli altri dispositivi.'
 		},
 		{ query: '?avviso=testo-di-un-altro', expected: null },
 		{ query: '', expected: null }

@@ -1,6 +1,7 @@
 import { Mark, mergeAttributes, type Editor, type JSONContent } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
-import { Plugin } from '@tiptap/pm/state';
+import { Plugin, type EditorState } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { siteLimits } from '#lib/limits/limits.svelte.js';
 import { fillText } from '#lib/limits/text.js';
 
@@ -52,6 +53,19 @@ function rangesOverLimit(doc: ProseNode): Range[] {
 	});
 }
 
+function selectedKeywords(state: EditorState): DecorationSet | null {
+	const { from, to, empty } = state.selection;
+	if (empty) {
+		return null;
+	}
+	return DecorationSet.create(
+		state.doc,
+		keywordRanges(state.doc)
+			.filter((range) => range.from < to && from < range.to)
+			.map((range) => Decoration.inline(range.from, range.to, { 'data-keyword-selected': '' }))
+	);
+}
+
 export const KeywordMark = Mark.create({
 	name: KEYWORD,
 	priority: 1000,
@@ -69,6 +83,7 @@ export const KeywordMark = Mark.create({
 		const type = this.type;
 		return [
 			new Plugin({
+				props: { decorations: selectedKeywords },
 				appendTransaction: (transactions, _before, state) => {
 					if (!transactions.some((transaction) => transaction.docChanged)) {
 						return null;

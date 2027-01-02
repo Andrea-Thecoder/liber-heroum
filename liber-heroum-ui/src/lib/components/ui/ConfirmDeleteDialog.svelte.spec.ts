@@ -56,7 +56,9 @@ describe('ConfirmDeleteDialog', () => {
 
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
 
-		await expect.element(page.getByRole('button', { name: 'Elimino…' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: 'Eliminazione in corso' }))
+			.toBeDisabled();
 		await expect.element(page.getByRole('button', { name: 'Annulla' })).toBeDisabled();
 		expect(onconfirm).toHaveBeenCalledTimes(1);
 		finish();
@@ -117,7 +119,9 @@ describe('ConfirmDeleteDialog', () => {
 		const onclose = vi.fn();
 		open(deletion.onconfirm, onclose);
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-		await expect.element(page.getByRole('button', { name: 'Elimino…' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: 'Eliminazione in corso' }))
+			.toBeDisabled();
 
 		await userEvent.keyboard('{Escape}');
 
@@ -131,7 +135,9 @@ describe('ConfirmDeleteDialog', () => {
 		const onclose = vi.fn();
 		open(deletion.onconfirm, onclose);
 		await page.getByRole('button', { name: 'Elimina per sempre' }).click();
-		await expect.element(page.getByRole('button', { name: 'Elimino…' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: 'Eliminazione in corso' }))
+			.toBeDisabled();
 
 		backdropEvent('pointerdown');
 		backdropEvent('click');

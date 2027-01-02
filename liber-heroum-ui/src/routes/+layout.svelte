@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
+	import SkipLink from '#lib/components/ui/SkipLink.svelte';
 	import NoticePopup from '#lib/components/ui/NoticePopup.svelte';
 	import { siteLimits } from '#lib/limits/limits.svelte.js';
 	import { errorNotice } from '#lib/ui/error-notice.svelte.js';
@@ -23,9 +23,7 @@
 	});
 </script>
 
-<svelte:head>
-	<link rel="icon" href={favicon} />
-</svelte:head>
+<SkipLink />
 
 {@render children()}
 

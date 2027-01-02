@@ -52,16 +52,16 @@ class RichTextPdfRendererTest {
 
     @Test
     void render_paragraph_containsTheText() throws IOException {
-        byte[] pdf = renderer.render("Il Background di Alira", null, doc(paragraph(text("Nata tra i salici."))));
+        byte[] pdf = renderer.render("La storia di Alira", null, doc(paragraph(text("Nata tra i salici."))));
 
         assertThat(textOf(pdf)).contains("Nata tra i salici.");
     }
 
     @Test
     void render_titleAndCampaign_areAtTheTop() throws IOException {
-        byte[] pdf = renderer.render("Il Background di Alira", "Il Nord Spezzato", doc(paragraph(text("Testo"))));
+        byte[] pdf = renderer.render("La storia di Alira", "Il Nord Spezzato", doc(paragraph(text("Testo"))));
 
-        assertThat(textOf(pdf)).startsWith("Il Background di Alira\nIl Nord Spezzato\n");
+        assertThat(textOf(pdf)).startsWith("La storia di Alira\nIl Nord Spezzato\n");
     }
 
     @Test
@@ -160,7 +160,7 @@ class RichTextPdfRendererTest {
 
     @Test
     void renderPages_threePages_startsEveryPageOnANewSheetWithItsNumber() throws IOException {
-        byte[] pdf = renderer.renderPages("Capitolo uno", "Alira · Il Nord",
+        byte[] pdf = renderer.renderPages("Capitolo uno", "Alira - Il Nord",
                 List.of(doc(paragraph(text("Prima"))), doc(paragraph(text("Seconda"))), doc(paragraph(text("Terza")))));
 
         try (PDDocument document = read(pdf)) {

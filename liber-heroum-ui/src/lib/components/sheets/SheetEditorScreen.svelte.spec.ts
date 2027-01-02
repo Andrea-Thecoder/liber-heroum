@@ -377,7 +377,7 @@ describe('sheet editor when the PDF cannot be read', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		openSheet('http://localhost:1/non-esiste.pdf');
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Non riesco a leggere il PDF.');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Impossibile leggere il PDF.');
 		const link = page.getByRole('link', { name: 'Aprila in una nuova scheda' });
 		await expect.element(link).toHaveAttribute('href', 'http://localhost:1/non-esiste.pdf');
 		await expect.element(link).toHaveAttribute('target', '_blank');

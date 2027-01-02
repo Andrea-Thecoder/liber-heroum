@@ -62,7 +62,7 @@
 	{#if list.keyword === ''}
 		<p class="m-0 text-base text-soft">{hint}</p>
 	{:else if list.status === 'loading'}
-		<p role="status" class="m-0 text-base text-soft">Cerco…</p>
+		<p role="status" class="m-0 text-base text-soft">Ricerca in corso</p>
 	{:else if list.status === 'error'}
 		<p role="alert" class="m-0 text-base text-label">{list.error}</p>
 	{:else if list.items.length === 0}
@@ -83,7 +83,7 @@
 						</p>
 
 						<p class="m-0 text-base text-soft">
-							Pagina {page.pageNumber} · Scritto in data {formatDate(page.contentUpdatedAt)}
+							Pagina {page.pageNumber} - Scritto in data {formatDate(page.contentUpdatedAt)}
 						</p>
 					</div>
 

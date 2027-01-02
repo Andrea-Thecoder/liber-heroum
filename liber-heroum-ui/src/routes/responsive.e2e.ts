@@ -71,7 +71,7 @@ async function expectLandingControls(page: Page): Promise<void> {
 }
 
 test.describe('landing page controls stay usable on every width', () => {
-	for (const width of widths.filter((value) => value < 900)) {
+	for (const width of widths.filter((value) => value < 1100)) {
 		test(`${String(width)} px with the menu open`, async ({ page }) => {
 			await openLanding(page, width);
 			await page.getByRole('button', { name: 'Apri il menu' }).click();
@@ -81,7 +81,7 @@ test.describe('landing page controls stay usable on every width', () => {
 		});
 	}
 
-	for (const width of widths.filter((value) => value >= 900)) {
+	for (const width of widths.filter((value) => value >= 1100)) {
 		test(`${String(width)} px`, async ({ page }) => {
 			await openLanding(page, width);
 

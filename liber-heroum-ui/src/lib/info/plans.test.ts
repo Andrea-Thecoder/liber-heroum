@@ -200,8 +200,6 @@ describe('plans.json', () => {
 		const labels = PLAN_GROUPS.flatMap((group) => group.rows.map((row) => row.label));
 
 		expect(labels).toContain('Personaggi per account*');
-		expect(PLAN_NOTE).toBe(
-			'* Per personaggi si intende una combinazione di personaggi e/o master.'
-		);
+		expect(PLAN_NOTE).toBe('* Il limite comprende sia i personaggi sia i master.');
 	});
 });

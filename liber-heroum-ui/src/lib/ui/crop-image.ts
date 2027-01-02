@@ -40,7 +40,7 @@ export async function renderCrop(
 	canvas.height = output.height;
 	const context = canvas.getContext('2d');
 	if (context === null) {
-		throw new Error('Non riesco a preparare l’immagine.');
+		throw new Error('Impossibile preparare l’immagine.');
 	}
 	context.imageSmoothingQuality = 'high';
 	context.drawImage(
@@ -59,7 +59,7 @@ export async function renderCrop(
 	});
 	const extension = blob === null ? undefined : EXTENSIONS[blob.type];
 	if (blob === null || extension === undefined) {
-		throw new Error('Non riesco a salvare l’immagine ritagliata.');
+		throw new Error('Impossibile salvare l’immagine ritagliata.');
 	}
 	return new File([blob], croppedName(originalName, extension), { type: blob.type });
 }

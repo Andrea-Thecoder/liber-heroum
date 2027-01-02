@@ -10,7 +10,7 @@ export class DiaryList extends PagedList<DiarySummary> {
 	readonly hasDraft = $derived(this.draftTitle.trim() !== '');
 	readonly hasFilters = $derived(this.title.trim() !== '');
 
-	protected readonly failure = 'Non riesco a caricare i diari.';
+	protected readonly failure = 'Impossibile caricare i diari.';
 
 	private readonly characterId: string;
 

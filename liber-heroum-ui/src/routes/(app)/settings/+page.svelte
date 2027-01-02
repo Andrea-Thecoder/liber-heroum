@@ -65,7 +65,7 @@
 			draft = { ...preferences.value };
 			savedTheme = theme.preference;
 		} catch (cause) {
-			saveError = cause instanceof Error ? cause.message : 'Non riesco a salvare le impostazioni.';
+			saveError = cause instanceof Error ? cause.message : 'Impossibile salvare le impostazioni.';
 		} finally {
 			saving = false;
 		}
@@ -81,7 +81,7 @@
 <svelte:window onpagehide={restoreSavedTheme} />
 
 <svelte:head>
-	<title>Impostazioni · Liber Heroum</title>
+	<title>Impostazioni - Liber Heroum</title>
 </svelte:head>
 
 <AccountHeader
@@ -236,7 +236,7 @@
 
 		{#if dirty}
 			<SaveBar
-				message="Hai modifiche non salvate. Si inviano solo le voci cambiate."
+				message="Salva le modifiche per renderle effettive."
 				{saving}
 				error={saveError}
 				oncancel={cancel}

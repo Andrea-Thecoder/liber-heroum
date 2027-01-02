@@ -46,7 +46,7 @@ export const load: PageLoad = async ({ params, url }) => {
 	} catch (cause) {
 		error(
 			cause instanceof TypeError ? 503 : 404,
-			cause instanceof Error ? cause.message : 'Non trovo questo diario.'
+			cause instanceof Error ? cause.message : 'Diario non trovato.'
 		);
 	}
 	if ('reopenAt' in outcome) {

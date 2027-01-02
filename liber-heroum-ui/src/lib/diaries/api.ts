@@ -67,7 +67,7 @@ export async function fetchDiaries(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare i diari.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare i diari.'));
 	}
 	return {
 		items: data.list ?? [],
@@ -88,7 +88,7 @@ export async function createDiary(
 		body: body(fields)
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a creare il diario.'));
+		throw new Error(describeApiError(error, 'Impossibile creare il diario.'));
 	}
 	if (cover === null || data.id === undefined) {
 		return { diary: data, coverError: null };
@@ -99,7 +99,7 @@ export async function createDiary(
 export async function fetchDiary(api: ApiClient, id: string): Promise<DiaryDetail> {
 	const { data, error } = await api.GET('/diaries/{id}', { params: { path: { id } } });
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare il diario.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare il diario.'));
 	}
 	return data;
 }
@@ -115,7 +115,7 @@ export async function updateDiary(
 		body: body(fields)
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a salvare il diario.'));
+		throw new Error(describeApiError(error, 'Impossibile salvare il diario.'));
 	}
 	if (cover.type === 'replace') {
 		return { diary: data, coverError: await uploadCover(api, id, cover.file) };
@@ -133,7 +133,7 @@ async function removeCover(api: ApiClient, id: string): Promise<string | null> {
 	if (response.ok) {
 		return null;
 	}
-	return describeApiError(error, 'Non riesco a togliere la copertina.');
+	return describeApiError(error, 'Impossibile togliere la copertina.');
 }
 
 async function uploadCover(api: ApiClient, id: string, cover: File): Promise<string | null> {
@@ -145,14 +145,12 @@ async function uploadCover(api: ApiClient, id: string, cover: File): Promise<str
 	if (response.ok) {
 		return null;
 	}
-	return describeApiError(error, 'Non riesco a caricare la copertina.');
+	return describeApiError(error, 'Impossibile caricare la copertina.');
 }
 
 export async function deleteDiary(api: ApiClient, id: string): Promise<void> {
 	const { error, response } = await api.DELETE('/diaries/{id}', { params: { path: { id } } });
 	if (!response.ok && response.status !== NOT_FOUND) {
-		throw new Error(
-			describeApiError(error, 'Non riesco a eliminare il diario. Riprova più tardi.')
-		);
+		throw new Error(describeApiError(error, 'Impossibile eliminare il diario. Riprova più tardi.'));
 	}
 }

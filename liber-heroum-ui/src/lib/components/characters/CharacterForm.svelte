@@ -142,8 +142,8 @@
 				cause instanceof Error
 					? cause.message
 					: editing
-						? 'Non riesco a salvare il personaggio.'
-						: 'Non riesco a creare il personaggio.';
+						? 'Impossibile salvare il personaggio.'
+						: 'Impossibile creare il personaggio.';
 		} finally {
 			submitting = false;
 		}
@@ -287,9 +287,9 @@
 			{/if}
 			<Button type="submit" size="form" disabled={submitting}>
 				{#if editing}
-					{submitting ? 'Salvo…' : 'Salva le modifiche'}
+					{submitting ? 'Salvataggio in corso' : 'Salva le modifiche'}
 				{:else}
-					{submitting ? 'Forgio…' : copy.submit}
+					{submitting ? 'Forgiatura in corso' : copy.submit}
 				{/if}
 			</Button>
 		</div>

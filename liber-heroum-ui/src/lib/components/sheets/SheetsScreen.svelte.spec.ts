@@ -24,6 +24,7 @@ vi.mock('#lib/pdf/thumbnail.js', () => ({
 
 vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import SheetsScreen from './SheetsScreen.svelte';
 import { accountPlan } from '#lib/plan/plan.svelte.js';
 import { answerByPath } from '#lib/test-support.js';
@@ -105,6 +106,18 @@ afterEach(() => {
 });
 
 describe('sheets screen', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			await ready();
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('opens on the Schede tab with the character in the header and the count', async () => {
 		await ready();
 
@@ -373,9 +386,11 @@ describe('upload progress', () => {
 
 		const bar = page.getByRole('progressbar');
 		await expect.element(bar).toHaveAttribute('aria-valuenow', '50');
-		await expect.element(bar).toHaveAccessibleName('Carico il PDF… 50%');
+		await expect.element(bar).toHaveAccessibleName('Caricamento del PDF in corso: 50%');
 		xhr.progress(2, 2);
-		await expect.element(page.getByRole('progressbar')).toHaveAccessibleName('Archivio la scheda…');
+		await expect
+			.element(page.getByRole('progressbar'))
+			.toHaveAccessibleName('Archiviazione della scheda in corso');
 		xhr.finish(201, JSON.stringify({ ...sheets[0], title: 'Scheda nuova' }));
 		await expect.element(page.getByText('Scheda nuova è stata archiviata.')).toBeVisible();
 		expect(page.getByRole('progressbar').elements()).toHaveLength(0);

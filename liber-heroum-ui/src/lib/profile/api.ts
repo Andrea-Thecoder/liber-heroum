@@ -11,7 +11,7 @@ export interface Profile {
 export async function fetchProfile(api: ApiClient): Promise<Profile> {
 	const { data, error } = await api.GET('/me');
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a leggere il tuo profilo.'));
+		throw new Error(describeApiError(error, 'Impossibile leggere il tuo profilo.'));
 	}
 	return {
 		premium: data.premium === true,
@@ -23,7 +23,7 @@ export async function fetchProfile(api: ApiClient): Promise<Profile> {
 export async function fetchAvatarUrl(api: ApiClient): Promise<string | null> {
 	const { data, error } = await api.GET('/me');
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a leggere il tuo profilo.'));
+		throw new Error(describeApiError(error, 'Impossibile leggere il tuo profilo.'));
 	}
 	return data.avatarUrl ?? null;
 }
@@ -35,14 +35,14 @@ export async function changeAvatar(api: ApiClient, change: ImageChange): Promise
 			bodySerializer: fileForm(change.file)
 		});
 		if (data === undefined) {
-			throw new Error(describeApiError(error, 'Non riesco a caricare l’immagine.'));
+			throw new Error(describeApiError(error, 'Impossibile caricare l’immagine.'));
 		}
 		return data.payload ?? null;
 	}
 	if (change.type === 'remove') {
 		const { error, response } = await api.DELETE('/me/avatar');
 		if (!response.ok) {
-			throw new Error(describeApiError(error, 'Non riesco a togliere l’immagine.'));
+			throw new Error(describeApiError(error, 'Impossibile togliere l’immagine.'));
 		}
 	}
 	return null;
@@ -63,8 +63,6 @@ export async function deleteAccount(api: ApiClient): Promise<void> {
 		throw new RecentLoginRequiredError();
 	}
 	if (!response.ok) {
-		throw new Error(
-			describeApiError(error, 'Non riesco a eliminare l’account. Riprova più tardi.')
-		);
+		throw new Error(describeApiError(error, 'Impossibile eliminare l’account. Riprova più tardi.'));
 	}
 }

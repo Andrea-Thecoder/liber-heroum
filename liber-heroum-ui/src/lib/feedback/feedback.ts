@@ -45,7 +45,7 @@ export const SHOT_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/
 
 export const EMPTY_MESSAGE = 'Scrivi almeno qualche parola: il messaggio è obbligatorio.';
 export const NO_CONSENT_MESSAGE = 'Serve la spunta per poter inviare il messaggio.';
-export const EMPTY_EMAIL_MESSAGE = 'Scrivi la tua email: mi serve per risponderti.';
+export const EMPTY_EMAIL_MESSAGE = 'Scrivi la tua email: serve per la risposta.';
 export const BAD_EMAIL_MESSAGE = 'Questo indirizzo non sembra un’email: controllalo.';
 export const SERVER_MESSAGE = 'Il messaggio non è partito: riprova tra poco.';
 export const TOO_MANY_MESSAGE = 'Hai inviato troppi messaggi in poco tempo: riprova più tardi.';

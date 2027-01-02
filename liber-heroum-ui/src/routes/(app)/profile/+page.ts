@@ -10,6 +10,6 @@ export const load: PageLoad = async () => {
 		const profile = await fetchProfile(getApi());
 		return { profile, id };
 	} catch {
-		error(502, 'Non riesco a leggere il tuo profilo. Riprova più tardi.');
+		error(502, 'Impossibile leggere il tuo profilo. Riprova più tardi.');
 	}
 };

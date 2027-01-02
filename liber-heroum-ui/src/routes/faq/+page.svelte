@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Domande frequenti · Liber Heroum</title>
+	<title>Domande frequenti - Liber Heroum</title>
 	<meta
 		name="description"
 		content="Le risposte alle domande più frequenti su Liber Heroum: come si scrive, le schede, l’account e i piani."
@@ -21,14 +21,17 @@
 <InfoPage
 	eyebrow="Domande frequenti"
 	title="Le risposte che cerchi."
-	lead="Le cose che mi chiedono più spesso, divise per argomento. Clicca su una domanda per aprirla."
+	lead="Le risposte alle domande più comuni, divise per argomento."
 >
 	{#snippet extra()}
 		<SearchField label="Cerca nelle domande" bind:value={query} class="max-w-[32rem]" />
 	{/snippet}
 	<div class="flex flex-col gap-[clamp(40px,6vw,72px)]">
 		<FaqBrowser groups={currentFaq()} {query} />
-		<SettingsSection title="Non trovi quello che cerchi?" intro="Scrivimi.">
+		<SettingsSection
+			title="Non trovi quello che cerchi?"
+			intro="Invia un feedback o consulta la pagina Contatti."
+		>
 			<div class="flex flex-wrap gap-4">
 				<a href={resolve('/feedback')} class={[buttonClasses('solid', 'md'), 'no-underline']}>
 					Lascia un feedback

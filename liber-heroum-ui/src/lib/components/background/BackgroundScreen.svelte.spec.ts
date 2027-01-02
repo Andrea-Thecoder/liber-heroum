@@ -23,6 +23,7 @@ vi.mock('#lib/sheets/download.js', () => ({ startDownload }));
 import { doc } from '#lib/book/test-support.js';
 import { settle } from '#lib/test-support.js';
 import { emptyDoc } from '#lib/book/pages.js';
+import { accessibilityProblems } from '#lib/axe-test-support.js';
 import BackgroundScreen from './BackgroundScreen.svelte';
 
 const character = {
@@ -62,6 +63,18 @@ beforeEach(async () => {
 });
 
 describe('story screen, reading', () => {
+	it.each(['pergamena', 'viola'])(
+		'has no WCAG A or AA problem that axe can find in the %s theme',
+		async (theme) => {
+			renderScreen(writtenStory());
+			await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+			const problems = await accessibilityProblems(theme);
+
+			expect(problems).toEqual([]);
+		}
+	);
+
 	it('shows the name of the character and the campaign under the title', async () => {
 		renderScreen(writtenStory());
 
@@ -74,7 +87,7 @@ describe('story screen, reading', () => {
 		renderScreen(writtenStory());
 
 		await expect
-			.element(page.getByRole('article', { name: 'Il background di Alira dei Salici' }))
+			.element(page.getByRole('article', { name: 'La storia di Alira dei Salici' }))
 			.toBeVisible();
 	});
 
@@ -256,7 +269,7 @@ describe('story screen, writing', () => {
 		await userEvent.click(page.getByRole('button', { name: 'Fatto' }));
 
 		await expect.element(page.getByRole('button', { name: 'Fatto' })).toBeVisible();
-		await expect.element(page.getByText('Il Background non è stato salvato.')).toBeVisible();
+		await expect.element(page.getByText('La storia non è stata salvata.')).toBeVisible();
 	});
 
 	it('asks which version to keep when the story changed elsewhere', async () => {
@@ -286,7 +299,9 @@ describe('story screen, writing', () => {
 		renderScreen(writtenStory(), { drafts: [draft] });
 
 		await expect.element(page.getByText('Nata tra i salici, poi partì.')).toBeVisible();
-		await expect.element(page.getByText(/Ho ritrovato il testo/)).toBeVisible();
+		await expect
+			.element(page.getByText(/È stato recuperato un testo non ancora salvato/))
+			.toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Fatto' })).toBeVisible();
 	});
 
@@ -346,18 +361,20 @@ describe('story screen, notices and shortcuts', () => {
 
 		await userEvent.click(page.getByRole('button', { name: 'Salva', exact: true }));
 
-		await expect.element(page.getByText('Il Background non è stato salvato.')).toBeVisible();
+		await expect.element(page.getByText('La storia non è stata salvata.')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Riprova ora' })).toBeVisible();
 	});
 
-	it('says the text stays on the device when the network is down', async () => {
+	it('says saving resumes when the network is down', async () => {
 		api.PUT.mockRejectedValue(new TypeError('Failed to fetch'));
 		await startEditing();
 
 		await userEvent.click(page.getByRole('button', { name: 'Salva', exact: true }));
 
 		await expect.element(page.getByText('Sei offline.')).toBeVisible();
-		await expect.element(page.getByText(/il testo resta in questo dispositivo/)).toBeVisible();
+		await expect
+			.element(page.getByText(/Il salvataggio riprenderà al ritorno della connessione/))
+			.toBeVisible();
 	});
 
 	it('says the scroll is full and links back to the diaries', async () => {
@@ -645,7 +662,7 @@ describe('story screen, text not saved yet', () => {
 
 		await userEvent.click(page.getByRole('button', { name: 'Scarica PDF' }));
 
-		await expect.element(page.getByText('Il Background non è stato salvato.')).toBeVisible();
+		await expect.element(page.getByText('La storia non è stata salvata.')).toBeVisible();
 		expect(api.GET).not.toHaveBeenCalled();
 	});
 });

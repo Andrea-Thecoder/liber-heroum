@@ -29,7 +29,7 @@ async function explain(cause: unknown): Promise<Error> {
 				'Il server risponde ma il browser ha bloccato la richiesta, di solito è il CORS: controlla app.cors.allowed-origins nel backend.'
 			);
 		}
-		return new Error('Non riesco a raggiungere il server. Riprova tra poco.', { cause });
+		return new Error('Impossibile raggiungere il server. Riprova tra poco.', { cause });
 	}
 	return cause instanceof Error ? cause : new Error('Errore sconosciuto.');
 }

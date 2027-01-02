@@ -1,13 +1,17 @@
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { Editor } from '@tiptap/core';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../../../routes/layout.css';
 import { diaryExtensions } from '#lib/book/extensions.js';
+import { NO_SELECTION_MESSAGE } from '#lib/book/keyword.js';
 import { doc } from '#lib/book/test-support.js';
 import EditorToolbar from './EditorToolbar.svelte';
 
-function openToolbar(change?: (editor: Editor) => void): Editor {
+function openToolbar(
+	change?: (editor: Editor) => void,
+	onkeywordrefused?: (message: string) => void
+): Editor {
 	const element = document.createElement('div');
 	document.body.append(element);
 	const editor = new Editor({ element, extensions: diaryExtensions(), content: doc('ciao') });
@@ -17,7 +21,7 @@ function openToolbar(change?: (editor: Editor) => void): Editor {
 	});
 	editor.commands.selectAll();
 	change?.(editor);
-	render(EditorToolbar, { editor, touched: 0 });
+	render(EditorToolbar, { editor, touched: 0, onkeywordrefused });
 	return editor;
 }
 
@@ -75,5 +79,92 @@ describe('EditorToolbar', () => {
 		await press('Annulla');
 
 		expect(editor.isActive('bold')).toBe(false);
+	});
+
+	it.each([
+		{ keys: '{Control>}k{/Control}', applied: 'keyword' },
+		{ keys: '{Control>}{Alt>}1{/Alt}{/Control}', applied: 'title' },
+		{ keys: '{Control>}b{/Control}', applied: 'bold' },
+		{ keys: '{Control>}i{/Control}', applied: 'italic' },
+		{ keys: '{Control>}u{/Control}', applied: 'underline' },
+		{ keys: '{Control>}{Shift>}8{/Shift}{/Control}', applied: 'bulletList' },
+		{ keys: '{Control>}{Shift>}7{/Shift}{/Control}', applied: 'orderedList' },
+		{ keys: '{Control>}{Shift>}b{/Shift}{/Control}', applied: 'blockquote' },
+		{ keys: '{Control>}{Shift>}e{/Shift}{/Control}', applied: { textAlign: 'center' } },
+		{ keys: '{Control>}{Shift>}r{/Shift}{/Control}', applied: { textAlign: 'right' } }
+	])('applies $applied with $keys', async ({ keys, applied }) => {
+		const editor = openToolbar(undefined, vi.fn());
+		editor.view.focus();
+
+		await userEvent.keyboard(keys);
+
+		expect(editor.isActive(applied as string)).toBe(true);
+	});
+
+	it('draws the separator line with Ctrl+Alt+R', async () => {
+		const editor = openToolbar();
+		editor.view.focus();
+
+		await userEvent.keyboard('{Control>}{Alt>}r{/Alt}{/Control}');
+
+		expect(editor.view.dom.querySelectorAll('hr')).toHaveLength(1);
+	});
+
+	it('explains why Ctrl+K cannot mark a keyword without a selection', async () => {
+		const refused = vi.fn();
+		const editor = openToolbar((opened) => opened.commands.setTextSelection(1), refused);
+		editor.view.focus();
+
+		await userEvent.keyboard('{Control>}k{/Control}');
+
+		expect(refused).toHaveBeenCalledWith(NO_SELECTION_MESSAGE);
+	});
+
+	it('leaves Ctrl+K to the browser outside the page', async () => {
+		const editor = openToolbar(undefined, vi.fn());
+		editor.view.dom.blur();
+
+		await userEvent.keyboard('{Control>}k{/Control}');
+
+		expect(editor.isActive('keyword')).toBe(false);
+	});
+
+	it('picks a color with the keyboard alone', async () => {
+		const editor = openToolbar();
+		editor.view.focus();
+
+		await userEvent.keyboard('{Control>}{Alt>}c{/Alt}{/Control}');
+		await expect.element(page.getByRole('button', { name: 'Colore automatico' })).toHaveFocus();
+		await userEvent.keyboard('{Tab}{Enter}');
+
+		expect(editor.isActive('textColor', { color: 'red' })).toBe(true);
+	});
+
+	it('goes back to the page when Escape closes the colors', async () => {
+		const editor = openToolbar();
+		editor.view.focus();
+		await userEvent.keyboard('{Control>}{Alt>}c{/Alt}{/Control}');
+		await expect.element(page.getByRole('button', { name: 'Colore automatico' })).toHaveFocus();
+
+		await userEvent.keyboard('{Escape}');
+
+		await expect
+			.element(page.getByRole('group', { name: 'Scegli il colore' }))
+			.not.toBeInTheDocument();
+		await expect.poll(() => editor.isFocused).toBe(true);
+	});
+
+	it.each([
+		{ tool: 'Grassetto', shown: 'Grassetto Ctrl+B' },
+		{ tool: 'Ripeti', shown: 'Ripeti Ctrl+Shift+Z' }
+	])('shows name and shortcut with the mouse over $tool', async ({ tool, shown }) => {
+		await page.viewport(1280, 800);
+		openToolbar();
+
+		await page.getByRole('button', { name: tool, exact: true }).hover({ force: true });
+
+		await expect
+			.poll(() => document.querySelector('[data-tooltip]')?.textContent.trim().replace(/\s+/g, ' '))
+			.toBe(shown);
 	});
 });

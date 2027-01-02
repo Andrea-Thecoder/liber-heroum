@@ -46,7 +46,7 @@ describe('KeywordSearch', () => {
 		await expect.element(page.getByText('Cronache del Nord')).toBeVisible();
 		await expect.element(page.getByText('Diario di Alira dei Salici')).toBeVisible();
 		await expect
-			.element(page.getByText('Pagina 8 · Scritto in data 12 novembre 2026'))
+			.element(page.getByText('Pagina 8 - Scritto in data 12 novembre 2026'))
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Vai alla pagina 8 di Cronache del Nord' }))
@@ -66,12 +66,12 @@ describe('KeywordSearch', () => {
 	});
 
 	it('shows the error of a failed search', async () => {
-		GET.mockRejectedValue(new Error('Non riesco a raggiungere il server.'));
+		GET.mockRejectedValue(new Error('Impossibile raggiungere il server.'));
 		open();
 
 		await search('marzo');
 
-		await expect.element(page.getByRole('alert')).toHaveTextContent('Non riesco a raggiungere');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Impossibile raggiungere');
 	});
 
 	it('does not ask the server for a blank text', async () => {

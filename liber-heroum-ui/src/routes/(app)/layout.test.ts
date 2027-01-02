@@ -67,7 +67,7 @@ describe('app layout load', () => {
 
 		await expect(settled()).resolves.toBe(PENDING);
 
-		expect(remember).toHaveBeenCalledWith('Il server non risponde. Sei stato disconnesso.');
+		expect(remember).toHaveBeenCalledWith('Il server non risponde. La sessione è stata chiusa.');
 		expect(auth.logout).toHaveBeenCalledWith({ keepDrafts: true });
 		expect(run).not.toHaveBeenCalled();
 	});
@@ -77,7 +77,9 @@ describe('app layout load', () => {
 
 		await expect(settled()).resolves.toBe(PENDING);
 
-		expect(remember).toHaveBeenCalledWith('Questo account non esiste più. Sei stato disconnesso.');
+		expect(remember).toHaveBeenCalledWith(
+			'Questo account non esiste più. La sessione è stata chiusa.'
+		);
 		expect(auth.logout).toHaveBeenCalledWith({ keepDrafts: false });
 	});
 
@@ -87,7 +89,7 @@ describe('app layout load', () => {
 		await expect(settled()).resolves.toBe(PENDING);
 
 		expect(remember).toHaveBeenCalledWith(
-			'Authentication required (errore 401). Sei stato disconnesso.'
+			'Authentication required (errore 401). La sessione è stata chiusa.'
 		);
 	});
 
@@ -107,7 +109,7 @@ describe('app layout load', () => {
 
 		await expect(runLoad()).rejects.toMatchObject({
 			status: 502,
-			body: { message: 'Il server non risponde. Sei stato disconnesso.' }
+			body: { message: 'Il server non risponde. La sessione è stata chiusa.' }
 		});
 		expect(recall).toHaveBeenCalledOnce();
 	});
@@ -162,6 +164,6 @@ describe('app layout load', () => {
 
 		await expect(settled()).resolves.toBe(PENDING);
 
-		expect(remember).toHaveBeenCalledWith('Errore sconosciuto. Sei stato disconnesso.');
+		expect(remember).toHaveBeenCalledWith('Errore sconosciuto. La sessione è stata chiusa.');
 	});
 });

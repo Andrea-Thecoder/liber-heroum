@@ -81,10 +81,7 @@
 			editing = await fetchDiary(getApi(), summary.id);
 			dialogOpen = true;
 		} catch (cause) {
-			notice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a caricare il diario.',
-				true
-			);
+			notice.show(cause instanceof Error ? cause.message : 'Impossibile caricare il diario.', true);
 		}
 	}
 
@@ -149,7 +146,7 @@
 		{list}
 		itemKey={(diary: DiarySummary) => diary.id}
 		{firstTime}
-		loadingText="Carico i diari…"
+		loadingText="Caricamento dei diari in corso"
 		noMatchText="Nessun diario corrisponde alla ricerca."
 		moreLabel="Mostra altri diari"
 		onclearfilters={() => {
@@ -196,7 +193,7 @@
 	title={`Eliminare ${deleting?.title ?? 'il diario'}?`}
 	subtitle="Stai per cancellare questo diario."
 	consequences={['il diario e la sua copertina;', 'tutte le sue pagine, con il testo scritto.']}
-	fallbackError="Non riesco a eliminare il diario."
+	fallbackError="Impossibile eliminare il diario."
 	onconfirm={removeDiary}
 	onclose={() => {
 		deleting = null;

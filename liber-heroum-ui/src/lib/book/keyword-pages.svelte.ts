@@ -6,7 +6,7 @@ export class KeywordPageList extends PagedList<KeywordPage> {
 	draft = $state('');
 	keyword = $state('');
 
-	protected readonly failure = 'Non riesco a cercare tra le parole chiave.';
+	protected readonly failure = 'Impossibile cercare tra le parole chiave.';
 
 	constructor(private readonly api: ApiClient) {
 		super();

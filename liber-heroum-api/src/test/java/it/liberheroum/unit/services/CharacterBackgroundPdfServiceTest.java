@@ -86,7 +86,7 @@ class CharacterBackgroundPdfServiceTest {
         byte[] result = service.getCharacterBackgroundPdf(CHARACTER_ID).content();
 
         assertThat(result).isEqualTo(PDF);
-        verify(renderer).render("Il Background di Alira", "Il Nord", CONTENT);
+        verify(renderer).render("La storia di Alira", "Il Nord", CONTENT);
     }
 
     @Test
@@ -97,7 +97,7 @@ class CharacterBackgroundPdfServiceTest {
 
         service.getCharacterBackgroundPdf(CHARACTER_ID);
 
-        verify(renderer).render(eq("Il Background di Alira"), isNull(), eq(CONTENT));
+        verify(renderer).render(eq("La storia di Alira"), isNull(), eq(CONTENT));
     }
 
     @ParameterizedTest

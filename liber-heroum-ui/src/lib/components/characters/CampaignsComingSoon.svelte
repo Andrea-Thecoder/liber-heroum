@@ -6,7 +6,7 @@
 
 <CardGrid single>
 	<li class="min-w-0">
-		<GhostCard title="Coming Soon" description="Prossimamente">
+		<GhostCard title="Prossimamente">
 			{#snippet icon()}
 				<Icon size={36} strokeWidth={1.8}>
 					<path d="M6 21V4M6 5h12l-3 4 3 4H6" />

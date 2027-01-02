@@ -76,7 +76,7 @@
 			dialogOpen = true;
 		} catch (cause) {
 			notice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a caricare il personaggio.',
+				cause instanceof Error ? cause.message : 'Impossibile caricare il personaggio.',
 				true
 			);
 		}
@@ -118,7 +118,7 @@
 </script>
 
 <svelte:head>
-	<title>I tuoi personaggi · Liber Heroum</title>
+	<title>I tuoi personaggi - Liber Heroum</title>
 </svelte:head>
 
 <Container class="pt-[clamp(16px,3vw,40px)]">
@@ -147,7 +147,7 @@
 				? 'Le campagne stanno arrivando'
 				: firstTime
 					? 'Il tuo primo eroe ti aspetta.'
-					: 'Chi scrive oggi?'}
+					: 'I tuoi personaggi'}
 		</h1>
 		<p class="mx-0 mt-4 mb-0 max-w-[30em] text-[clamp(17px,1.8vw,20px)] text-soft">
 			{campaigns
@@ -190,7 +190,7 @@
 				{list}
 				itemKey={(character: CharacterSummary) => character.id}
 				{firstTime}
-				loadingText="Carico i personaggi…"
+				loadingText="Caricamento dei personaggi in corso"
 				noMatchText="Nessun personaggio corrisponde alla ricerca."
 				moreLabel="Mostra altri personaggi"
 				onclearfilters={() => {
@@ -242,7 +242,7 @@
 		'le sue schede in PDF;',
 		'le copertine che hai caricato.'
 	]}
-	fallbackError="Non riesco a eliminare il personaggio."
+	fallbackError="Impossibile eliminare il personaggio."
 	onconfirm={removeCharacter}
 	onclose={() => {
 		deleting = null;

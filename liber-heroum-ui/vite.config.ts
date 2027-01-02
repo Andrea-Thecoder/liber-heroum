@@ -8,6 +8,7 @@ import staticAdapter from '@sveltejs/adapter-static';
 import type { Adapter } from '@sveltejs/kit';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { headersFile, securityHeaders, siteOrigins } from './src/hosting/security-headers.js';
+import { sitemap, siteUrl, withSharingTags, withSitemap } from './src/hosting/site-sharing.js';
 
 // pdf.js carica da solo i suoi file di supporto (motore degli script dei moduli, font, decodificatori
 // di immagini): li serviamo da /pdfjs/ in sviluppo e li copiamo nella build.
@@ -73,12 +74,27 @@ function siteHeaders(): Record<string, string> {
 	);
 }
 
+function editBuilt(file: string, edit: (content: string) => string): void {
+	const target = path.join('build', file);
+	writeFileSync(target, edit(readFileSync(target, 'utf8')));
+}
+
+function shareSite(): void {
+	const site = siteUrl(loadEnv('production', process.cwd(), 'VITE_'));
+	editBuilt(FALLBACK, (html) => withSharingTags(html, site));
+	if (site !== undefined) {
+		writeFileSync(path.join('build', 'sitemap.xml'), sitemap(site));
+		editBuilt('robots.txt', (robots) => withSitemap(robots, site));
+	}
+}
+
 function siteAdapter(): Adapter {
 	const adapter = staticAdapter({ fallback: FALLBACK });
 	return {
 		...adapter,
 		async adapt(builder) {
 			await adapter.adapt(builder);
+			shareSite();
 			writeFileSync(path.join('build', '_headers'), headersFile(siteHeaders()));
 		}
 	};

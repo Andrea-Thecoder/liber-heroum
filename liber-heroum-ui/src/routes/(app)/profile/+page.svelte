@@ -69,7 +69,7 @@
 </script>
 
 <svelte:head>
-	<title>Profilo · Liber Heroum</title>
+	<title>Profilo - Liber Heroum</title>
 </svelte:head>
 
 <AccountHeader
@@ -129,7 +129,7 @@
 			</FieldRow>
 		</SettingsSection>
 		<PaymentsSection />
-		<SettingsSection title="Elimina l’account" intro="Una scelta senza ritorno.">
+		<SettingsSection title="Elimina l’account" intro="Una scelta irrevocabile.">
 			{#snippet action()}
 				<Button variant="dangerOutline" size="sm" onclick={askToDelete}>Elimina account</Button>
 			{/snippet}

@@ -228,7 +228,7 @@ describe('CheckEmailScreen', () => {
 
 		await button('Rinvia email').click();
 
-		await expect.element(page.getByRole('status')).toHaveTextContent('Ti abbiamo scritto di nuovo');
+		await expect.element(page.getByRole('status')).toHaveTextContent('Email inviata di nuovo');
 		await expect.element(page.getByRole('button', { name: /Rinvia email tra/ })).toBeDisabled();
 	});
 
@@ -389,7 +389,7 @@ describe('ChangePasswordScreen', () => {
 
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('non siamo riusciti a scollegare gli altri dispositivi');
+			.toHaveTextContent('non è stato possibile scollegare gli altri dispositivi');
 	});
 });
 

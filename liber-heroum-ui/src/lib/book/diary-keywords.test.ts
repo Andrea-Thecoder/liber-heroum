@@ -58,6 +58,6 @@ describe('DiaryKeywordList', () => {
 		await list.reload();
 
 		expect(list.status).toBe('error');
-		expect(list.error).toBe('Non riesco a caricare le parole chiave del diario.');
+		expect(list.error).toBe('Impossibile caricare le parole chiave del diario.');
 	});
 });

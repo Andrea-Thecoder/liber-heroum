@@ -89,7 +89,7 @@
 			onsaved();
 		} catch (cause) {
 			submitError =
-				cause instanceof Error ? cause.message : 'Non riesco a salvare l’immagine del profilo.';
+				cause instanceof Error ? cause.message : 'Impossibile salvare l’immagine del profilo.';
 		} finally {
 			submitting = false;
 		}
@@ -132,7 +132,7 @@
 		<div class="mt-7 flex flex-wrap justify-end gap-3">
 			<Button variant="outline" size="form" onclick={close}>Annulla</Button>
 			<Button type="submit" size="form" disabled={submitting || change.type === 'keep'}>
-				{submitting ? 'Salvo…' : 'Salva l’immagine'}
+				{submitting ? 'Salvataggio in corso' : 'Salva l’immagine'}
 			</Button>
 		</div>
 	</form>

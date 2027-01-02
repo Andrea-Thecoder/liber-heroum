@@ -316,6 +316,12 @@
 	--ink-purple: #6d2aa7;
 	--ink-magenta: #931a61;
 	--ink-brown: #6a4526;
+
+	--keyword-glow: #ffea85;
+	--keyword-key: #9a6f00;
+
+	--logo-quill: #fbf4e4;
+	--logo-letter: #e2be6a;
 }
 
 @theme inline {

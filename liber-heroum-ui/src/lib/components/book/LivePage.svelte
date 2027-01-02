@@ -21,11 +21,11 @@
 	function refusalText(reason: Refusal): string {
 		switch (reason) {
 			case 'cut':
-				return 'Il testo incollato era troppo lungo: ho tenuto solo la parte che entrava.';
+				return 'Il testo incollato era troppo lungo: è stata inserita solo la parte che entrava.';
 			case 'closed':
 				return fillText('Il diario è pieno: la pagina {maxPages} non ha più spazio.');
 			case 'unknown':
-				return `Non ho ancora aperto la pagina ${String(page + 1)}: riprova tra un attimo.`;
+				return `La pagina ${String(page + 1)} non è ancora aperta: riprova tra un attimo.`;
 			case 'full':
 				return 'Questa pagina e la successiva sono piene: togli qualcosa per scrivere ancora.';
 		}

@@ -55,7 +55,7 @@
 	<button
 		type="button"
 		onclick={ontoggleorder}
-		aria-label={shown.hint}
+		aria-label={`${shown.label}. ${shown.hint}`}
 		class="inline-flex min-h-[50px] cursor-pointer items-center gap-2.5 rounded-[6px] border border-(color:--tool-border) px-[18px] font-label text-[13px] font-medium tracking-[.12em] text-tool-ink uppercase hover:opacity-85"
 		style:background="var(--tool-bg)"
 	>

@@ -88,7 +88,7 @@
 			startDownload(await freshDownloadUrl(getApi(), sheet.id));
 		} catch (cause) {
 			notice.show(
-				cause instanceof Error ? cause.message : 'Non riesco a scaricare la scheda. Riprova.',
+				cause instanceof Error ? cause.message : 'Impossibile scaricare la scheda. Riprova.',
 				true
 			);
 		}
@@ -136,7 +136,7 @@
 		{list}
 		itemKey={(sheet: SheetSummary) => sheet.id}
 		{firstTime}
-		loadingText="Carico le schede…"
+		loadingText="Caricamento delle schede in corso"
 		noMatchText="Nessuna scheda corrisponde alla ricerca."
 		moreLabel="Mostra altre schede"
 		onclearfilters={() => {
@@ -182,7 +182,7 @@
 	title={`Eliminare ${deleting?.title ?? 'la scheda'}?`}
 	subtitle="Stai per cancellare questa scheda."
 	consequences={['la scheda e il suo file PDF.']}
-	fallbackError="Non riesco a eliminare la scheda."
+	fallbackError="Impossibile eliminare la scheda."
 	onconfirm={removeSheet}
 	onclose={() => {
 		deleting = null;

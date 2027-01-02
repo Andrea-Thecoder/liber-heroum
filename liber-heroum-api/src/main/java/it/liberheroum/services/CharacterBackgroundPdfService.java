@@ -18,7 +18,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CharacterBackgroundPdfService {
 
-    static final String TITLE_PREFIX = "Il Background di ";
+    static final String TITLE_PREFIX = "La storia di ";
     static final String FILE_PREFIX = "background-";
     static final String FILE_FALLBACK = "personaggio";
     private static final int FILE_NAME_MAX_LENGTH = 60;

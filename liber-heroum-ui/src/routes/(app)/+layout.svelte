@@ -6,6 +6,7 @@
 	import AppHeader from '#lib/components/app/AppHeader.svelte';
 	import TutorialGuide from '#lib/components/tutorial/TutorialGuide.svelte';
 	import LeaveDialog from '#lib/components/ui/LeaveDialog.svelte';
+	import { CONTENT_ID } from '#lib/components/ui/skip-link.js';
 	import { leaveGuard } from '#lib/auth/leave-guard.svelte.js';
 	import { watchAccount } from '#lib/auth/account-watch.js';
 	import { preferences } from '#lib/settings/preferences.svelte.js';
@@ -46,7 +47,7 @@
 		<div class="print:hidden">
 			<AppHeader />
 		</div>
-		<main>
+		<main id={CONTENT_ID} tabindex="-1" class="focus:outline-none">
 			{@render children()}
 		</main>
 	</div>
@@ -57,7 +58,7 @@
 	<LeaveDialog
 		open={leaveGuard.asking}
 		title="Testo non ancora salvato"
-		subtitle="Non riesco a salvarlo online. La copia è solo su questo dispositivo e uscendo viene cancellata: lo perdi."
+		subtitle="Impossibile salvarlo online. La copia è solo su questo dispositivo e verrà cancellata all’uscita."
 		leaveLabel="Esci e perdi il testo"
 		onstay={() => {
 			leaveGuard.stay();

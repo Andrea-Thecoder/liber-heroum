@@ -63,7 +63,7 @@ export async function fetchCharacters(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare i personaggi.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare i personaggi.'));
 	}
 	return {
 		items: data.list ?? [],
@@ -88,7 +88,7 @@ export async function createCharacter(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a creare il personaggio.'));
+		throw new Error(describeApiError(error, 'Impossibile creare il personaggio.'));
 	}
 	if (avatar === null || data.id === undefined) {
 		return { character: data, avatarError: null };
@@ -99,7 +99,7 @@ export async function createCharacter(
 export async function fetchCharacter(api: ApiClient, id: string): Promise<CharacterDetail> {
 	const { data, error } = await api.GET('/characters/{id}', { params: { path: { id } } });
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare il personaggio.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare il personaggio.'));
 	}
 	return data;
 }
@@ -119,7 +119,7 @@ export async function updateCharacter(
 		}
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a salvare il personaggio.'));
+		throw new Error(describeApiError(error, 'Impossibile salvare il personaggio.'));
 	}
 	if (avatar.type === 'replace') {
 		return { character: data, avatarError: await uploadAvatar(api, id, avatar.file) };
@@ -137,7 +137,7 @@ async function removeAvatar(api: ApiClient, id: string): Promise<string | null> 
 	if (response.ok) {
 		return null;
 	}
-	return describeApiError(error, 'Non riesco a togliere l’immagine.');
+	return describeApiError(error, 'Impossibile togliere l’immagine.');
 }
 
 async function uploadAvatar(api: ApiClient, id: string, avatar: File): Promise<string | null> {
@@ -149,14 +149,14 @@ async function uploadAvatar(api: ApiClient, id: string, avatar: File): Promise<s
 	if (response.ok) {
 		return null;
 	}
-	return describeApiError(error, 'Non riesco a caricare l’immagine.');
+	return describeApiError(error, 'Impossibile caricare l’immagine.');
 }
 
 export async function deleteCharacter(api: ApiClient, id: string): Promise<void> {
 	const { error, response } = await api.DELETE('/characters/{id}', { params: { path: { id } } });
 	if (!response.ok && response.status !== NOT_FOUND) {
 		throw new Error(
-			describeApiError(error, 'Non riesco a eliminare il personaggio. Riprova più tardi.')
+			describeApiError(error, 'Impossibile eliminare il personaggio. Riprova più tardi.')
 		);
 	}
 }

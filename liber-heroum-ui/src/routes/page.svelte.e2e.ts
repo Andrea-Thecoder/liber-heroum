@@ -89,7 +89,7 @@ for (const { button, address, title } of [
 	{
 		button: 'Accedi',
 		address: '/accedi?ritorno=%2Fcharacters',
-		title: 'Bentornato, avventuriero'
+		title: 'La tua avventura ti attende'
 	},
 	{ button: 'Registrati', address: '/registrati', title: 'Crea il tuo account' }
 ]) {

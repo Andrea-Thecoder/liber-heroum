@@ -128,8 +128,8 @@
 
 {#if sent}
 	<SettingsSection
-		title="Grazie, messaggio ricevuto."
-		intro="Lo leggo con attenzione e ti rispondo all’email che hai indicato."
+		title="Prossimi passi"
+		intro="Se necessario, riceverai una risposta all’email indicata."
 	>
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-3">
 			<a href={resolve('/')} class={[buttonClasses('solid', 'md'), 'no-underline']}>
@@ -214,15 +214,15 @@
 			<CheckField bind:checked={technical}>
 				Allega i dati tecnici del tuo dispositivo.
 				<span class="block text-[15px]">
-					Il browser che usi, la dimensione della finestra e la pagina da cui arrivi: mi servono per
-					capire dove si è rotto qualcosa.
+					Il browser che usi, la dimensione della finestra e la pagina di provenienza. Servono a
+					individuare la causa del problema.
 				</span>
 			</CheckField>
 			<CheckField bind:checked={consent} error={submitted ? errors.consent : null}>
 				Ho letto l’<a href={resolve('/privacy')} class="text-ink underline underline-offset-4"
 					>informativa privacy</a
 				>
-				e accetto che questo messaggio sia usato per rispondermi e migliorare l’app. *
+				e accetto che questo messaggio sia usato per ricevere una risposta e migliorare l’app. *
 			</CheckField>
 		</div>
 		<div class="flex flex-wrap items-center gap-x-5 gap-y-3">

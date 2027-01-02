@@ -42,8 +42,8 @@
 	const percent = $derived(progress === null ? 0 : Math.round(progress * 100));
 	const progressLabel = $derived(
 		progress !== null && progress >= 1
-			? 'Archivio la scheda…'
-			: `Carico il PDF… ${String(percent)}%`
+			? 'Archiviazione della scheda in corso'
+			: `Caricamento del PDF in corso: ${String(percent)}%`
 	);
 	const current = $derived(initial === undefined ? undefined : { name: 'PDF attuale' });
 
@@ -88,8 +88,8 @@
 				cause instanceof Error
 					? cause.message
 					: editing
-						? 'Non riesco a salvare la scheda.'
-						: 'Non riesco a caricare la scheda.';
+						? 'Impossibile salvare la scheda.'
+						: 'Impossibile caricare la scheda.';
 		} finally {
 			submitting = false;
 			progress = null;
@@ -140,9 +140,9 @@
 		<Button variant="outline" size="form" onclick={cancel}>Annulla</Button>
 		<Button type="submit" size="form" disabled={submitting}>
 			{#if editing}
-				{submitting ? 'Salvo…' : 'Salva le modifiche'}
+				{submitting ? 'Salvataggio in corso' : 'Salva le modifiche'}
 			{:else}
-				{submitting ? 'Archivio…' : 'Archivia la scheda'}
+				{submitting ? 'Archiviazione in corso' : 'Archivia la scheda'}
 			{/if}
 		</Button>
 	</div>

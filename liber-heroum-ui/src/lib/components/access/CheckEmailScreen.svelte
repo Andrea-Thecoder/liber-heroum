@@ -38,7 +38,7 @@
 		try {
 			await gateway.resendVerification(identifier);
 			tone = 'status';
-			message = 'Ti abbiamo scritto di nuovo: apri il link per confermare.';
+			message = 'Email inviata di nuovo: apri il link per confermare.';
 			startCooldown();
 		} catch (cause) {
 			tone = 'alert';
@@ -59,8 +59,8 @@
 <AccessCard title="Verifica l’email" {message} {tone}>
 	<p class="m-0 text-center [overflow-wrap:anywhere]">
 		{#if address === undefined}
-			Prima di entrare devi verificare il tuo indirizzo email. Apri il link che ti abbiamo mandato
-			quando ti sei registrato, oppure premi «Rinvia email» per riceverne uno nuovo.
+			Prima di entrare devi verificare il tuo indirizzo email. Apri il link ricevuto al momento
+			della registrazione, oppure premi «Rinvia email» per riceverne uno nuovo.
 		{:else}
 			Devi verificare il tuo indirizzo email per attivare il tuo utente. Ti è stata inviata una
 			email con le istruzioni per la verifica del tuo indirizzo {address}.

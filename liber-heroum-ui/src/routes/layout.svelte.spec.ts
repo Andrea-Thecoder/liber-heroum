@@ -25,12 +25,12 @@ describe('root layout', () => {
 	});
 
 	it('shows the error left by the page that signed the user out, once', async () => {
-		rememberError('Il server non risponde. Sei stato disconnesso.');
+		rememberError('Il server non risponde. La sessione è stata chiusa.');
 		render(Layout, { children } as never);
 
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent('Il server non risponde. Sei stato disconnesso.');
+			.toHaveTextContent('Il server non risponde. La sessione è stata chiusa.');
 		const box = page.getByRole('alert').element().getBoundingClientRect();
 		expect(window.innerWidth - box.right).toBeLessThan(20);
 		expect(window.innerHeight - box.bottom).toBeLessThan(20);
@@ -48,7 +48,7 @@ describe('root layout', () => {
 	it('shows nothing when no page left an error', async () => {
 		render(Layout, { children } as never);
 
-		await expect.element(page.getByText('Contenuto')).toBeVisible();
+		await expect.element(page.getByText('Contenuto', { exact: true })).toBeVisible();
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
 	});
 });

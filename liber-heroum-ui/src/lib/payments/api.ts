@@ -12,7 +12,7 @@ export async function fetchPayments(api: ApiClient, page: number): Promise<PageR
 		params: { query: { page, size: PAGE_SIZE, sort: 'paidAt', descending: true } }
 	});
 	if (data === undefined) {
-		throw new Error(describeApiError(error, 'Non riesco a caricare i pagamenti.'));
+		throw new Error(describeApiError(error, 'Impossibile caricare i pagamenti.'));
 	}
 	return {
 		items: data.list ?? [],
